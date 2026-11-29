@@ -39,8 +39,10 @@ l'environnement de développement local a confirmé l'absence de tout en-tête d
     Confirmé sur `/login` (`curl` sur le serveur de dev) : le rendu réel contient exactement `<script type="importmap">` et `<script type="module">import 'login';</script>`, sans attribut.
     **Fix** : un nonce (`App\Security\CspNonceProvider`, une valeur aléatoire par requête) est ajouté à `script-src` et injecté dans le corps de la réponse HTML sur ces 2 balises précises (`App\EventSubscriber\SecurityHeadersSubscriber::injectScriptNonce()`, remplacement ciblé — pas de nonce côté rendu Twig, `ImportMapRenderer` est une classe `@final` du composant asset-mapper, l'étendre casserait la règle PHPStan `class.extendsFinalByPhpDoc`). Un 3ᵉ bloc de script inline (le polyfill `es-module-shims`, conditionnel) est supprimé par ailleurs plutôt que couvert : `config/packages/asset_mapper.yaml`, `importmap_polyfill: false` — inutile sur les navigateurs réellement ciblés (tous supportent les import maps nativement depuis 2022-2023).
 
+    <!-- markdownlint-disable MD046 -->
     **2ᵉ bug trouvé en testant le correctif ci-dessus** : une fois le nonce posé, le JavaScript restait non exécuté : `injectScriptNonce()` sortait toujours sans rien faire, car sa garde sur `Content-Type` contient `text/html` lisait une en-tête pas encore posée — `Response::prepare()` (qui pose ce `Content-Type` par défaut) est appelé par le listener natif `ResponseListener`, sur ce même événement `kernel.response`, à la même priorité (0) que notre propre subscriber : selon l'ordre réel d'exécution des deux, le nôtre pouvait s'exécuter avant. Garde retirée (inoffensif sur une réponse non HTML, les littéraux recherchés n'y apparaissent jamais).
 
+    <!-- markdownlint-enable MD046 -->
     **3ᵉ bug, même test** : une fois le nonce réellement injecté dans les balises, le JS restait bloqué — Chromium headless donnait la raison exacte en console : `Loading the script 'data:application/javascript,' violates ... script-src`. AssetMapper charge les CSS importées en JS via un faux module `data:application/javascript,...` (mécanisme interne, non une ressource `'self'`), que `script-src 'self' 'nonce-...'` ne couvre pas. Ajout de `'strict-dynamic'` (CSP niveau 3) : un script porteur du nonce propage sa confiance à tout ce qu'il charge, quel que soit le schéma/l'origine ; les navigateurs qui ne le supportent pas retombent sur `'self'`. Revérifié en Chromium headless : plus aucune erreur CSP.
 
 !!! note "SRI (Sub Resource Integrity) non implémenté — volontairement"
@@ -77,6 +79,7 @@ flowchart TD
     U --> ACTUATOR["ROLE_ACTUATOR"]
     U --> SECURITY["ROLE_SECURITY"]
     U --> ACTIVITY["ROLE_ACTIVITY"]
+    U --> SUPERVISION_CRON["ROLE_SUPERVISION_CRON"]
     U --> GESTIONNAIRE["ROLE_GESTIONNAIRE"]
     GESTIONNAIRE --> INTERNAL["ROLE_INTERNAL"]
     SECURITY --> SECURITY_ANALYTICS["ROLE_SECURITY_ANALYTICS"]
@@ -132,6 +135,7 @@ Au-delà de `ROLE_UTILISATEUR` (accès de base à toute page privée), certaines
 | Toutes les pages npm audit | `ROLE_SECURITY` | `NpmAuditPageController` (attribut de classe) |
 | Vue cross-projets par paquet npm audit | `ROLE_SECURITY_ANALYTICS` | `NpmAuditPageController::paquets()` (attribut de méthode) |
 | Mise à jour du référentiel (projets/tags, Accueil) + Quality Profiles | `ROLE_REFERENTIAL` | `ApiAccueilController`, `ApiProfilController` |
+| Supervision des traitements planifiés (pastille/switch cron) | `ROLE_SUPERVISION_CRON` | `CronSupervisionController` (attribut de classe) |
 | Gestion des portefeuilles (actions Ajax) | `ROLE_BATCH` | `PortefeuilleAjaxController` |
 | Statistiques d'utilisation transverses | `ROLE_INTERNAL` | `StatistiqueController` |
 | Journal d'administration (logs applicatifs) | `ROLE_INTERNAL` | `AdminLogController` |
