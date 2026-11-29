@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##           Create INDEXES                       ##
-##           V2.9.0 - 13/10/2026                  ##
+##           V2.9.0 - 24/11/2026                  ##
 ##                                                ##
 ####################################################*/
 
@@ -25,6 +25,7 @@
 --- 2026-10-08 : Ajout des indexes pour la table eco_conception.
 --- 2026-10-13 : Ajout des indexes pour les tables zap_rule, zap_processing_queue, zap_scan et owasp_dast.
 --- 2026-10-26 : Ajout des indexes pour la table accessibility.
+--- 2026-11-24 : Ajout de a table cron_supervision
 
 
 -- ⚠️ Le script doit être lancé avec l'utilisateur propriétaire du schema
@@ -355,3 +356,10 @@ CREATE INDEX IF NOT EXISTS idx_batch_profiling_execution_ref ON ma_moulinette.ba
 
 -- \todo
 --CREATE INDEX IF NOT EXISTS idx_batch_profiling_recent ON ma_moulinette.batch_profiling (date_execution) WHERE date_execution > NOW() - INTERVAL '90 days';
+
+-- ===============================================
+-- INDEXES: ma_moulinette.cron_supervision (ajouté 24/11/2026)
+-- ===============================================
+
+-- Index sur le nom de commande (déjà couvert par la contrainte UNIQUE, indexé explicitement par cohérence)
+CREATE INDEX IF NOT EXISTS idx_cron_supervision_command_name ON ma_moulinette.cron_supervision(command_name);

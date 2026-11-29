@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##           Create COMMENTS                      ##
-##           V3.7.0 - 13/10/2026                  ##
+##           V3.8.0 - 24/11/2026                  ##
 ##                                                ##
 ####################################################*/
 
@@ -32,6 +32,7 @@
 --- 2026-10-13 : Ajout des commentaires pour les tables zap_rule, zap_processing_queue, zap_scan et owasp_dast.
 --- 2026-10-26 : Ajout des commentaires pour les attributs de la table accessibility.
 --- 2026-10-27 : Remplacement des commentaires des 60 colonnes a1..a10/aN_blocker..minor + source de la table owasp par categories/module_frontend/backend/autre.
+--- 2026-11-24 : Ajout de la table cron_supervision.
 
 -- ⚠️ Le script doit être lancé avec l'utilisateur propriétaire du schema
 \c ma_moulinette postgres;
@@ -1358,3 +1359,13 @@ COMMENT ON TABLE  ma_moulinette.npm_finding IS 'Jointure scan x dependency x vul
 COMMENT ON COLUMN ma_moulinette.npm_finding.range IS 'Plage de version vulnérable constatée (vulnerabilities[name].range) - PAS une version installée exacte, npm audit --json ne la restitue pas de façon fiable.';
 COMMENT ON COLUMN ma_moulinette.npm_finding.installed_version IS 'Version(s) réellement installée(s), si la CI a aussi envoyé un rapport "installed" (npm ls --all --json) dans l''enveloppe d''upload. NULL si absent. Plusieurs versions distinctes jointes par ", " en cas de conflit de résolution npm.';
 COMMENT ON COLUMN ma_moulinette.npm_finding.is_prod IS 'NULL = un seul rapport reçu pour l''instant (croisement avec le rapport prod-only pas encore fait) ; true/false = déterminé après croisement. Jamais une sous-estimation silencieuse du risque prod.';
+
+-- ============================================
+-- TABLE cron_supervision (ajouté 24/11/2026)
+-- ============================================
+
+COMMENT ON TABLE  ma_moulinette.cron_supervision IS 'État actif/inactif des commandes planifiées via Supercronic.';
+COMMENT ON COLUMN ma_moulinette.cron_supervision.command_name IS 'Nom de la commande Symfony planifiée (ex. app:dependency-check:process), unique.';
+COMMENT ON COLUMN ma_moulinette.cron_supervision.actif IS 'true = la commande exécute son traitement, false = exécution ignorée (silencieux).';
+COMMENT ON COLUMN ma_moulinette.cron_supervision.modifie_par IS 'Courriel de l''administrateur ayant basculé le switch pour la dernière fois.';
+COMMENT ON COLUMN ma_moulinette.cron_supervision.date_modification IS 'Date de la dernière bascule actif/inactif.';

@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##           Create TABLES                        ##
-##           V2.3.0 - 13/10/2026                  ##
+##           V2.4.0 - 24/11/2026                  ##
 ##                                                ##
 ####################################################*/
 
@@ -13,6 +13,7 @@
 --- 2026-07-19 : Ajout de la contraintes d'unicité sur la table profil_historique.
 --- 2026-10-13 : Ajout des contraintes pour les tables zap_rule, zap_processing_queue, zap_scan et owasp_dast.
 --- 2026-10-15 : Correction clé d'unicité zap_rule (alert_ref au lieu de pluginid).
+--- 2026-11-24 : Ajout de la table cron_supervision.
 
 
 -- ⚠️ Le script doit être lancé avec l'utilisateur propriétaire du schema
@@ -276,3 +277,8 @@ ALTER TABLE ma_moulinette.owasp_dast
   ADD CONSTRAINT uq_owasp_dast_scan_referential UNIQUE (scan_id, referential_owasp),
   ADD CONSTRAINT fk_owasp_dast_scan FOREIGN KEY (scan_id)
     REFERENCES ma_moulinette.zap_scan(id) ON DELETE CASCADE;
+
+-- cron_supervision (ajouté 24/11/2026) :
+-- 1 ligne par commande planifiée via Supercronic - command_name unique.
+ALTER TABLE ma_moulinette.cron_supervision
+  ADD CONSTRAINT uq_cron_supervision_command_name UNIQUE (command_name);
