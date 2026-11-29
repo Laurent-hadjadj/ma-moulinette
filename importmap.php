@@ -32,6 +32,10 @@ return [
         'path' => './assets/js/mon-application/admin-log/app-user-role-log.js',
         'entrypoint' => true,
     ],
+    'cron-supervision' => [
+        'path' => './assets/js/mon-application/cron-supervision/app-cron-supervision.js',
+        'entrypoint' => true,
+    ],
     'accueil' => [
         'path' => './assets/js/mon-application/accueil/index-accueil.js',
         'entrypoint' => true,

@@ -1,0 +1,67 @@
+{% set title = "Supervision des traitements planifiés" %}
+{% set description = "État et activation des commandes planifiées via Supercronic" %}
+{% set bottom = "footer-fixed footer-fixed-small" %}
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+    {# Chargement de la section HEAD #}
+    <head>
+        <title>{{ title }}</title>
+        {{ include('head.html.twig') }}
+        {# Chargement des assets JS et CSS #}
+        {% block importmap %}
+            {{ importmap('cron-supervision') }}
+        {% endblock %}
+    </head>
+
+    <body dir="ltr">
+        {# no-script #}
+        {{ include('no-script.html.twig') }}
+        {# Chargement de la section header #}
+        {{ include('header.html.twig') }}
+
+        {# Message d'information php #}
+        {{ include('_message.html.twig') }}
+
+        <header class="grid-container margin-top-2">
+            <nav id="fil-ariane" aria-label="Fil d'Ariane, vous êtes ici">
+                <ol class="claire-hand breadcrumbs">
+                    <li><a href="{{ path('accueil', {}) }}">Accueil</a></li>
+                    <li aria-current="page">Supervision des traitements planifiés</li>
+                </ol>
+            </nav>
+        </header>
+
+        <main id="main-content" class="admin-logs cron-supervision margin-bottom-4">
+            <div class="grid-container">
+                <h2 class="h4 claire-hand"><span aria-hidden="true">🕰️</span> Supervision des traitements planifiés</h2>
+
+                <p class="open-sans font-size-1">
+                    Liste des commandes exécutées automatiquement via Supercronic (docker/etc/cron/ma-moulinette).
+                    La pastille indique si la commande a bien été appelée récemment, compte tenu de sa fréquence
+                    attendue — <span class="status-dot status-dot-collected" aria-hidden="true"></span> à jour,
+                    <span class="status-dot status-dot-not-collected" aria-hidden="true"></span> en retard ou jamais
+                    exécutée. Le switch désactive silencieusement le traitement métier (le job continue d'être
+                    appelé par la cron, sans erreur, mais ne fait plus rien — un message est journalisé) sans
+                    toucher à la crontab ni redéployer.
+                </p>
+
+                <table id="cron-supervision-table" class="open-sans hover">
+                    <thead>
+                        <tr>
+                            <th>Commande</th>
+                            <th>Planification</th>
+                            <th>Dernière exécution</th>
+                            <th>Statut</th>
+                            <th>Actif</th>
+                        </tr>
+                    </thead>
+                    <tbody id="js-cron-supervision-tbody">
+                        <tr><td colspan="5">Chargement…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        {{ include('footer.html.twig') }}
+    </body>
+</html>
