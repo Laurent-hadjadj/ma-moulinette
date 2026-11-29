@@ -25,12 +25,20 @@ class RoleManagerService
     private const ROLE_INTERNAL = 'ROLE_INTERNAL';
     private const ROLE_GESTIONNAIRE = 'ROLE_GESTIONNAIRE';
 
+    /**
+     * ROLES_SENSIBLES
+     *
+     * @var array<string>
+     */
     private const ROLES_SENSIBLES = [
         'ROLE_BATCH',
         'ROLE_ACTUATOR',
         'ROLE_ACTIVITY',
         'ROLE_GESTIONNAIRE',
-        'ROLE_INTERNAL'
+        'ROLE_INTERNAL',
+        // MODIF 2026-11-24 : permet de désactiver des commandes de production
+        // (page de supervision cron) - comparable en portée à ROLE_BATCH/ROLE_ACTUATOR.
+        'ROLE_SUPERVISION_CRON',
     ];
 
     /**
@@ -42,6 +50,7 @@ class RoleManagerService
      * @param Utilisateur $editor
      *
      * @return array<int, string>
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
@@ -68,9 +77,20 @@ class RoleManagerService
             return [self::ROLE_INTERNAL];
         }
 
-        /** 🔐 4. Protection rôles sensibles */
+        /**
+         * 🔐 4. Protection rôles sensibles.
+         * Un utilisateur sans ROLE_INTERNAL ne voit même pas ces cases dans le formulaire restreint
+         * (UtilisateurCrudController::$assignableRoles) : leur absence du $roles soumis n'est donc
+         * jamais une suppression volontaire. On retire toute NOUVELLE demande (anti-élévation de
+         * privilège - un $roles forgé ne peut pas en ajouter un) MAIS on restaure ceux déjà présents sur
+         * $currentRoles, pour ne pas les perdre silencieusement à chaque édition faite par ce profil
+         * d'utilisateur (régression réelle trouvée le 26/11/2026 : ROLE_SUPERVISION_CRON disparaissait
+         * après la moindre modification de profil par un ROLE_GESTIONNAIRE, y compris en éditant son
+         * propre compte).
+         */
         if (!in_array(self::ROLE_INTERNAL, $editor->getRoles(), true)) {
             $roles = array_diff($roles, self::ROLES_SENSIBLES);
+            $roles = array_merge($roles, array_intersect($currentRoles, self::ROLES_SENSIBLES));
         }
 
         /** 🔐 5. INTERNAL existant protégé */

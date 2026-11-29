@@ -18,6 +18,11 @@ security:
         # débloque la vue org-wide du dashboard DC pour les profils transverses
         # (RSSI, équipe sécu, chef de projet, top management).
         ROLE_SECURITY_ANALYTICS: ['ROLE_SECURITY']
+        # MODIF 2026-11-24 : page de supervision des commandes planifiées via
+        # Supercronic (pastille vert/gris + switch actif/inactif) - rôle
+        # sensible (ROLES_SENSIBLES, RoleManagerService) car il permet de
+        # désactiver des traitements de production.
+        ROLE_SUPERVISION_CRON: ['ROLE_UTILISATEUR']
         ROLE_GESTIONNAIRE: ['ROLE_UTILISATEUR']
         ROLE_INTERNAL: ['ROLE_GESTIONNAIRE']
 

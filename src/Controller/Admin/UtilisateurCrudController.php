@@ -27,6 +27,8 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\{FormField, TextField, EmailField, Ava
 use Psr\Log\LoggerInterface;
 
 /**
+ * [Description UtilisateurCrudController]
+ *
  * @extends AbstractCrudController<Utilisateur>
  * MODIF 2026-07-20 : restriction serveur manquante — seule la carte du
  * dashboard (home.html.twig, is_granted('ROLE_GESTIONNAIRE')) filtrait
@@ -42,7 +44,8 @@ class UtilisateurCrudController extends AbstractCrudController
 
     /**
      * [Description for __construct]
-     * @author    Laurent HADJADJ <laurent_h@me.com>
+     *
+     * @author      Laurent HADJADJ <laurent_h@me.com>
      * @copyright   Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function __construct(
@@ -59,7 +62,7 @@ class UtilisateurCrudController extends AbstractCrudController
      * [Description for getEntityFqcn]
      *
      * @return string
-     * @author    Laurent HADJADJ <laurent_h@me.com>
+     * @author      Laurent HADJADJ <laurent_h@me.com>
      * @copyright   Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public static function getEntityFqcn(): string
@@ -74,7 +77,7 @@ class UtilisateurCrudController extends AbstractCrudController
      *
      * @return Filters
      *
-     * @author    Laurent HADJADJ <laurent_h@me.com>
+     * @author      Laurent HADJADJ <laurent_h@me.com>
      * @copyright   Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function configureFilters(Filters $filters): Filters
@@ -109,8 +112,8 @@ class UtilisateurCrudController extends AbstractCrudController
      *
      * @return iterable<\EasyCorp\Bundle\EasyAdminBundle\Contracts\Field\FieldInterface>
      *
-     * @author    Laurent HADJADJ <laurent_h@me.com>
-     * @copyright Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function configureFields(string $pageName): iterable
     {
@@ -125,6 +128,7 @@ class UtilisateurCrudController extends AbstractCrudController
             'ROLE_ACTUATOR' => 'warning',
             'ROLE_ACTIVITY' => 'info',
             'ROLE_SECURITY' => 'danger',
+            'ROLE_SUPERVISION_CRON' => 'danger',
             'ROLE_GESTIONNAIRE' => 'danger',
             'ROLE_INTERNAL' => 'dark',
         ];
@@ -141,13 +145,16 @@ class UtilisateurCrudController extends AbstractCrudController
             'Actuator' => 'ROLE_ACTUATOR',
             'Sécurité' => 'ROLE_SECURITY',
             'Sécu. Analytics' => 'ROLE_SECURITY_ANALYTICS',
+            'Supervision Cron' => 'ROLE_SUPERVISION_CRON',
             'Gestionnaire' => 'ROLE_GESTIONNAIRE',
             'Interne' => 'ROLE_INTERNAL',
         ];
 
         $entityInstance = null;
         $context = $this->getContext();
-        // on récupère l’entité en cours d’édition pour adapter dynamiquement les champs en fonction de son état et du rôle de l’éditeur
+        /**
+         * On récupère l’entité en cours d’édition pour adapter dynamiquement les champs
+         * en fonction de son état et du rôle de l’éditeur */
         if ($context) {
             $entityInstance = $context->getEntity()->getInstance();
         }
@@ -204,6 +211,25 @@ class UtilisateurCrudController extends AbstractCrudController
             if ($entityInstance && in_array('ROLE_GESTIONNAIRE', $entityInstance->getRoles(), true)) {
                 $assignableRoles['Gestionnaire'] = 'ROLE_GESTIONNAIRE';
             }
+
+            /**
+             * MODIF 2026-11-26 : même principe pour les autres rôles sensibles
+             * (ROLE_BATCH/ROLE_ACTUATOR/ROLE_ACTIVITY/ROLE_SUPERVISION_CRON) -
+             * RoleManagerService::normalize() les préserve déjà côté serveur
+             * (régression trouvée le 26/11/2026). */
+            if ($entityInstance) {
+                $sensiblesNonGestionnaire = [
+                    'Batch' => 'ROLE_BATCH',
+                    'Actuator' => 'ROLE_ACTUATOR',
+                    'Activité' => 'ROLE_ACTIVITY',
+                    'Supervision Cron' => 'ROLE_SUPERVISION_CRON',
+                ];
+                foreach ($sensiblesNonGestionnaire as $label => $role) {
+                    if (in_array($role, $entityInstance->getRoles(), true)) {
+                        $assignableRoles[$label] = $role;
+                    }
+                }
+            }
         } else {
             $assignableRoles = [self::ROLE_LABEL_AUCUN_ACCES => 'ROLE_NONE'];
         }
@@ -253,6 +279,20 @@ class UtilisateurCrudController extends AbstractCrudController
                 if (
                     in_array('ROLE_GESTIONNAIRE', $currentRoles, true) &&
                     $value === 'ROLE_GESTIONNAIRE'
+                ) {
+                    return ['disabled' => 'disabled'];
+                }
+
+                /**
+                 * MODIF 2026-11-26 : un éditeur sans ROLE_INTERNAL ne peut pas
+                 * retirer un rôle sensible déjà présent (RoleManagerService::
+                 * normalize() le restaurerait de toute façon) - case visible
+                 * et cochée, mais non interactive, pour ne pas laisser croire
+                 * qu'un décochage serait pris en compte. */
+                if (
+                    !$this->isGranted('ROLE_INTERNAL') &&
+                    in_array($value, ['ROLE_BATCH', 'ROLE_ACTUATOR', 'ROLE_ACTIVITY', 'ROLE_SUPERVISION_CRON'], true) &&
+                    in_array($value, $currentRoles, true)
                 ) {
                     return ['disabled' => 'disabled'];
                 }
@@ -493,6 +533,7 @@ class UtilisateurCrudController extends AbstractCrudController
 
     /**
      * [Description for deleteEntity]
+     *
      * Empêche un gestionnaire de supprimer son propre compte depuis ce CRUD.
      *
      * une fois la ligne supprimée en base, la session en cours reste
