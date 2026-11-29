@@ -27,6 +27,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
+ * [Description DependencyCheckReprocessCommand]
+ *
  * MODIF 2026-05-10 : commande de re-traitement d'un scan DC
  * depuis la queue. Use case principal : ré-trofitter une donnée stockée
  * désormais sans avoir à re-uploader le JSON via l'API.
