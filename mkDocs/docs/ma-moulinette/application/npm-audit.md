@@ -7,7 +7,7 @@ Vue de restitution des vulnérabilités de dépendances **npm** (JS/TS), sur le 
 
 ## 🔀 Ingestion : poussée par la CI, un seul upload
 
-1. `POST /api/secure/npm-audit/upload` (+ `X-NpmAudit-Token`, `X-Project-Group`, `X-Project-Artifact`, `X-Project-Version`) : dépose le rapport en file d'attente (`npm_processing_queue`). Les 3 headers projet sont **obligatoires** — contrairement à Dependency-Check, qui lit son identité projet dans son propre rapport (`projectInfo`), `npm audit --json` n'en porte aucune.
+1. `POST /api/secure/npm-audit/upload` (+ `X-NpmAudit-Token`, `X-Project-Group`, `X-Project-Artifact`, `X-Project-Version`) : dépose le rapport en file d'attente (`npm_processing_queue`). Les trois headers projet sont **obligatoires** — contrairement à Dependency-Check, qui lit son identité projet dans son propre rapport (`projectInfo`), `npm audit --json` n'en porte aucune.
 2. `app:npm-audit:process` (worker cron) dépile, décompresse, parse et ingère : scans (`npm_scan`), paquets (`npm_dependency`, dédupliqués par nom), avis de sécurité (`npm_vulnerability`, dédupliqués par GHSA-ID), et les vulnérabilités constatées par paquet (`npm_finding`).
 3. `GET /npm-audit` (liste des paquets scannés) puis `GET /npm-audit/projet/{group}/{artifact}/{version}` (détail d'un scan) et `GET /npm-audit/dashboard/{group}/{artifact}/{version}` (graphiques de ce scan).
 
@@ -31,11 +31,41 @@ Plutôt que d'exiger plusieurs requêtes HTTP successives (risque d'ordre/désyn
 
 ## 🦊 Côté CI (exemple GitLab)
 
+Fiche de référence à l'usage de qui construit le composant CI — les trois commandes `npm`, puis l'appel HTTP, séparés pour être copiables indépendamment.
+
+### 1. Variables nécessaires
+
+| Variable | Origine typique | Exemple |
+| --- | --- | --- |
+| `MA_MOULINETTE_URL` | URL de l'instance cible | `https://ma-moulinette.exemple.interne` |
+| `NPMAUDIT_INGEST_TOKEN` | Secret CI (valeur de `NPMAUDIT_INGEST_TOKEN` côté serveur) | — |
+| `PROJECT_GROUP` | `sonar-project.properties` (`sonar.projectKey=group:artifact`) | `fr.ma-moulinette` |
+| `PROJECT_ARTIFACT` | idem, partie après `:` | `angular-demo` |
+| `PROJECT_VERSION` | `package.json` (`version`) | `2.0.0` |
+
+Même source que pour les autres indicateurs d'un projet JS/TS sans `pom.xml` (voir la page [ZAP](zap.md), section sur l'origine de ces valeurs selon le langage).
+
+### 2. Génération des rapports npm
+
 ```bash
 npm audit --json > full.json
 npm audit --omit=dev --json > prod-only.json
 npm ls --all --json > installed.json
+```
 
+Seul `full.json` est indispensable ; `prod-only.json`/`installed.json` sont optionnels (voir « Un seul payload » ci-dessus pour ce que leur absence change). Le fichier `full.json` est **toujours** celui passé comme corps principal de l'enveloppe ci-dessous — jamais `installed.json`, qui n'a pas la même forme (`vulnerabilities`/`metadata` absents).
+
+### 3. Appel HTTP
+
+| Header | Obligatoire | Exemple |
+| --- | --- | --- |
+| `Content-Type` | Oui | `application/json` |
+| `X-NpmAudit-Token` | Oui | `$NPMAUDIT_INGEST_TOKEN` |
+| `X-Project-Group` | Oui | `$PROJECT_GROUP` |
+| `X-Project-Artifact` | Oui | `$PROJECT_ARTIFACT` |
+| `X-Project-Version` | Oui | `$PROJECT_VERSION` |
+
+```bash
 PAYLOAD=$(jq -n --slurpfile f full.json --slurpfile p prod-only.json --slurpfile i installed.json \
   '{full: $f[0], prodOnly: $p[0], installed: $i[0]}')
 
@@ -49,13 +79,26 @@ RESPONSE=$(curl -sS -w "\n%{http_code}" \
   --data "$PAYLOAD" \
   "$MA_MOULINETTE_URL/api/secure/npm-audit/upload")
 HTTP_CODE=$(echo "$RESPONSE" | tail -n1)
-# 202 = nouveau, 200 = idempotence (déjà reçu), autre = erreur
+```
+
+Format accepté : JSON brut (`application/json`) ou compressé (`application/gzip`/`application/x-gzip`, `application/zip`).
+
+### 4. Codes de réponse à vérifier
+
+| Code | Signification | Action CI |
+| --- | --- | --- |
+| `202` | Rapport accepté, mis en file d'attente | ℹ️ OK, continuer |
+| `200` | Déjà reçu (même sha256, idempotence) | ℹ️ OK, continuer (pas une erreur) |
+| `400` | Header(s) projet manquant(s), ou payload invalide | ❌ Échec pipeline |
+| `401` | Token invalide | ❌ Échec pipeline — vérifier le secret CI |
+| `413` | Payload trop volumineux (ou zip-bomb suspectée) | ❌ Échec pipeline |
+| `503` | Token non configuré côté serveur | ❌ Échec pipeline — remonter à l'équipe ma-moulinette |
+
+```bash
 [ "$HTTP_CODE" -eq "202" ] || [ "$HTTP_CODE" -eq "200" ] || exit 1
 ```
 
-`$PROJECT_GROUP`/`$PROJECT_ARTIFACT`/`$PROJECT_VERSION` viennent typiquement de `sonar-project.properties` (`sonar.projectKey=group:artifact`) et de `package.json` (`version`) — mêmes sources que pour les autres indicateurs d'un projet JS/TS sans `pom.xml` (voir la page [ZAP](zap.md), section sur l'origine de ces valeurs selon le langage).
-
-Format accepté : JSON brut (`application/json`) ou compressé (`application/gzip`/`application/x-gzip`, `application/zip`). Polling optionnel du statut : `GET /api/secure/npm-audit/status/{ulid}` (même token).
+Polling optionnel du statut (même token) : `GET /api/secure/npm-audit/status/{ulid}` (`ulid` renvoyé dans la réponse du `POST`).
 
 ## 1️⃣ 🗺️ Cartographie
 
