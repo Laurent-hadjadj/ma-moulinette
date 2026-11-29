@@ -20,20 +20,20 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * MODIF 2026-05-14 : service de maintenance
- * des flags `is_latest_overall` / `is_latest_release` sur `dc_scan`.
+ * [Description DcLatestVersionUpdater]
+ *
+ * MODIF 2026-05-14 : service de maintenance des flags `is_latest_overall` / `is_latest_release` sur `dc_scan`.
  *
  * Appel :
- *   - apres chaque ingestion réussie d'un scan (hook dans DependencyCheckIngester)
+ *   - après chaque ingestion réussie d'un scan (hook dans DependencyCheckIngester)
  *   - par la commande filet `php bin/console dc:recompute-latest` (backfill)
  *
  * Invariant maintenu pour chaque (project_group, project_artifact) :
  *   - exactement 1 ligne avec is_latest_overall = TRUE  (si scans existent)
  *   - 0 ou 1 ligne avec is_latest_release = TRUE        (0 si aucune release ingérée)
  *
- * Tout est en transaction : reset des flags du couple puis SET TRUE sur
- * les 1-2 gagnants. Atomique vis-a-vis d'une ingestion concurrente sur
- * le meme couple (PG verrouille les lignes touchées).
+ * Tout est en transaction : reset des flags du couple puis SET TRUE sur les 1-2 gagnants.
+ * Atomique vis-a-vis d'une ingestion concurrente sur le même couple (PG verrouille les lignes touchées).
  */
 class DcLatestVersionUpdater
 {
@@ -43,6 +43,7 @@ class DcLatestVersionUpdater
 
     /**
      * [Description for recomputeFor]
+     *
      * Recalcule les flags pour tous les scans de (group, artifact).
      *
      * @param string $group
@@ -60,10 +61,20 @@ class DcLatestVersionUpdater
 
         $conn->beginTransaction();
         try {
+            /**
+             * MODIF 2026-11-27 : BUG CORRIGÉ — sans "ORDER BY scan_date DESC" ci-dessous, quand la MÊME
+             * version est scannée plusieurs fois (ex. un SNAPSHOT re-scanné sans changer de version),
+             * l'ordre de retour des lignes n'est pas garanti par PostgreSQL : la "1ère occurrence" gardée
+             * pour cette version (cf. boucle ci-dessous) pouvait donc être un scan ANCIEN plutôt que le plus
+             * récent, contrairement à DcScanRepository::findLatestForProject() (page détail), qui trie déjà
+             * explicitement par scan_date DESC.
+             * Les deux pages pouvaient alors afficher des compteurs CVE différents pour "la même version" -
+             * trouvé suite à un signalement utilisateur (liste et détail affichant des totaux différents). */
             $rows = $conn->fetchAllAssociative(
                 'SELECT id, project_version
                     FROM ma_moulinette.dc_scan
-                    WHERE project_group = :g AND project_artifact = :a',
+                    WHERE project_group = :g AND project_artifact = :a
+                    ORDER BY scan_date DESC',
                 ['g' => $group, 'a' => $artifact]
             );
 
@@ -72,7 +83,7 @@ class DcLatestVersionUpdater
                 return ['overall_id' => null, 'release_id' => null];
             }
 
-            // Map version -> id (1ere occurrence en cas d'egalite stricte de version)
+            // Map version -> id (1ere occurrence = la plus récente, grâce au tri ci-dessus)
             $versions = [];
             $idByVersion = [];
             foreach ($rows as $r) {
@@ -128,6 +139,7 @@ class DcLatestVersionUpdater
 
     /**
      * [Description for recomputeAll]
+     *
      * Recalcule les flags pour TOUS les couples (project_group, project_artifact)
      * distincts presents dans `dc_scan`. Utilise par la commande backfill.
      *
