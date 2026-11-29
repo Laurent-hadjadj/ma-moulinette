@@ -100,8 +100,8 @@
 }
 
 /* MODIF 2026-11-19 : blocs tableau+graphique (heure/semaine/mois/top8-10).
- * Convention "une page = une feuille CSS" : min-height-280 existe déjà dans
- * dependency-check.css, dupliquée ici plutôt que partagée entre pages. */
+  Convention "une page = une feuille CSS" : min-height-280 existe déjà dans
+  dependency-check.css, dupliquée ici plutôt que partagée entre pages. */
 .min-height-280 { min-height: 280px; }
 
 /* Défensif : un nom de projet très long ne doit plus casser la mise en page,
@@ -115,7 +115,8 @@
 
  /*******************  Global ******************/
 #bouton-activity-refresh,
-#bouton-ouvrir-rapport-activity-pdf {
+#bouton-ouvrir-rapport-activity-pdf,
+#bouton-activity-collecte-manuelle {
   min-width: 9rem;
   font-size: 0.95rem;
   border-radius: 0.375rem;
@@ -127,7 +128,8 @@
 }
 
 #bouton-activity-refresh:hover,
-#bouton-ouvrir-rapport-activity-pdf:hover { background-color: #006182; }
+#bouton-ouvrir-rapport-activity-pdf:hover,
+#bouton-activity-collecte-manuelle { background-color: #006182; }
 
 /* === Bar de pourcentage (portée de statistique-utilisateur.css) === */
 .stats-percent-cell { min-width: 4rem; }
@@ -203,6 +205,27 @@
 .tool-tip-activity:hover .tool-tip-activity-text-top {
   visibility: visible;
   opacity: 1;
+}
+
+/* MODIF 2026-11-29 : BUG CORRIGÉ - scroll horizontal sur toute la page
+  Activity alors qu'aucun élément visible ne débordait à droite. Cause :
+  la dernière colonne du tableau "Indicateurs clés" ("Temp Max") est collée
+  au bord droit du tableau, et son tooltip (ci-dessus, left: 100% + largeur
+  fixe 227px) s'ouvrait donc toujours vers la droite, débordant du viewport
+  - invisible au repos (visibility: hidden) mais toujours présent dans la
+  zone défilable de la page. Pour cette dernière colonne uniquement, le
+  tooltip s'ouvre désormais vers la gauche (même largeur, miroir complet
+  y compris la flèche). */
+thead th:last-child .tool-tip-activity .tool-tip-activity-text-top {
+  left: auto;
+  right: 100%;
+  transform: translate(-8px, -50%);
+}
+
+thead th:last-child .tool-tip-activity .tool-tip-activity-text-top::after {
+  right: auto;
+  left: 100%;
+  border-color: transparent transparent transparent #555;
 }
 
 /* Taille pour les mobiles */
