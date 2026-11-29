@@ -17,6 +17,7 @@ namespace App\Tests\Unit\Command\Prod;
 
 use App\Command\Prod\UserAgentPurgeCommand;
 use App\Repository\{UserAgentAnalysisRepository, UserAgentEventRepository};
+use App\Service\CronSupervision\CronSupervisionGuard;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,6 +35,8 @@ class UserAgentPurgeCommandTest extends TestCase
     private $analysisRepo;
     /** @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject */
     private $logger;
+    /** @var CronSupervisionGuard&\PHPUnit\Framework\MockObject\MockObject */
+    private $cronGuard;
 
     private CommandTester $tester;
 
@@ -42,8 +45,10 @@ class UserAgentPurgeCommandTest extends TestCase
         $this->eventRepo    = $this->createMock(UserAgentEventRepository::class);
         $this->analysisRepo = $this->createMock(UserAgentAnalysisRepository::class);
         $this->logger       = $this->createMock(LoggerInterface::class);
+        $this->cronGuard    = $this->createMock(CronSupervisionGuard::class);
+        $this->cronGuard->method('guard')->willReturn(true);
 
-        $cmd = new UserAgentPurgeCommand($this->eventRepo, $this->analysisRepo, 180, $this->logger);
+        $cmd = new UserAgentPurgeCommand($this->eventRepo, $this->analysisRepo, 180, $this->logger, $this->cronGuard);
         $this->tester = new CommandTester($cmd);
     }
 

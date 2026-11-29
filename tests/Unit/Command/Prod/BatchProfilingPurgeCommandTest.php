@@ -17,6 +17,7 @@ namespace App\Tests\Unit\Command\Prod;
 
 use App\Command\Prod\BatchProfilingPurgeCommand;
 use App\Repository\BatchProfilingRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,6 +33,8 @@ class BatchProfilingPurgeCommandTest extends TestCase
     private $repo;
     /** @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject */
     private $logger;
+    /** @var CronSupervisionGuard&\PHPUnit\Framework\MockObject\MockObject */
+    private $cronGuard;
 
     private CommandTester $tester;
 
@@ -39,8 +42,10 @@ class BatchProfilingPurgeCommandTest extends TestCase
     {
         $this->repo   = $this->createMock(BatchProfilingRepository::class);
         $this->logger = $this->createMock(LoggerInterface::class);
+        $this->cronGuard = $this->createMock(CronSupervisionGuard::class);
+        $this->cronGuard->method('guard')->willReturn(true);
 
-        $cmd = new BatchProfilingPurgeCommand($this->repo, $this->logger);
+        $cmd = new BatchProfilingPurgeCommand($this->repo, $this->logger, $this->cronGuard);
         $this->tester = new CommandTester($cmd);
     }
 

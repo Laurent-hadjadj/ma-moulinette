@@ -16,6 +16,7 @@
 namespace App\Command\Prod;
 
 use App\Repository\DcProcessingQueueRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -25,6 +26,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
+ * [Description DependencyCheckPurgeCommand]
+ *
  * MODIF 2026-05-08 : purge des rows terminées (done|failed) de la
  * queue OWASP DependencyCheck.
  *
@@ -49,10 +52,12 @@ class DependencyCheckPurgeCommand extends Command
 {
     public function __construct(
         private readonly DcProcessingQueueRepository $queueRepository,
-        /* MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
+        /**
+         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
          * (cf. config/packages/monolog.yaml, channel "cron"). */
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
+        private readonly CronSupervisionGuard $cronGuard,
     ) {
         parent::__construct();
     }
@@ -96,6 +101,10 @@ class DependencyCheckPurgeCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (!$this->cronGuard->guard((string) $this->getName(), $this->logger)) {
+            return Command::SUCCESS;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         $days   = max(1, (int) $input->getOption('days'));

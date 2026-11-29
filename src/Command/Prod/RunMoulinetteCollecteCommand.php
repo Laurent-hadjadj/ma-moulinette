@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace App\Command\Prod;
 
+use App\Service\CronSupervision\CronSupervisionGuard;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -28,6 +29,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
+ * [Description RunMoulinetteCollecteCommand]
+ *
  * MODIF 2026-05-21 : conversion du script CLI
  * `run_ma-moulinette_collecte_cli.php` (v1.4.1) en Symfony Command.
  *
@@ -50,7 +53,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 class RunMoulinetteCollecteCommand extends Command
 {
     public function __construct(
-        /* MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
+        /**
+         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
          * (cf. config/packages/monolog.yaml, channel "cron"). */
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
@@ -60,7 +64,8 @@ class RunMoulinetteCollecteCommand extends Command
         private readonly int $mamoulCliUseProxy,
         private readonly string $mamoulCliProxyUrl,
         private readonly string $mamoulCliProxyUserPwd,
-        private readonly string $mamoulCliNoProxy
+        private readonly string $mamoulCliNoProxy,
+        private readonly CronSupervisionGuard $cronGuard,
     ) {
         parent::__construct();
     }
@@ -99,6 +104,10 @@ class RunMoulinetteCollecteCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (!$this->cronGuard->guard((string) $this->getName(), $this->logger)) {
+            return Command::SUCCESS;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         $url        = (string) ($input->getOption('url') ?? '');
@@ -218,13 +227,10 @@ class RunMoulinetteCollecteCommand extends Command
     /**
      * [Description for buildProxyConfig]
      *
-     * @return array{use_proxy: bool, proxy_url: string, proxy_userpwd: string, no_proxy: string[]}
+     * @return array{use_proxy: bool, proxy_url: non-empty-string, proxy_userpwd: string, no_proxy: array<int, string>}
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
-    /**
-     * @return array{use_proxy: bool, proxy_url: non-empty-string, proxy_userpwd: string, no_proxy: array<int, string>}
      */
     private function buildProxyConfig(): array
     {
@@ -234,7 +240,7 @@ class RunMoulinetteCollecteCommand extends Command
             : array_values(array_filter(array_map('trim', explode(',', $noProxyEnv))));
         return [
             'use_proxy'     => (bool) ($this->mamoulCliUseProxy ?: false),
-            'proxy_url'     => $this->mamoulCliProxyUrl ?: 'http://proxy.ma-moulinette.fr:8080',
+            'proxy_url'     => $this->mamoulCliProxyUrl ?: 'https://proxy.ma-moulinette.fr:8080',
             'proxy_userpwd' => $this->mamoulCliProxyUserPwd ?: '',
             'no_proxy'      => $noProxy,
         ];
@@ -242,6 +248,7 @@ class RunMoulinetteCollecteCommand extends Command
 
     /**
      * [Description for callApi]
+     *
      * Appel cURL vers l'API Ma-Moulinette.
      * Protected pour permettre le mock dans les tests.
      *

@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace App\Command\Prod;
 
 use App\Exception\SonarCommandException;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -29,28 +30,16 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
+ * [Description UpdateSonarqubeTagsCommand]
+ *
+ * Met à jour les tags SonarQube des projets selon leur groupe de permissions.
+ *
+ * Doc complète (comportement détaillé, options, configuration, format du
+ * fichier de tags métier) : mkDocs/docs/ma-moulinette/commandes/prod.md,
+ * section 5.
+ *
  * MODIF 2026-05-21 : conversion du script CLI
  * `update_sonarqube_tags_cli.php` (v1.1.0) en Symfony Command.
- *
- * Met à jour les tags SonarQube des projets appartenant au périmètre de
- * groupes défini par sonar_tags.target_groups (SONAR_TAGS_TARGET_GROUPS,
- * .env.local) :
- *   1. Récupère la liste complète des projets via /api/components/search_projects
- *   2. Détecte le groupe du projet par nom direct parmi sonar_tags.target_groups.
- *      Si target_groups N'EST PAS vide, un projet dont aucun groupe ne figure
- *      dans la liste est ignoré sans modification ("Ignorés"). Si target_groups
- *      EST vide, aucun projet ne peut jamais matcher (liste vide) : chaque
- *      projet non archivé reçoit le tag "aucun" avec un avertissement
- *      ("Sans tag"), rien n'est ignoré silencieusement.
- *   3. Efface les tags existants (setTag="aucun")
- *   4. Si groupe "Archive" → tag="archive" ; sinon tag=sanitize(groupName)
- *   5. Sauvegarde le mapping maven_key→groupe dans mapping_projets_groupes.json
- *
- * Config SSL/proxy : variables d'environnement SONAR_CLI_* (voir buildSslConfig).
- *
- * Usage :
- *   php bin/console app:sonar:update-tags --url="https://sonar.exemple.com" --token="token sonarQube"
- *   php bin/console app:sonar:update-tags --url=... --token=... --dry-run
  */
 #[AsCommand(
     name: 'app:sonar:update-tags',
@@ -66,7 +55,8 @@ class UpdateSonarqubeTagsCommand extends Command
      * @param string[] $sonarTagsBusinessTagFileCandidates
      */
     public function __construct(
-        /* MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
+        /**
+         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
          * (cf. config/packages/monolog.yaml, channel "cron"). */
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
@@ -77,6 +67,7 @@ class UpdateSonarqubeTagsCommand extends Command
         private readonly string $mamoulCliProxyUrl,
         private readonly string $mamoulCliProxyUserPwd,
         private readonly string $mamoulCliNoProxy,
+        private readonly CronSupervisionGuard $cronGuard,
         #[Autowire(param: 'sonar_tags.target_groups')]
         array $sonarTagsTargetGroups = [],
         #[Autowire(param: 'sonar_tags.business_tag_file_candidates')]
@@ -121,6 +112,10 @@ class UpdateSonarqubeTagsCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (!$this->cronGuard->guard((string) $this->getName(), $this->logger)) {
+            return Command::SUCCESS;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         $sonarUrl = (string) ($input->getOption('url') ?? '');
@@ -353,18 +348,10 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for loadBusinessTagMap]
-     * Phase 3 : charge la correspondance maven_key → tag métier depuis le
-     * premier fichier existant de sonar_tags.business_tag_file_candidates.
-     * Fichier optionnel : aucun candidat trouvé n'est pas une erreur, le
-     * tag métier est alors simplement omis pour tous les projets.
-     *
-     * Format attendu : tableau JSON d'objets {"project_key": "...",
-     * "code_apli": "..."}. Une entrée invalide (champ manquant/vide une fois
-     * trimmé) est ignorée silencieusement ; un fichier illisible ou un JSON
-     * invalide produit un avertissement loggé et un résultat vide (comme
-     * "fichier non trouvé", pas une erreur bloquante pour le reste de la
-     * commande).
+     * Charge la correspondance maven_key → tag métier depuis le premier
+     * fichier existant de sonar_tags.business_tag_file_candidates. Format
+     * du fichier, alias de clé toléré et gestion des erreurs : voir
+     * mkDocs/docs/ma-moulinette/commandes/prod.md, section 5.
      *
      * @return array{0: array<string, string>, 1: string|null}
      *
@@ -407,7 +394,9 @@ class UpdateSonarqubeTagsCommand extends Command
                 continue;
             }
             $mavenKey  = trim((string) ($row['project_key'] ?? ''));
-            $codeAppli = trim((string) ($row['code_apli'] ?? ''));
+            // MODIF 2026-11-25 : alias "code_appli" (double "p") ajouté - le fichier
+            // réel fourni par l'export externe utilise cette forme, pas "code_apli".
+            $codeAppli = trim((string) ($row['code_apli'] ?? $row['code_appli'] ?? ''));
             if ($mavenKey === '' || $codeAppli === '') {
                 continue;
             }
@@ -519,11 +508,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * @param array{verify_peer: int, verify_host: int, ciphers: non-empty-string} $sslConfig
-     * @param array{use_proxy: int, proxy_url: string, proxy_userpwd: string, no_proxy: string[]} $proxyConfig
-     * @return string[]
-     */
-    /**
      * [Description for getAllProjects]
      *
      * @param string $sonarUrl
@@ -609,6 +593,7 @@ class UpdateSonarqubeTagsCommand extends Command
 
     /**
      * [Description for setProjectTags]
+     *
      * Variante de setProjectTag() pour plusieurs tags combinés en un seul
      * appel (ex. tag de groupe + tag métier, phase 3) : l'API SonarQube
      * remplace la liste complète des tags d'un projet à chaque appel, donc
@@ -660,6 +645,7 @@ class UpdateSonarqubeTagsCommand extends Command
 
     /**
      * [Description for fetchProjectGroups]
+     *
      * Récupère la liste brute des groupes de permissions d'un projet.
      * Point d'entrée API unique, réutilisé par getProjectGroup() et
      * isArchivedProject() (auparavant 2 appels séparés vers la même route).
@@ -702,6 +688,7 @@ class UpdateSonarqubeTagsCommand extends Command
 
     /**
      * [Description for getProjectGroup]
+     *
      * Détermine le groupe "projet" parmi les groupes déjà récupérés via
      * fetchProjectGroups() : celui dont le nom figure exactement dans
      * `sonar_tags.target_groups` (recherche directe par nom).
@@ -746,6 +733,7 @@ class UpdateSonarqubeTagsCommand extends Command
 
     /**
      * [Description for writeMappingFile]
+     *
      * Écriture du fichier de mapping — méthode protégée pour permettre le mock en tests.
      *
      * @param string $path
@@ -763,6 +751,7 @@ class UpdateSonarqubeTagsCommand extends Command
 
     /**
      * [Description for isArchivedProject]
+     *
      * Détermine si un projet est archivé parmi les groupes déjà récupérés
      * via fetchProjectGroups().
      *

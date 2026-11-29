@@ -17,6 +17,7 @@ namespace App\Tests\Unit\Command\Prod;
 
 use App\Command\Prod\NpmAuditPurgeCommand;
 use App\Repository\NpmProcessingQueueRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -29,6 +30,8 @@ class NpmAuditPurgeCommandTest extends TestCase
     private $repo;
     /** @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject */
     private $logger;
+    /** @var CronSupervisionGuard&\PHPUnit\Framework\MockObject\MockObject */
+    private $cronGuard;
 
     private CommandTester $tester;
 
@@ -36,12 +39,14 @@ class NpmAuditPurgeCommandTest extends TestCase
     {
         $this->repo   = $this->createMock(NpmProcessingQueueRepository::class);
         $this->logger = $this->createMock(LoggerInterface::class);
+        $this->cronGuard = $this->createMock(CronSupervisionGuard::class);
+        $this->cronGuard->method('guard')->willReturn(true);
 
         $this->repo->method('countByStatus')->willReturn([
             'queued' => 0, 'processing' => 0, 'done' => 5, 'failed' => 1,
         ]);
 
-        $cmd = new NpmAuditPurgeCommand($this->repo, $this->logger);
+        $cmd = new NpmAuditPurgeCommand($this->repo, $this->logger, $this->cronGuard);
         $this->tester = new CommandTester($cmd);
     }
 

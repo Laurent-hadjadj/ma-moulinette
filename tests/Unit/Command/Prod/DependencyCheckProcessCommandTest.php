@@ -19,6 +19,7 @@ namespace App\Tests\Unit\Command\Prod;
 use App\Command\Prod\DependencyCheckProcessCommand;
 use App\Entity\DcProcessingQueue;
 use App\Repository\DcProcessingQueueRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -45,6 +46,8 @@ class DependencyCheckProcessCommandTest extends TestCase
     private $em;
     /** @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject */
     private $logger;
+    /** @var CronSupervisionGuard&\PHPUnit\Framework\MockObject\MockObject */
+    private $cronGuard;
 
     private CommandTester $tester;
 
@@ -55,8 +58,10 @@ class DependencyCheckProcessCommandTest extends TestCase
         $this->repo   = $this->createMock(DcProcessingQueueRepository::class);
         $this->em     = $this->createMock(EntityManagerInterface::class);
         $this->logger = $this->createMock(LoggerInterface::class);
+        $this->cronGuard = $this->createMock(CronSupervisionGuard::class);
+        $this->cronGuard->method('guard')->willReturn(true);
 
-        $cmd = new DependencyCheckProcessCommand($this->em, $this->repo, $this->logger);
+        $cmd = new DependencyCheckProcessCommand($this->em, $this->repo, $this->logger, $this->cronGuard);
         $this->tester = new CommandTester($cmd);
     }
 

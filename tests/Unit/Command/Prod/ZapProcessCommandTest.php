@@ -19,6 +19,7 @@ use App\Command\Prod\ZapProcessCommand;
 use App\Entity\{ZapProcessingQueue, ZapScan};
 use App\Exception\Zap\ZapGzipDecodeException;
 use App\Repository\ZapProcessingQueueRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use App\Service\Zap\ZapIngester;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -51,6 +52,8 @@ class ZapProcessCommandTest extends TestCase
     private $ingester;
     /** @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject */
     private $logger;
+    /** @var CronSupervisionGuard&\PHPUnit\Framework\MockObject\MockObject */
+    private $cronGuard;
 
     private CommandTester $tester;
 
@@ -60,8 +63,10 @@ class ZapProcessCommandTest extends TestCase
         $this->em       = $this->createMock(EntityManagerInterface::class);
         $this->ingester = $this->createMock(ZapIngester::class);
         $this->logger   = $this->createMock(LoggerInterface::class);
+        $this->cronGuard = $this->createMock(CronSupervisionGuard::class);
+        $this->cronGuard->method('guard')->willReturn(true);
 
-        $cmd = new ZapProcessCommand($this->em, $this->repo, $this->ingester, $this->logger);
+        $cmd = new ZapProcessCommand($this->em, $this->repo, $this->ingester, $this->logger, $this->cronGuard);
         $this->tester = new CommandTester($cmd);
     }
 
@@ -75,6 +80,26 @@ class ZapProcessCommandTest extends TestCase
         $this->assertSame(0, $exitCode);
         $output = $this->tester->getDisplay();
         $this->assertStringContainsString('Done', $output);
+    }
+
+    /**
+     * Régression : commande désactivée via la page de supervision -> sortie
+     * Command::SUCCESS immédiate, aucun appel au repository de queue.
+     */
+    public function testGuardDisabledSkipsExecutionEntirely(): void
+    {
+        $disabledGuard = $this->createMock(CronSupervisionGuard::class);
+        $disabledGuard->method('guard')->willReturn(false);
+
+        $this->repo->expects($this->never())->method('reclaimStaleProcessing');
+        $this->repo->expects($this->never())->method('claimNextBatch');
+
+        $cmd = new ZapProcessCommand($this->em, $this->repo, $this->ingester, $this->logger, $disabledGuard);
+        $tester = new CommandTester($cmd);
+
+        $exitCode = $tester->execute([]);
+
+        $this->assertSame(0, $exitCode);
     }
 
     public function testProcessesValidRowToDone(): void

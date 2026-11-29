@@ -24,6 +24,7 @@ use App\Entity\Activity;
 use App\Exception\UnexpectedExecutionPathException;
 use App\Repository\ActivityRepository;
 use App\Service\{ActivityReportService, ClientService};
+use App\Service\CronSupervision\CronSupervisionGuard;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -35,6 +36,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 /**
+ * [Description ActivityCollecteCommand]
+ *
  * Collecte les tâches SonarQube CE Activity depuis la dernière date enregistrée.
  *
  * Sans options : détecte la dernière date en base et rattrape en fenêtres
@@ -68,11 +71,13 @@ class ActivityCollecteCommand extends Command
         private readonly ActivityReportService $activityReportService,
         private readonly EntityManagerInterface $em,
         private readonly ClientService $client,
-        /* MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
+        /**
+         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
          * (cf. config/packages/monolog.yaml, channel "cron"). */
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
         private readonly ParameterBagInterface $params,
+        private readonly CronSupervisionGuard $cronGuard,
     ) {
         parent::__construct();
     }
@@ -142,6 +147,10 @@ class ActivityCollecteCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (!$this->cronGuard->guard((string) $this->getName(), $this->logger)) {
+            return Command::SUCCESS;
+        }
+
         $io = new SymfonyStyle($input, $output);
         $io->title('Activity Collecte — tâches SonarQube CE');
 

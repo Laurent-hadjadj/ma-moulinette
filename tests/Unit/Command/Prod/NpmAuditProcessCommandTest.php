@@ -18,6 +18,7 @@ namespace App\Tests\Unit\Command\Prod;
 use App\Command\Prod\NpmAuditProcessCommand;
 use App\Entity\{NpmProcessingQueue, NpmScan};
 use App\Repository\NpmProcessingQueueRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use App\Service\NpmAudit\NpmAuditIngester;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -50,6 +51,8 @@ class NpmAuditProcessCommandTest extends TestCase
     private $ingester;
     /** @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject */
     private $logger;
+    /** @var CronSupervisionGuard&\PHPUnit\Framework\MockObject\MockObject */
+    private $cronGuard;
 
     private CommandTester $tester;
 
@@ -59,8 +62,10 @@ class NpmAuditProcessCommandTest extends TestCase
         $this->em       = $this->createMock(EntityManagerInterface::class);
         $this->ingester = $this->createMock(NpmAuditIngester::class);
         $this->logger   = $this->createMock(LoggerInterface::class);
+        $this->cronGuard = $this->createMock(CronSupervisionGuard::class);
+        $this->cronGuard->method('guard')->willReturn(true);
 
-        $cmd = new NpmAuditProcessCommand($this->em, $this->repo, $this->ingester, $this->logger);
+        $cmd = new NpmAuditProcessCommand($this->em, $this->repo, $this->ingester, $this->logger, $this->cronGuard);
         $this->tester = new CommandTester($cmd);
     }
 

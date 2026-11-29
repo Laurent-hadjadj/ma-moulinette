@@ -17,6 +17,7 @@ namespace App\Tests\Unit\Command\Prod;
 
 use App\Command\Prod\UserRoleLogPurgeCommand;
 use App\Repository\UserRoleLogRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,6 +33,8 @@ class UserRoleLogPurgeCommandTest extends TestCase
     private $repo;
     /** @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject */
     private $logger;
+    /** @var CronSupervisionGuard&\PHPUnit\Framework\MockObject\MockObject */
+    private $cronGuard;
 
     private CommandTester $tester;
 
@@ -39,8 +42,10 @@ class UserRoleLogPurgeCommandTest extends TestCase
     {
         $this->repo   = $this->createMock(UserRoleLogRepository::class);
         $this->logger = $this->createMock(LoggerInterface::class);
+        $this->cronGuard = $this->createMock(CronSupervisionGuard::class);
+        $this->cronGuard->method('guard')->willReturn(true);
 
-        $cmd = new UserRoleLogPurgeCommand($this->repo, 365, $this->logger);
+        $cmd = new UserRoleLogPurgeCommand($this->repo, 365, $this->logger, $this->cronGuard);
         $this->tester = new CommandTester($cmd);
     }
 

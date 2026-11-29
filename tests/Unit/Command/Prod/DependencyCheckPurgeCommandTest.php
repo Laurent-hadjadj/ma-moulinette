@@ -19,6 +19,7 @@ namespace App\Tests\Unit\Command\Prod;
 
 use App\Command\Prod\DependencyCheckPurgeCommand;
 use App\Repository\DcProcessingQueueRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,6 +35,8 @@ class DependencyCheckPurgeCommandTest extends TestCase
     private $repo;
     /** @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject */
     private $logger;
+    /** @var CronSupervisionGuard&\PHPUnit\Framework\MockObject\MockObject */
+    private $cronGuard;
 
     private CommandTester $tester;
 
@@ -41,6 +44,8 @@ class DependencyCheckPurgeCommandTest extends TestCase
     {
         $this->repo   = $this->createMock(DcProcessingQueueRepository::class);
         $this->logger = $this->createMock(LoggerInterface::class);
+        $this->cronGuard = $this->createMock(CronSupervisionGuard::class);
+        $this->cronGuard->method('guard')->willReturn(true);
 
         // Stats par défaut (pour l'affichage post-purge)
         $this->repo->method('countByStatus')->willReturn([
@@ -50,8 +55,30 @@ class DependencyCheckPurgeCommandTest extends TestCase
             'failed' => 1,
         ]);
 
-        $cmd = new DependencyCheckPurgeCommand($this->repo, $this->logger);
+        $cmd = new DependencyCheckPurgeCommand($this->repo, $this->logger, $this->cronGuard);
         $this->tester = new CommandTester($cmd);
+    }
+
+    /**
+     * Régression : quand CronSupervisionGuard::guard() renvoie false (commande
+     * désactivée depuis la page de supervision), execute() doit sortir en
+     * Command::SUCCESS SANS appeler la logique métier (aucun accès au
+     * repository) — le ping heartbeat a déjà eu lieu à l'intérieur de
+     * guard() lui-même, pas testé ici (CronSupervisionGuardTest dédié).
+     */
+    public function testGuardDisabledSkipsExecutionEntirely(): void
+    {
+        $disabledGuard = $this->createMock(CronSupervisionGuard::class);
+        $disabledGuard->method('guard')->willReturn(false);
+
+        $this->repo->expects($this->never())->method('purgeTerminatedBefore');
+
+        $cmd = new DependencyCheckPurgeCommand($this->repo, $this->logger, $disabledGuard);
+        $tester = new CommandTester($cmd);
+
+        $exit = $tester->execute([]);
+
+        $this->assertSame(0, $exit);
     }
 
     public function testDryRunCallsRepoWithDryRunTrue(): void
