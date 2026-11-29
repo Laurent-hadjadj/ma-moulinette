@@ -72,6 +72,18 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                         <span class="show-for-small-only open-sans color-blanc">&nbsp;Recalculer.</span>
                     </button>
                 </div>
+                <div class="cell shrink">
+                    <button
+                        id="bouton-activity-collecte-manuelle"
+                        class="button open-sans focus-dark-light js-activity-collecte-manuelle"
+                        type="button"
+                        title="Lance la collecte des tâches SonarQube (rattrapage auto jusqu'à hier, jamais la journée en cours)."
+                        aria-label="Lancer la collecte des données d'activité."
+                    ><span aria-hidden="true">📥</span>
+                        <span class="show-for-medium open-sans color-blanc">&nbsp;Lancer la collecte.</span>
+                        <span class="show-for-small-only open-sans color-blanc">&nbsp;Collecter.</span>
+                    </button>
+                </div>
             </div>
             <div class="spinner js-spinner display-none"></div>
 
@@ -165,11 +177,13 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                 small-12 empilé), sur le pattern dependency_check/executive.html.twig. 3 blocs de
                 distribution temporelle (heure, jour, semaine) d'abord, puis les 3 blocs Top 10/8. #}
 
-            {# Aujourd'hui (par heure) #}
+            {# Hier (par heure) - MODIF 2026-11-27 : la journée en cours n'est
+                jamais collectée (app:activity:collecte s'arrête toujours à
+                J-1), un bloc "Aujourd'hui" serait donc toujours vide. #}
             <div class="grid-x grid-margin-x margin-bottom-4">
                 <div class="cell small-12 medium-7">
                     <div class="stats-card">
-                        <h3 class="h5 claire-hand">Aujourd'hui (par heure)</h3>
+                        <h3 class="h5 claire-hand">Hier (par heure) — {{ heure_date_label|default('') }}</h3>
                         {% if heure_table|default([])|length > 0 %}
                             <table class="stats-table">
                                 <thead>
@@ -190,7 +204,7 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                                 </tbody>
                             </table>
                         {% else %}
-                            <p class="open-sans">Aucune analyse aujourd'hui.</p>
+                            <p class="open-sans">Aucune analyse hier.</p>
                         {% endif %}
                     </div>
                 </div>
@@ -314,7 +328,7 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                                 <tbody>
                                     {% for p in top10_projets_semaine.table %}
                                         <tr>
-                                            <td class="stats-table-cell-projet">{{ p.project_name }}</td>
+                                            <td class="stats-table-cell-projet" title="{{ p.project_name }}">{{ p.project_name }}</td>
                                             <td class="text-right">{{ p.analyse }}</td>
                                             <td class="stats-percent-cell">
                                                 <span class="open-sans stats-percent-value">{{ p.percent }}%</span>
@@ -352,7 +366,7 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                                 <tbody>
                                     {% for p in top10_projets_mois.table %}
                                         <tr>
-                                            <td class="stats-table-cell-projet">{{ p.project_name }}</td>
+                                            <td class="stats-table-cell-projet" title="{{ p.project_name }}">{{ p.project_name }}</td>
                                             <td class="text-right">{{ p.analyse }}</td>
                                             <td class="stats-percent-cell">
                                                 <span class="open-sans stats-percent-value">{{ p.percent }}%</span>

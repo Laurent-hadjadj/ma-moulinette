@@ -11,7 +11,8 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
-/* MODIF 2026-05-24 : la collecte est désormais assurée par
+/**
+ * MODIF 2026-05-24 : la collecte est désormais assurée par
  * ActivityCollecteCommand (cron ou CLI). La route sauvegardeHistorique ne fait
  * plus de collecte — elle agrège les stats depuis les données existantes en base.
  * Supprimé : ClientService, MessageBusInterface, ActivityMessage, lancerBatch(). */
@@ -25,6 +26,10 @@ use Symfony\Component\HttpFoundation\{JsonResponse, Request, Response};
 use Psr\Log\LoggerInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\{Activity, ActivityHistorique};
+use App\Command\Prod\ActivityCollecteCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
  * [Description ApiActivityController]
@@ -40,13 +45,15 @@ class ApiActivityController extends AbstractController
 
     /**
      * [Description for __construct]
-     * @author    Laurent HADJADJ <laurent_h@me.com>
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function __construct(
         private EntityManagerInterface $em,
         private Security $security,
-        private LoggerInterface $logger
+        private LoggerInterface $logger,
+        private ActivityCollecteCommand $activityCollecteCommand,
     ) {}
 
     /**
@@ -121,13 +128,87 @@ class ApiActivityController extends AbstractController
     }
 
     /**
+     * MODIF 2026-11-27 : bouton manuel « Lancer la collecte » sur la page
+     * Activity, demandé suite à un écart de plusieurs jours constaté entre
+     * les données attendues et la dernière exécution réelle du cron (à
+     * diagnostiquer séparément via /admin/supervision-cron - heartbeat de
+     * app:activity:collecte). Invoque directement l'objet Command (déjà un
+     * service autowiré), même pipeline que le cron - y compris le
+     * CronSupervisionGuard interne : si la commande a été désactivée depuis
+     * la page de supervision, ce bouton ne fait rien non plus, par cohérence
+     * volontaire avec ce garde-fou.
+     *
+     * IMPORTANT : comme en mode CLI/cron, la fenêtre de collecte s'arrête
+     * toujours à hier (J-1) - la journée en cours n'est jamais collectée,
+     * qu'il s'agisse d'un lancement manuel ou automatique (cf. docblock de
+     * ActivityCollecteCommand). Ce bouton rattrape un retard, il ne fait
+     * jamais apparaître les statistiques du jour même.
+     *
+     * @return JsonResponse
+     *
+     * @author    Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    #[Route('/api/secure/activity/collecte-manuelle', name: 'api_activity_collecte_manuelle', methods: ['POST'])]
+    public function lancerCollecteManuelle(): JsonResponse
+    {
+        $this->logger->info('[API] 📥 Requête reçue sur /api/secure/activity/collecte-manuelle');
+
+        if (!$this->isGranted('ROLE_ACTIVITY')) {
+            $this->logger->error(self::$loggerE403, ['user' => $this->security->getUser()]);
+            return new JsonResponse([
+                'code'    => 403,
+                'type'    => 'warning',
+                'message' => self::$erreur403,
+            ], Response::HTTP_OK);
+        }
+
+        $output = new BufferedOutput();
+
+        try {
+            $exitCode = $this->activityCollecteCommand->run(new ArrayInput([]), $output);
+        } catch (\Throwable $e) {
+            $this->logger->error('[Activity-CollecteManuelle] ❌ Exception pendant la collecte manuelle.', [
+                'error' => $e->getMessage(),
+            ]);
+            return new JsonResponse([
+                'code'    => 500,
+                'type'    => 'critical',
+                'message' => 'Erreur inattendue pendant la collecte : ' . $e->getMessage(),
+            ], Response::HTTP_OK);
+        }
+
+        $texte = $output->fetch();
+
+        if ($exitCode !== Command::SUCCESS) {
+            $this->logger->error('[Activity-CollecteManuelle] ❌ Collecte manuelle terminée avec des erreurs.', [
+                'output' => $texte,
+            ]);
+            return new JsonResponse([
+                'code'    => 500,
+                'type'    => 'error',
+                'message' => "La collecte a rencontré des erreurs - voir le journal (channel cron) pour le détail.",
+            ], Response::HTTP_OK);
+        }
+
+        $this->logger->info('[Activity-CollecteManuelle] ℹ️ Collecte manuelle terminée.', ['output' => $texte]);
+
+        return new JsonResponse([
+            'code'    => 200,
+            'type'    => 'success',
+            'message' => "Collecte lancée - les données vont jusqu'à hier inclus (jamais la journée en cours).",
+        ], Response::HTTP_OK);
+    }
+
+    /**
      * [Description for sauvegardeHistorique]
+     *
      * Agrège les statistiques d'activité de l'année courante depuis la base.
      * La collecte des tâches SonarQube est assurée par app:activity:collecte (cron).
      *
      * @return JsonResponse
      *
-     * @author    Laurent HADJADJ <laurent_h@me.com>
+     * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     #[Route('/api/secure/activity/sauvegarde', name: 'sauvegarde_historique', methods: ['POST'])]
@@ -228,11 +309,12 @@ class ApiActivityController extends AbstractController
 
     /**
      * [Description for apiDessin]
+     *
      * Récupération des données pour les graphiques d'activité.
      *
      * @return JsonResponse
      *
-     * @author    Laurent HADJADJ <laurent_h@me.com>
+     * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     #[Route('/api/secure/activity/dessin', name: 'api_dessin', methods: ['POST'])]

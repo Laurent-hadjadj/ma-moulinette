@@ -131,12 +131,71 @@ $('.js-activity-refresh').on('click', () => {
 });
 
 /**
+ * [Description for lancerColleManuelle]
+ *
+ * MODIF 2026-11-28 - Lance manuellement app:activity:collecte (même pipeline
+ * que le cron, y compris CronSupervisionGuard - si la commande est désactivée depuis
+ * /admin/supervision-cron, ce bouton ne fait rien non plus). Rattrape un
+ * retard éventuel jusqu'à hier inclus - la journée en cours n'apparaît
+ * jamais, même après ce déclenchement manuel.
+ *
+ * @var void
+ * @return void
+ *
+ * @author     Laurent HADJADJ <laurent_h@me.com>
+ * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+ */
+const lancerCollecteManuelle = async function() {
+  const $spinner = $('.js-spinner');
+  $spinner.removeClass('display-none');
+
+  try {
+    const options = {
+      url: `${serveur()}/api/secure/activity/collecte-manuelle`,
+      type: 'POST',
+      dataType: 'json',
+      contentType: content_type,
+      headers: {
+        'X-API-Custom-403': 'true',
+        'X-Internal-Front': 'front-app'
+      },
+    };
+
+    const t = await $.ajax(options);
+
+    if (t.code === http_403) {
+      showMessage('warning', `Vous n'êtes pas autorisé à effectuer cette opération (Erreur 403).`);
+      return;
+    }
+    if (t.code !== http_200) {
+      showMessage(t.type || 'error', t.message || 'Impossible de lancer la collecte.');
+      return;
+    }
+
+    showMessage('success', t.message);
+    // Recharge la page pour afficher les données fraîchement collectées
+    // (tableaux semaine/mois/top10 recalculés côté serveur).
+    setTimeout(() => window.location.reload(), 1500);
+  } catch(error) {
+    sessionStorage.setItem('ma_moulinette_error', `Erreur lors du lancement de la collecte : ${JSON.stringify(error, null, 2)}`);
+    showMessage('critical', 'Une erreur globale est survenue lors du lancement de la collecte (Erreur 500).');
+  } finally {
+    $spinner.addClass('display-none');
+  }
+};
+
+$('.js-activity-collecte-manuelle').on('click', () => {
+  void lancerCollecteManuelle();
+});
+
+/**
  * [Description for graphToto]
+ *
  * MODIF 2026-10-16 : une seule vue (analyses + projets analysés par jour),
- * plus de source à choisir — les 2 anciens boutons mono-métrique étaient
- * strictement redondants avec cette vue combinée. Remplissage d'aire
- * (fill:true), même pattern que les 2 graphiques de la page Statistique
- * Utilisateur (app-statistique-utilisateur.js, generateChart()).
+ * les 2 anciens boutons mono-métrique étaient strictement redondants
+ * avec cette vue combinée. Remplissage d'aire (fill:true), même pattern
+ * que les 2 graphiques de la page Statistique Utilisateur
+ * (app-statistique-utilisateur.js, generateChart()).
  *
  * @var function
  */
@@ -161,7 +220,7 @@ const graphToto = function(donnee) {
     projet.push(element.projet);
   });
 
-  // date-fns (moment n'est pas importé) : « 2026-07-15 » → « 15 juil. »
+  /* date-fns (moment n'est pas importé) : « 2026-07-15 » → « 15 juil. » */
   const formattedLabels = la.map(date => format(new Date(date), 'dd MMM', { locale: fr }));
 
   const datasets = [
@@ -203,7 +262,7 @@ const graphToto = function(donnee) {
         display: true,
         text: 'Analyses et projets analysés par jour'
       },
-      // Trop de points sur une année pour afficher une valeur par point (illisible).
+      /* Trop de points sur une année pour afficher une valeur par point (illisible). */
       datalabels: {
         display: false
       }
@@ -237,6 +296,7 @@ const graphToto = function(donnee) {
 
 /**
  * [Description for dessineGraph]
+ *
  * Récupère les données (analyses + projets par jour, année courante) et
  * trace le graphique. Appelé automatiquement au chargement de la page —
  * plus besoin de clic puisqu'il n'y a plus qu'une seule vue possible.
@@ -277,6 +337,7 @@ const dessineGraph = async function() {
 
 /**
  * [Description for buildVerticalBar]
+ *
  * Histogramme classique (barres verticales), pour une série dont l'ordre
  * (ex. les heures) est déjà significatif — contrairement à un classement.
  *
@@ -311,6 +372,7 @@ const buildVerticalBar = function(canvasId, labels, values, title) {
 
 /**
  * [Description for buildLineTrend]
+ *
  * Courbe de tendance (évolution dans le temps), pour les blocs semaine/mois.
  *
  * @param string canvasId
@@ -351,6 +413,7 @@ const buildLineTrend = function(canvasId, labels, values, title) {
 
 /**
  * [Description for buildHorizontalBar]
+ *
  * Barres horizontales triées, mêmes données que le tableau associé —
  * pattern repris de buildFamilyBar() (index-dependency-check-executive.js).
  *
@@ -386,6 +449,7 @@ const buildHorizontalBar = function(canvasId, labels, values, title) {
 
 /**
  * [Description for dessineGraphsTemporels]
+ *
  * MODIF 2026-11-19 : trace les 6 graphiques (heure, semaine, mois, pics,
  * top semaine, top mois) à partir du dataset JSON injecté par Twig
  * (#activity-chart-data) — rendu serveur, pas d'appel AJAX supplémentaire.

@@ -40,6 +40,15 @@ class ActivityController extends AbstractController
     private static string $formatDate = 'd/m/Y';
     private static string $mondayThisWeek = 'monday this week';
 
+    /** @var array<int, string> */
+    private static array $joursFr = [1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche'];
+
+    /** @var array<int, string> */
+    private static array $moisFr = [
+        1 => 'janvier', 2 => 'février', 3 => 'mars', 4 => 'avril', 5 => 'mai', 6 => 'juin',
+        7 => 'juillet', 8 => 'août', 9 => 'septembre', 10 => 'octobre', 11 => 'novembre', 12 => 'décembre',
+    ];
+
     private const NO_DATA = 'Pas de données disponibles pour le moment.';
 
     private string $logoEntreprise;
@@ -130,7 +139,8 @@ class ActivityController extends AbstractController
         $render = $this->genericRender();
         $render['data'] = [$data];
 
-        /** MODIF 2026-10-16 : KPI + tableaux semaine/mois/top10, calculés dès
+        /**
+         * MODIF 2026-10-16 : KPI + tableaux semaine/mois/top10, calculés dès
          *  maintenant (lecture 100% locale, table `activity`) pour qu'ils
          *  s'affichent même si l'appel SonarQube ci-dessous échoue — ce
          *  contenu n'a aucune dépendance au serveur SonarQube, contrairement
@@ -244,6 +254,7 @@ class ActivityController extends AbstractController
 
     /**
      * [Description for buildTableauxLocaux]
+     *
      * Construit les blocs KPI/semaine/mois/top10 affichés sur la page
      * Activité — même logique d'agrégation que rapportPdf(), mais pour le
      * rendu web direct (pas de PDF). Lecture 100% locale (table `activity`).
@@ -281,31 +292,52 @@ class ActivityController extends AbstractController
         $totalProjetsKpi = ($countProjetsKpi['code'] ?? 0) === 200 ? (int) ($countProjetsKpi['request']['total'] ?? 0) : 0;
         $moyenneJourKpi = $joursAvecActivite > 0 ? round($totalAnalyses / $joursAvecActivite, 1) : 0;
 
-        /** Semaine en cours (lundi -> aujourd'hui). */
-        $lundiSemaine = $maintenant->modify(self::$mondayThisWeek);
+        /**
+         * Semaine en cours (lundi -> aujourd'hui), zero-fill (MODIF
+         * 2026-11-26 : même convention que heure_table ci-dessous).
+         * listeAnalyseProjetPeriode() ne retourne que les jours avec au
+         * moins une analyse - un jour sans aucune analyse (collecte pas
+         * encore passée, ou en panne) disparaissait silencieusement du
+         * tableau au lieu d'apparaître à 0, ce qui donnait l'impression
+         * trompeuse que les données s'arrêtaient plus tôt qu'en réalité.
+         */
+        $lundiSemaine = $maintenant->modify(self::$mondayThisWeek)->setTime(0, 0);
+        $aujourdHuiMinuit = $maintenant->setTime(0, 0);
         $periodeSemaine = $activityRepos->listeAnalyseProjetPeriode($lundiSemaine);
         $semaineRows = ($periodeSemaine['code'] ?? 0) === 200 ? $periodeSemaine['request'] : [];
-        $joursFr = [1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche'];
-        $semaineTable = array_map(static function (array $j) use ($joursFr) {
-            $date = new \DateTimeImmutable($j['day']);
-            $analyse = (int) $j['analyse'];
-            $projet = (int) $j['projet'];
-            return [
-                'jour' => $joursFr[(int) $date->format('N')] . ' ' . $date->format('d/m'),
+        $parJourSemaine = [];
+        foreach ($semaineRows as $j) {
+            $parJourSemaine[(new \DateTimeImmutable($j['day']))->format('Y-m-d')] = [
+                'analyse' => (int) $j['analyse'],
+                'projet' => (int) $j['projet'],
+            ];
+        }
+        $semaineTable = [];
+        for ($jourCourant = $lundiSemaine; $jourCourant <= $aujourdHuiMinuit; $jourCourant = $jourCourant->modify('+1 day')) {
+            $cle = $jourCourant->format('Y-m-d');
+            $analyse = $parJourSemaine[$cle]['analyse'] ?? 0;
+            $projet = $parJourSemaine[$cle]['projet'] ?? 0;
+            $semaineTable[] = [
+                'jour' => self::$joursFr[(int) $jourCourant->format('N')] . ' ' . $jourCourant->format('d/m'),
                 'analyse' => $analyse,
                 'projet' => $projet,
                 'percent' => $analyse > 0 ? round(($projet / $analyse) * 100, 1) : 0,
             ];
-        }, $semaineRows);
+        }
 
-        /** Mois en cours, regroupé par semaine ISO (1er du mois -> aujourd'hui). */
+        /**
+         * Mois en cours, regroupé par semaine ISO (1er du mois -> aujourd'hui),
+         * zero-fill (MODIF 2026-11-26 : même raison que semaine_table
+         * ci-dessus). Clé 'o-W' (année ISO + semaine), pas seulement 'W',
+         * pour ne jamais confondre 2 semaines 52/53 d'années différentes.
+         */
         $debutMois = $maintenant->modify('first day of this month')->setTime(0, 0);
         $periodeMois = $activityRepos->listeAnalyseProjetPeriode($debutMois);
         $moisRows = ($periodeMois['code'] ?? 0) === 200 ? $periodeMois['request'] : [];
         $moisParSemaine = [];
         foreach ($moisRows as $j) {
             $date = new \DateTimeImmutable($j['day']);
-            $cle = $date->format('W');
+            $cle = $date->format('o-W');
             if (!isset($moisParSemaine[$cle])) {
                 $moisParSemaine[$cle] = [
                     'semaine' => 'Semaine ' . $date->format('W') . ' (' . $date->modify(self::$mondayThisWeek)->format('d/m') . '-' . $date->modify('sunday this week')->format('d/m') . ')',
@@ -316,14 +348,34 @@ class ActivityController extends AbstractController
             $moisParSemaine[$cle]['analyse'] += (int) $j['analyse'];
             $moisParSemaine[$cle]['projet_max'] = max($moisParSemaine[$cle]['projet_max'], (int) $j['projet']);
         }
+        $semaineAujourdHui = $aujourdHuiMinuit->modify(self::$mondayThisWeek);
+        for ($semaineCourante = $debutMois->modify(self::$mondayThisWeek); $semaineCourante <= $semaineAujourdHui; $semaineCourante = $semaineCourante->modify('+7 days')) {
+            $cle = $semaineCourante->format('o-W');
+            if (!isset($moisParSemaine[$cle])) {
+                $moisParSemaine[$cle] = [
+                    'semaine' => 'Semaine ' . $semaineCourante->format('W') . ' (' . $semaineCourante->format('d/m') . '-' . $semaineCourante->modify('sunday this week')->format('d/m') . ')',
+                    'analyse' => 0,
+                    'projet_max' => 0,
+                ];
+            }
+        }
+        ksort($moisParSemaine);
         foreach ($moisParSemaine as &$semaine) {
             $semaine['percent'] = $semaine['analyse'] > 0 ? round(($semaine['projet_max'] / $semaine['analyse']) * 100, 1) : 0;
         }
         unset($semaine);
         $moisTable = array_values($moisParSemaine);
 
-        /** Aujourd'hui (par heure), plage d'affichage 7h-19h. */
-        $debutJour = $maintenant->setTime(0, 0);
+        /**
+         * MODIF 2026-11-27 : "hier" (J-1), pas "aujourd'hui" - app:activity:collecte
+         * s'arrête toujours à hier (J-1), la journée en cours n'est jamais
+         * collectée (ni par le cron, ni par le bouton de collecte manuelle,
+         * cf. ActivityCollecteCommand). Un bloc "Aujourd'hui" serait donc
+         * TOUJOURS vide par construction, quel que soit l'état réel de la
+         * collecte - hier est la période la plus récente pour laquelle des
+         * données peuvent exister. Plage d'affichage 7h-19h.
+         */
+        $debutJour = $maintenant->modify('-1 day')->setTime(0, 0);
         $finJour = $debutJour->modify('+1 day');
         $distributionHoraire = $activityRepos->distributionHoraireJour($debutJour, $finJour);
         $heureRows = (($distributionHoraire['code'] ?? 0) === 200) ? $distributionHoraire['request'] : [];
@@ -358,7 +410,7 @@ class ActivityController extends AbstractController
         /** Top 10 pics d'analyse (toutes périodes confondues) — inchangé, pas de ligne Autres/total. */
         $top10Pics = $activityRepos->top10PicsAnalyse(10);
         $top10PicsTable = (($top10Pics['code'] ?? 0) === 200) ? array_map(static fn(array $j) => [
-            'date' => (new \DateTimeImmutable($j['day']))->format(self::$formatDate),
+            'date' => self::formatDateLettres(new \DateTimeImmutable($j['day'])),
             'analyse' => (int) $j['analyse'],
             'projet' => (int) $j['projet'],
         ], $top10Pics['request']) : [];
@@ -383,6 +435,7 @@ class ActivityController extends AbstractController
             'kpi_total_projets' => $totalProjetsKpi,
             'kpi_moyenne_jour' => $moyenneJourKpi,
             'kpi_jour_pic' => $jourPic,
+            'heure_date_label' => self::formatDateLettres($debutJour),
             'heure_table' => $heureTable,
             'heure_chart' => $heureChart,
             'semaine_table' => $semaineTable,
@@ -394,7 +447,34 @@ class ActivityController extends AbstractController
     }
 
     /**
+     * [Description for formatDateLettres]
+     *
+     * MODIF 2026-11-26 : format de date « en lettres » (ex. « Lundi 24
+     * novembre »), sans année - pour le tableau Top 10 des pics d'analyse,
+     * qui a la place pour ce format plus lisible qu'un simple jj/mm/aaaa
+     * (notamment utile ici : la liste couvre plusieurs mois, le jour de la
+     * semaine aide à repérer un éventuel motif récurrent).
+     *
+     * @param \DateTimeImmutable $date
+     *
+     * @return string
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
+     */
+    private static function formatDateLettres(\DateTimeImmutable $date): string
+    {
+        return sprintf(
+            '%s %d %s',
+            self::$joursFr[(int) $date->format('N')],
+            (int) $date->format('j'),
+            self::$moisFr[(int) $date->format('n')]
+        );
+    }
+
+    /**
      * [Description for buildTopProjetsAvecAutres]
+     *
      * Complète un top N projets (maven_key/project_name/analyse) avec une
      * ligne "Autres" (somme des analyses hors top N) et un pourcentage de
      * part du total de la période, pour chaque ligne y compris "Autres".
@@ -436,6 +516,7 @@ class ActivityController extends AbstractController
 
     /**
      * [Description for rapportPdf]
+     *
      * Export PDF du rapport Activité : synthèse, histogramme hebdomadaire,
      * journées de pic détectées (écart significatif à la moyenne) et top
      * projets, sur une période glissante (90 jours par défaut). Lecture
@@ -480,10 +561,11 @@ class ActivityController extends AbstractController
         }
         $moyenneJour = $joursAvecActivite > 0 ? round($sommeAnalyse / $joursAvecActivite, 1) : 0;
 
-        /** Détection des journées de pic : écart significatif à la moyenne
-         *  (seuil = 2x la moyenne, avec un plancher absolu pour éviter de
-         *  signaler du bruit sur un faible volume). Classification
-         *  large/concentré selon le ratio projets distincts / analyses. */
+        /**
+         * Détection des journées de pic : écart significatif à la moyenne
+         * (seuil = 2x la moyenne, avec un plancher absolu pour éviter de
+         * signaler du bruit sur un faible volume). Classification
+         * large/concentré selon le ratio projets distincts / analyses. */
         $seuilPic = max(10, $moyenneJour * 2);
         $pics = [];
         foreach ($jours as $j) {
