@@ -2,6 +2,7 @@
 {% set scan = data.scan %}
 {% set top_deps = data.top_deps ?? [] %}
 {% set top_cwes = data.top_cwes ?? [] %}
+{% set top_families = data.top_families ?? [] %}
 {% set project_label = data.project_group ~ ':' ~ data.project_artifact ~ ':' ~ data.project_version %}
 
 <!DOCTYPE html>
@@ -140,8 +141,9 @@
                 <tr>
                     <th class="num">#</th>
                     <th>Dépendance</th>
-                    <th>Version</th>
+                    <th class="version-col">Version</th>
                     <th class="nb">Nb CVE</th>
+                    <th class="nb">Dont critique</th>
                 </tr>
             </thead>
             <tbody>
@@ -149,8 +151,9 @@
                 <tr>
                     <td class="num">{{ loop.index }}</td>
                     <td><strong>{{ d.label }}</strong></td>
-                    <td>{{ d.version ?: '—' }}</td>
+                    <td class="version-col">{{ d.version ?: '—' }}</td>
                     <td class="nb">{{ d.nb_cves }}</td>
+                    <td class="nb">{{ d.nb_critical }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -174,6 +177,38 @@
                     <td class="num">{{ loop.index }}</td>
                     <td><strong>{{ c.cwe }}</strong></td>
                     <td class="nb">{{ c.nb }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        {% if top_families|length > 0 %}
+        <h2>Top {{ top_families|length }} des familles de dépendances</h2>
+        <p class="footnote">Regroupement par famille technologique (ex. Spring Framework, Jackson, Apache CXF).
+            Classement par nombre total de CVE (pas par CVSS).</p>
+        <table class="top-table">
+            <thead>
+                <tr>
+                    <th class="num">#</th>
+                    <th>Famille</th>
+                    <th>Dépendances</th>
+                    <th class="nb">Nb CVE</th>
+                    <th class="nb">Dont critique</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fam in top_families %}
+                <tr>
+                    <td class="num">{{ loop.index }}</td>
+                    <td><strong>{{ fam.family }}</strong></td>
+                    <td>
+                        {% for d in fam.deps %}
+                            {{ d.label }}{{ d.version ? ' ' ~ d.version : '' }}{{ not loop.last ? ', ' : '' }}
+                        {% endfor %}
+                    </td>
+                    <td class="nb">{{ fam.nb_cves }}</td>
+                    <td class="nb">{{ fam.nb_critical }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

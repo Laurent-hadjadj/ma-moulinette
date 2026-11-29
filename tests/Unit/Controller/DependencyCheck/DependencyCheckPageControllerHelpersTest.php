@@ -190,6 +190,25 @@ class DependencyCheckPageControllerHelpersTest extends TestCase
         $this->assertSame([], $this->callPrivate('computeTopDeps', [[], 10]));
     }
 
+    public function testComputeTopDepsCountsCriticalSeverityOnlyForTheLabel(): void
+    {
+        $findings = [
+            ['product' => 'log4j', 'file_name' => 'l.jar', 'dep_version' => '1.2', 'severity' => 'CRITICAL'],
+            ['product' => 'log4j', 'file_name' => 'l.jar', 'dep_version' => '1.2', 'severity' => 'HIGH'],
+            ['product' => 'log4j', 'file_name' => 'l.jar', 'dep_version' => '1.2', 'severity' => 'CRITICAL'],
+            ['product' => 'jackson', 'file_name' => 'j.jar', 'dep_version' => '2.13', 'severity' => 'HIGH'],
+        ];
+        $top = $this->callPrivate('computeTopDeps', [$findings, 10]);
+
+        $this->assertSame('log4j', $top[0]['label']);
+        $this->assertSame(3, $top[0]['nb_cves']);
+        $this->assertSame(2, $top[0]['nb_critical']);
+
+        $this->assertSame('jackson', $top[1]['label']);
+        $this->assertSame(1, $top[1]['nb_cves']);
+        $this->assertSame(0, $top[1]['nb_critical']);
+    }
+
     /* ====================================================================
      * computeDepJh — délégation à analytics (vrai service, branches match)
      * Service final non mockable : on instancie le vrai et on valide que

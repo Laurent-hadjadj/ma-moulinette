@@ -21,8 +21,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests unitaires de DcExecutiveAnalyticsService.
  *
- * Le service est pur (0 I/O, final) : instanciation directe avec les
- * valeurs par défaut du constructeur.
+ * Le service est pur (0 I/O, final) : instanciation directe avec les valeurs par défaut du constructeur.
  *
  * Couvre :
  *  - computeScoreSecu / getScoreSecuRule
@@ -46,7 +45,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->svc = new DcExecutiveAnalyticsService();
     }
 
-    /* ========================================================
+    /** ========================================================
      *  computeScoreSecu
      * ======================================================== */
 
@@ -85,7 +84,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame(0.0, $this->svc->computeScoreSecu(5, 10, 20, 20));
     }
 
-    /* ========================================================
+    /** ========================================================
      *  getScoreSecuRule
      * ======================================================== */
 
@@ -97,7 +96,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame(110.0, $rule['penalty_max']);
     }
 
-    /* ========================================================
+    /** ========================================================
      *  computeDepJh — formule JH paramétrée
      * ======================================================== */
 
@@ -133,18 +132,29 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame(1.5, $this->svc->computeDepJh('FamilleInconnue', 'MEDIUM'));
     }
 
-    /* ========================================================
+    /** ========================================================
      *  getFamily (expose guessFamily)
      * ======================================================== */
 
     public function testFamilySpringByProduct(): void
     {
-        $this->assertSame('Spring Framework', $this->svc->getFamily('', 'spring-boot'));
+        $this->assertSame('Spring Framework', $this->svc->getFamily('', 'spring-core'));
     }
 
     public function testFamilySpringByVendor(): void
     {
         $this->assertSame('Spring Framework', $this->svc->getFamily('spring', 'boot'));
+    }
+
+    /**
+     * MODIF 2026-11-26 : distinction Spring Boot / Spring Framework - "spring-boot-*" matche aussi
+     * le préfixe générique "spring-", vérifié en premier pour ne pas tomber dans 'Spring Framework'
+     * par erreur. */
+    public function testFamilySpringBootByProductIsDistinctFromSpringFramework(): void
+    {
+        $this->assertSame('Spring Boot', $this->svc->getFamily('', 'spring-boot'));
+        $this->assertSame('Spring Boot', $this->svc->getFamily('', 'spring-boot-starter-web'));
+        $this->assertSame('Spring Boot', $this->svc->getFamily('', 'spring-boot-actuator'));
     }
 
     public function testFamilyJackson(): void
@@ -187,7 +197,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame('Autres', $this->svc->getFamily('unknown', 'somelib'));
     }
 
-    /* ========================================================
+    /** ========================================================
      *  Accesseurs simples
      * ======================================================== */
 
@@ -215,7 +225,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame(1.2, $this->svc->getSafetyMargin());
     }
 
-    /* ========================================================
+    /** ========================================================
      *  computeCriticityCounts
      * ======================================================== */
 
@@ -254,7 +264,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame(1, $counts['CRITICAL']);
     }
 
-    /* ========================================================
+    /** ========================================================
      *  computeTopCwes
      * ======================================================== */
 
@@ -295,7 +305,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame('CWE-20', $top[0]['cwe']);
     }
 
-    /* ========================================================
+    /** ========================================================
      *  computeFamilyBreakdown
      * ======================================================== */
 
@@ -326,7 +336,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame('Autres', $breakdown[0]['family']);
     }
 
-    /* ========================================================
+    /** ========================================================
      *  computeTopDepsBreakdown
      * ======================================================== */
 
@@ -376,7 +386,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame('some-jar.jar', $deps[0]['product']);
     }
 
-    /* ========================================================
+    /** ========================================================
      *  computeTopPriorityCves
      * ======================================================== */
 
@@ -424,7 +434,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame('CVE-001', $top[0]['cve_id']);
     }
 
-    /* ========================================================
+    /** ========================================================
      *  computeCveDecisions — heuristique sev + attack_vector
      * ======================================================== */
 
@@ -494,7 +504,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame('CVE-CRIT', $rows[0]['cve_id']);
     }
 
-    /* ========================================================
+    /** ========================================================
      *  computeRemediationPlan
      * ======================================================== */
 
@@ -527,7 +537,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame(round($expectedTotal * 2) / 2, $plan['total_jh']);
     }
 
-    /* ========================================================
+    /** ========================================================
      *  computeTopActions
      * ======================================================== */
 
@@ -556,7 +566,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertCount(2, $this->svc->computeTopActions($findings, 2));
     }
 
-    /* ========================================================
+    /** ========================================================
      *  isUnchanged
      * ======================================================== */
 
@@ -575,7 +585,7 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertFalse($this->svc->isUnchanged(['new' => [], 'fixed' => [['cve_id' => 'CVE-1']]]));
     }
 
-    /* ========================================================
+    /** ========================================================
      *  computeScanDiff
      * ======================================================== */
 
