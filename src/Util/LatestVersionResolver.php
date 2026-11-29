@@ -16,6 +16,8 @@ declare(strict_types=1);
 namespace App\Util;
 
 /**
+ * [Description LatestVersionResolver]
+ *
  * MODIF 2026-05-14 : classifieur + sélecteur
  * de version "release vs dev" pour les vues agrégées Dependency-Check.
  *
@@ -34,9 +36,9 @@ namespace App\Util;
  *   - Les versions non parsables (build hashes, dates) sont rejetées
  *
  * S'appuie sur `MavenVersionComparator` pour la comparaison numérique.
- */
-/**
- * [Description LatestVersionResolver]
+ *
+ * @author     Laurent HADJADJ <laurent_h@me.com>
+ * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 final class LatestVersionResolver
 {
@@ -84,9 +86,46 @@ final class LatestVersionResolver
     }
 
     /**
+     * [Description for classify]
+     *
+     * MODIF 2026-11-26 : classification d'une version pour l'affichage (pastille colorée de la liste
+     * Dependency-Check). Réutilise la même notion de "release" que isRelease() ci-dessus, puis distingue
+     * RC et SNAPSHOT parmi les non-releases ; ALPHA/BETA/qualifiers inconnus et les versions non
+     * "parsables" tombent dans "other".
+     *
+     * @param string $version
+     *
+     * @return string 'release'|'rc'|'snapshot'|'other'
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    public static function classify(string $version): string
+    {
+        if (self::isRelease($version)) {
+            return 'release';
+        }
+
+        $parsed = MavenVersionComparator::parse($version);
+        if ($parsed === null) {
+            return 'other';
+        }
+
+        $q = $parsed['qualifier'];
+        if (str_starts_with($q, 'RC')) {
+            return 'rc';
+        }
+        if ($q === 'SNAPSHOT') {
+            return 'snapshot';
+        }
+
+        return 'other';
+    }
+
+    /**
      * [Description for pickLatest]
-     * Sélectionne la version maximale dans $versions selon le tri semver
-     * `MavenVersionComparator`.
+     *
+     * Sélectionne la version maximale dans $versions selon le tri semver `MavenVersionComparator`.
      *
      * @param array<int, string> $versions    Liste de versions candidates
      * @param bool               $releaseOnly Si true, filtre préalablement via isRelease()

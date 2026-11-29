@@ -174,12 +174,41 @@ class LatestVersionResolverTest extends TestCase
 
     public function testPickLatestPreservesInputOrderInTies(): void
     {
-        // 2 versions equivalentes (1.0.0 == 1.0.0-FINAL == 1.0.0-RELEASE) :
-        // la 1ere lue est conservee (strictement >, pas >=)
+        // 2 versions équivalentes (1.0.0 == 1.0.0-FINAL == 1.0.0-RELEASE) :
+        // la 1ere lue est conservée (strictement >, pas >=)
         $versions = ['1.0.0', '1.0.0-RELEASE', '1.0.0-FINAL'];
         $this->assertSame('1.0.0', LatestVersionResolver::pickLatest($versions, true));
 
         $versions = ['1.0.0-FINAL', '1.0.0', '1.0.0-RELEASE'];
         $this->assertSame('1.0.0-FINAL', LatestVersionResolver::pickLatest($versions, true));
+    }
+
+    /* ============ classify (pastille de version, dc_index) ============ */
+
+    public function testClassifyReturnsReleaseForPlainOrWhitelistedQualifier(): void
+    {
+        $this->assertSame('release', LatestVersionResolver::classify('1.2.3'));
+        $this->assertSame('release', LatestVersionResolver::classify('1.2.3-RELEASE'));
+        $this->assertSame('release', LatestVersionResolver::classify('1.2.3-FINAL'));
+        $this->assertSame('release', LatestVersionResolver::classify('1.2.3-SP2'));
+    }
+
+    public function testClassifyReturnsRcForReleaseCandidateQualifier(): void
+    {
+        $this->assertSame('rc', LatestVersionResolver::classify('2.0.0-RC1'));
+        $this->assertSame('rc', LatestVersionResolver::classify('2.0.0-RC'));
+    }
+
+    public function testClassifyReturnsSnapshotForSnapshotQualifier(): void
+    {
+        $this->assertSame('snapshot', LatestVersionResolver::classify('1.0.34-SNAPSHOT'));
+    }
+
+    public function testClassifyReturnsOtherForAlphaBetaOrUnparsableVersion(): void
+    {
+        $this->assertSame('other', LatestVersionResolver::classify('1.0.0-ALPHA1'));
+        $this->assertSame('other', LatestVersionResolver::classify('1.0.0-BETA2'));
+        $this->assertSame('other', LatestVersionResolver::classify('2024.06.01-buildhash'));
+        $this->assertSame('other', LatestVersionResolver::classify('n-importe-quoi'));
     }
 }
