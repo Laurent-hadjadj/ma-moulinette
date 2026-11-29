@@ -113,41 +113,32 @@ php bin/console app:sonar:update-tags --url="https://sonar.exemple.com" --token=
 
 **Invocation** : cron, **quotidien à 0h30** — `--url=${SONAR_URL} --token=${SONAR_TOKEN} --no-interaction --env=prod`.
 
-Le groupe SonarQube d'un projet est détecté **directement par son nom**, parmi la liste configurée dans
-`sonar_tags.target_groups` : seuls les projets dont l'un des groupes porte **exactement** un des noms de la
-liste sont nettoyés puis retagués ; tous les autres sont **ignorés sans aucune modification** (comptés dans
-"Ignorés" en fin d'exécution). Un projet archivé (groupe `Archive`) est donc ignoré lui aussi si le
-périmètre est restreint, sauf s'il porte encore un groupe de la liste en plus d'`Archive`.
+Le groupe SonarQube d'un projet est détecté **directement par son nom**, parmi la liste configurée dans `sonar_tags.target_groups` : seuls les projets dont l'un des groupes porte **exactement** un des noms de la liste sont nettoyés puis retagués ; tous les autres sont **ignorés sans aucune modification** (comptés dans "Ignorés" en fin d'exécution). Un projet archivé (groupe `Archive`) est donc ignoré lui aussi si le périmètre est restreint, sauf s'il porte encore un groupe de la liste en plus d'`Archive`.
 
-!!! warning "Noms de groupes définis par variable d'environnement, jamais committés"
-    `sonar_tags.target_groups` ne contient **aucun nom de groupe en dur** dans `config/packages/sonar_tags.yaml`
-    (dépôt GitHub public) : sa valeur est résolue depuis `SONAR_TAGS_TARGET_GROUPS` (liste séparée par des
-    virgules, ex. `LOT-1,LOT-2,LOT-3,LOT-4`), à définir uniquement dans `.env.local` (jamais versionné).
-    Variable absente ou vide → périmètre vide → **aucun** groupe ne peut jamais matcher : chaque projet
-    reçoit alors le tag "aucun" avec un avertissement, rien n'est tagué par groupe (il n'y a plus de
-    critère de repli — l'ancienne convention de nommage "2021", permissions+description, est retirée,
-    devenue inutile depuis que les groupes cibles sont toujours explicites). Un garde-fou côté commande
-    normalise systématiquement une valeur vide à `[]` (le processeur d'environnement `csv` de Symfony
-    transforme une chaîne vide en `[""]`, pas en `[]` — sans ce garde-fou, le périmètre serait restreint à
-    un groupe nommé "", qui n'existe jamais, avec le même effet pratique mais pour la mauvaise raison).
+!!! warning "Noms de groupes définis par variable d'environnement, jamais enregistrées"
+    `sonar_tags.target_groups` ne contient **aucun nom de groupe en dur** dans `config/packages/sonar_tags.yaml` (dépôt GitHub public) : sa valeur est résolue depuis `SONAR_TAGS_TARGET_GROUPS` (liste séparée par des virgules, ex. `PROJET-1,PROJET-2,PROJET-3,PROJET-4`), à définir uniquement dans `.env.local` (jamais versionné).
+    Variable absente ou vide → périmètre vide → **aucun** groupe ne peut jamais matcher : chaque projet reçoit alors le tag "aucun" avec un avertissement, rien n'est tagué par groupe (il n'y a plus de critère de repli — l'ancienne convention de nommage "2021", permissions+description, est retirée, devenue inutile depuis que les groupes cibles sont toujours explicites).\
+    Un garde-fou côté commande normalise systématiquement une valeur vide à `[]` (le processeur d'environnement `csv` de Symfony transforme une chaîne vide en `[""]`, pas en `[]` — sans ce garde-fou, le périmètre serait restreint à un groupe nommé "", qui n'existe jamais, avec le même effet pratique mais pour la mauvaise raison).
 
 !!! info "Tag métier additionnel depuis un fichier JSON (`sonar_tags.business_tag_file_candidates`)"
-    Après le retag par groupe, un **second tag optionnel** peut être ajouté — pas à la place du tag de
-    groupe, les deux cohabitent (ex. `lot-1,adem`), l'API SonarQube remplaçant toute la liste de tags en un
-    seul appel. La correspondance maven_key → code applicatif vient d'un fichier JSON (tableau d'objets
-    `{"project_key": "...", "code_apli": "..."}`), cherché dans l'ordre des chemins listés dans
-    `sonar_tags.business_tag_file_candidates` (`config/packages/sonar_tags.yaml`, par défaut `var/liste_code_appli.json`
-    puis `migrations/liste_code_appli.json`) — le premier trouvé est utilisé. Aucun des deux trouvé, ou JSON
-    invalide, n'est pas une erreur : l'étape est simplement ignorée (compteur « Tag métier » à 0), le reste
-    du traitement (clean + retag par groupe) n'est pas affecté. Le tag métier n'est ajouté que pour les
-    projets déjà traités par l'étape précédente (donc toujours dans le périmètre de `sonar_tags.target_groups`
-    quand celui-ci est restreint) et présents dans le fichier — les autres entrées du fichier n'ont aucun
-    effet.
+    Après le retag par groupe, un **second tag optionnel** peut être ajouté — pas à la place du tag de groupe, les deux cohabitent (ex. `PROJET-1,miam`), l'API SonarQube remplaçant toute la liste de tags en un seul appel. La correspondance maven_key → code applicatif vient d'un fichier JSON, cherché dans l'ordre des chemins listés dans `sonar_tags.business_tag_file_candidates` (`config/packages/sonar_tags.yaml`, par défaut `var/liste_code_appli.json` puis `migrations/liste_code_appli.json`) — le premier trouvé est utilisé. Aucun des deux trouvé, ou JSON invalide, n'est pas une erreur : l'étape est simplement ignorée (compteur « Tag métier » à 0), le reste du traitement (clean + retag par groupe) n'est pas affecté. Le tag métier n'est ajouté que pour les projets déjà traités par l'étape précédente (donc toujours dans le périmètre de `sonar_tags.target_groups` quand celui-ci est restreint) et présents dans le fichier — les autres entrées du fichier n'ont aucun effet.
+    <!-- markdownlint-disable MD046 -->
+    **Structure attendue** : un tableau JSON à la racine, un objet par projet, 2 clés par objet :
+    <!-- markdownlint-enable MD046 -->
+    ```json
+    [
+        { "project_key": "fr.ma-moulinette:ma-moulinette", "code_apli": "miam" },
+        { "project_key": "fr.ma-moulinette:autre-projet", "code_apli": "tracker-logger" }
+    ]
+    ```
+    <!-- markdownlint-disable MD046 -->
+    - `project_key` : la clé Maven complète du projet (`groupId:artifactId`), telle que connue par SonarQube — pas seulement l'`artifactId`.
+    - `code_apli` : le code applicatif métier à poser comme second tag (passé par `sanitizeTag()`, donc la casse/les caractères spéciaux n'ont pas besoin d'être pré-nettoyés dans le fichier).
+    - **Alias toléré** : `code_appli` (double « p », forme utilisée par l'export externe réel qui alimente ce fichier) est accepté en plus de `code_apli` (schéma documenté ici, simple « p ») ; si les deux clés sont présentes sur le même objet, `code_apli` est prioritaire.
+    - Une entrée sans `project_key` ou sans code applicatif (vide une fois les espaces retirés, quel que soit l'alias utilisé) est **ignorée silencieusement**, pas une erreur bloquante pour le reste du fichier.
 
-    ⚠️ **Confidentialité** : ce fichier contient de vraies clés Maven client. `var/` est ignoré par git
-    (sûr), mais `migrations/` est versionné et **public** (dépôt GitHub) — `liste_code_appli.json` y est
-    exclu par précaution dans `migrations/.gitignore`, mais aucun autre fichier contenant de vraies données
-    client ne doit jamais y être committé.
+    ⚠️ **Confidentialité** : ce fichier contient de vraies clés Maven client. `var/` est ignoré par git (sûr), mais `migrations/` est versionné et **public** (dépôt GitHub) — `liste_code_appli.json` y est exclu par précaution dans `migrations/.gitignore`, mais aucun autre fichier contenant de vraies données client ne doit jamais y être enregistré.
+    <!-- markdownlint-enable MD046 -->
 
 ## 6️⃣ 🔁 `app:collecte:run`
 
