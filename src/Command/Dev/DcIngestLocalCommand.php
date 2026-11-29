@@ -18,9 +18,8 @@ declare(strict_types=1);
 namespace App\Command\Dev;
 
 use App\Entity\DcProcessingQueue;
-use App\Exception\DependencyCheck\DcInvalidJsonException;
-use App\Exception\DependencyCheck\DcInvalidStructureException;
 use App\Exception\UnexpectedExecutionPathException;
+use App\Service\DependencyCheck\{PayloadDecodeException, PayloadDecoder};
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -35,19 +34,26 @@ use Symfony\Component\Uid\Ulid;
  * de rapports DependencyCheck pour les campagnes qualité (audit, tests).
  *
  * Alternative au POST /api/secure/dependency-check/upload : insère directement
- * une row DcProcessingQueue (status=queued) en lisant des fichiers JSON locaux.
- * Le worker `app:dependency-check:process` les traite ensuite normalement.
+ * une row DcProcessingQueue (status=queued) en lisant des fichiers locaux
+ * (.json, .zip ou .tgz/.tar.gz). Le worker `app:dependency-check:process` les
+ * traite ensuite normalement.
  *
- * Reproduit fidèlement le pattern de ApiDependencyCheckUploadController :
+ * Reproduit fidèlement le pattern de ApiDependencyCheckUploadController,
+ * y compris le passage par PayloadDecoder (MODIF 2026-11-24 : avant cette
+ * date, cette commande dupliquait sa propre lecture JSON et ne touchait
+ * jamais PayloadDecoder — aucun test local ne pouvait donc exercer le
+ * décodage zip/tgz, ce qui a laissé passer en production un bug de
+ * détection des .tgz, cf. PayloadDecoderTest) :
  *   - ULID base32 unique
- *   - payload gzippe (gzencode niveau 6)
+ *   - payload gzippé (gzencode niveau 6)
  *   - sha256 du JSON décompresse
- *   - content_type = json
+ *   - content_type = json/zip/tgz selon le fichier
  *   - status = queued
  *
  * Usage :
- *   bin/console app:dc:ingest-local var/                 # tous les *.json du dossier
- *   bin/console app:dc:ingest-local var/tetris.json      # un fichier précis
+ *   bin/console app:dc:ingest-local var/                        # tous les *.json/*.zip/*.tgz du dossier
+ *   bin/console app:dc:ingest-local var/tetris.json             # un fichier précis
+ *   bin/console app:dc:ingest-local var/dependency-check-report.tgz
  *
  * Après enqueue, lancer le worker pour ingérer :
  *   bin/console app:dependency-check:process --batch=50 --max-batches=1
@@ -58,8 +64,11 @@ use Symfony\Component\Uid\Ulid;
 )]
 class DcIngestLocalCommand extends Command
 {
+    private const EXTENSIONS = ['json', 'zip', 'tgz', 'tar.gz'];
+
     public function __construct(
         private readonly EntityManagerInterface $em,
+        private readonly PayloadDecoder $payloadDecoder,
         #[Autowire('%kernel.environment%')]
         private readonly string $appEnv,
     ) {
@@ -71,7 +80,7 @@ class DcIngestLocalCommand extends Command
         $this->addArgument(
             'path',
             InputArgument::REQUIRED,
-            'Chemin vers un fichier JSON ou un dossier contenant des *.json (non récursif).'
+            'Chemin vers un fichier (.json/.zip/.tgz) ou un dossier en contenant (non récursif).'
         );
     }
 
@@ -100,17 +109,15 @@ class DcIngestLocalCommand extends Command
             return Command::FAILURE;
         }
 
-        $files = is_dir($path)
-            ? glob(rtrim($path, '/\\') . DIRECTORY_SEPARATOR . '*.json')
-            : [$path];
+        $files = is_dir($path) ? $this->findReportFiles($path) : [$path];
         if (empty($files)) {
-            $io->warning("Aucun *.json trouvé dans {$path}");
+            $io->warning(sprintf('Aucun fichier (%s) trouvé dans %s', implode('/', self::EXTENSIONS), $path));
             return Command::SUCCESS;
         }
 
-        /* MODIF 2026-05-12 : lecture optionnelle
-         * d'un sidecar `dc-metadata.json` situé dans le même dossier que les
-         * rapports. Format :
+        /**
+         * MODIF 2026-05-12 : lecture optionnelle d'un sidecar `dc-metadata.json`
+         * situé dans le même dossier que les rapports. Format :
          *   { "ma-moulinette-1.0.0-RELEASE.json": {
          *       "parent_label": "springboot-socle-config",
          *       "parent_version": "1.2.0-RC1",
@@ -130,7 +137,7 @@ class DcIngestLocalCommand extends Command
                     $parsedMeta = json_decode($metaRaw, true, 512, JSON_THROW_ON_ERROR);
                     if (is_array($parsedMeta)) {
                         $metadataMap = $parsedMeta;
-                        $io->note(sprintf('Sidecar dc-metadata.json detecté (%d entrées).', count($metadataMap)));
+                        $io->note(sprintf('Sidecar dc-metadata.json détecté (%d entrées).', count($metadataMap)));
                     }
                 } catch (\JsonException $e) {
                     $io->warning('dc-metadata.json présent mais JSON invalide, ignoré : ' . $e->getMessage());
@@ -147,29 +154,26 @@ class DcIngestLocalCommand extends Command
                 continue;
             }
             try {
-                $jsonString = file_get_contents($file);
-                /* MODIF 2026-05-24 : \RuntimeException → exceptions DC typées. */
-                if ($jsonString === false || $jsonString === '') {
-                    throw new DcInvalidJsonException('Fichier vide ou illisible.');
+                $rawBody = file_get_contents($file);
+                if ($rawBody === false || $rawBody === '') {
+                    throw new PayloadDecodeException(400, 'Fichier vide ou illisible.');
                 }
-                $parsed = json_decode($jsonString, true, 512, JSON_THROW_ON_ERROR);
-                if (!is_array($parsed)) {
-                    throw new DcInvalidJsonException('JSON racine non-objet.');
-                }
-                $projectInfo = $parsed['projectInfo'] ?? [];
-                $group    = trim((string) ($projectInfo['groupID']    ?? ''));
-                $artifact = trim((string) ($projectInfo['artifactID'] ?? ''));
-                $version  = trim((string) ($projectInfo['version']    ?? ''));
-                if ($group === '' || $artifact === '' || $version === '') {
-                    throw new DcInvalidStructureException("projectInfo incomplet (group={$group}, artifact={$artifact}, version={$version}).");
-                }
+
+                /**
+                 * MODIF 2026-11-24 : lecture déléguée à PayloadDecoder (même
+                 * pipeline que ApiDependencyCheckUploadController, json/zip/tgz
+                 * compris) — avant cette date, cette commande ne gérait que le
+                 * JSON brut, sans jamais exercer le décodage zip/tgz :
+                 * un bug de détection des .tgz (cf. PayloadDecoderTest) est ainsi resté
+                 * invisible en local et n'a été découvert qu'en production. */
+                $decoded = $this->payloadDecoder->decode($rawBody, null);
 
                 $meta = $metadataMap[$name] ?? [];
                 $parentLabel      = self::trimMeta($meta['parent_label']      ?? null, 128);
                 $parentVersion    = self::trimMeta($meta['parent_version']    ?? null, 64);
                 $archetypeVersion = self::trimMeta($meta['archetype_version'] ?? null, 64);
 
-                $payloadGz = gzencode($jsonString, 6);
+                $payloadGz = gzencode($decoded->jsonString, 6);
                 if ($payloadGz === false) {
                     throw new UnexpectedExecutionPathException('Échec de la compression gzip du payload.');
                 }
@@ -177,12 +181,12 @@ class DcIngestLocalCommand extends Command
                 $entry = (new DcProcessingQueue())
                     ->setUlid((new Ulid())->toBase32())
                     ->setPayloadGz($payloadGz)
-                    ->setPayloadSha256(hash('sha256', $jsonString))
-                    ->setPayloadSize(strlen($jsonString))
-                    ->setContentType(DcProcessingQueue::CONTENT_JSON)
-                    ->setProjectGroup($group)
-                    ->setProjectArtifact($artifact)
-                    ->setProjectVersion($version)
+                    ->setPayloadSha256($decoded->sha256)
+                    ->setPayloadSize($decoded->decodedSize)
+                    ->setContentType($decoded->contentType)
+                    ->setProjectGroup($decoded->projectGroup)
+                    ->setProjectArtifact($decoded->projectArtifact)
+                    ->setProjectVersion($decoded->projectVersion)
                     ->setParentLabel($parentLabel)
                     ->setParentVersion($parentVersion)
                     ->setArchetypeVersion($archetypeVersion);
@@ -199,14 +203,18 @@ class DcIngestLocalCommand extends Command
                     )
                     : '';
                 $io->writeln(sprintf(
-                    '<info>✓</info> %s → %s:%s:%s%s (ulid=%s)',
+                    '<info>✓</info> %s [%s] → %s:%s:%s%s (ulid=%s)',
                     $name,
-                    $group,
-                    $artifact,
-                    $version,
+                    $decoded->contentType,
+                    $decoded->projectGroup,
+                    $decoded->projectArtifact,
+                    $decoded->projectVersion,
                     $metaSuffix,
                     $entry->getUlid()
                 ));
+            } catch (PayloadDecodeException $e) {
+                $errors++;
+                $io->writeln(sprintf('<error>✗ %s : [%d] %s</error>', $name, $e->httpStatus, $e->getMessage()));
             } catch (\Throwable $e) {
                 $errors++;
                 $io->writeln(sprintf('<error>✗ %s : %s</error>', $name, $e->getMessage()));
@@ -223,6 +231,7 @@ class DcIngestLocalCommand extends Command
 
     /**
      * [Description for trimMeta]
+     *
      * MODIF 2026-05-12 : nettoie une valeur de sidecar.
      * Retourne null si null/vide/non-string, tronque à la longueur cible.
      *
@@ -243,5 +252,33 @@ class DcIngestLocalCommand extends Command
             return null;
         }
         return substr($trimmed, 0, $maxLength);
+    }
+
+    /**
+     * [Description for findReportFiles]
+     *
+     * Liste, dans un dossier (non récursif), tous les fichiers dont
+     * l'extension est l'une de self::EXTENSIONS (json/zip/tgz/tar.gz),
+     * triés par nom pour un ordre d'exécution reproductible.
+     *
+     * @param string $dir
+     *
+     * @return string[]
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    private function findReportFiles(string $dir): array
+    {
+        $dir = rtrim($dir, '/\\');
+        $files = [];
+        foreach (self::EXTENSIONS as $extension) {
+            $found = glob($dir . DIRECTORY_SEPARATOR . '*.' . $extension);
+            if ($found !== false) {
+                $files = array_merge($files, $found);
+            }
+        }
+        sort($files);
+        return $files;
     }
 }

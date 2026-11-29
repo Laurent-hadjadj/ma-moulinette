@@ -163,6 +163,54 @@ class PayloadDecoderTest extends TestCase
         }
     }
 
+    // ═════════════════════ Fixtures réelles (tgz/zip générés par `tar`/`zip`) ═
+
+    /**
+     * Régression : un rapport DependencyCheck réel (généré côté CI sur un serveur Linux, `tar czf`)
+     * était rejeté en 400 ("JSON invalide") au lieu d'être reconnu comme un .tgz — `probeGzipForTar()`
+     * utilisait `gzdecode($body, 512)`, qui échoue en bloc (retour `false`, ce n'est pas une
+     * troncature) dès que la taille décompressée réelle dépasse 512 octets, ce qui arrive
+     * systématiquement pour un vrai rapport. Cette fixture (`TetrisGame-1.1.0-RELEASE.tgz`, construite
+     * avec le vrai `tar`/`gzip` GNU) décompresse à 40 960 octets et reproduit exactement ce cas.
+     */
+    public function testAcceptsRealTgzArchiveLargerThan512BytesDecompressed(): void
+    {
+        $tgzBody = file_get_contents(self::fixturesDir() . '/dc-archives/TetrisGame-1.1.0-RELEASE.tgz');
+        self::assertNotFalse($tgzBody);
+        $decoder = new PayloadDecoder(maxRawSize: 1024 * 1024, maxDecodedSize: 1024 * 1024);
+
+        $result = $decoder->decode($tgzBody, null);
+
+        $this->assertSame(DcProcessingQueue::CONTENT_TGZ, $result->contentType);
+        $this->assertSame('tetris', $result->projectGroup);
+        $this->assertSame('TetrisGame', $result->projectArtifact);
+        $this->assertSame('1.1.0-RELEASE', $result->projectVersion);
+    }
+
+    /**
+     * Même fixture JSON, mais dans une vraie archive ZIP (Info-ZIP, pas `ZipArchive` côté PHP) —
+     * confirme que le format réellement produit par un outil `zip` en ligne de commande est bien
+     * accepté.
+     */
+    public function testAcceptsRealZipArchive(): void
+    {
+        $zipBody = file_get_contents(self::fixturesDir() . '/dc-archives/TetrisGame-1.1.0-RELEASE.zip');
+        self::assertNotFalse($zipBody);
+        $decoder = new PayloadDecoder(maxRawSize: 1024 * 1024, maxDecodedSize: 1024 * 1024);
+
+        $result = $decoder->decode($zipBody, null);
+
+        $this->assertSame(DcProcessingQueue::CONTENT_ZIP, $result->contentType);
+        $this->assertSame('tetris', $result->projectGroup);
+        $this->assertSame('TetrisGame', $result->projectArtifact);
+        $this->assertSame('1.1.0-RELEASE', $result->projectVersion);
+    }
+
+    private static function fixturesDir(): string
+    {
+        return __DIR__ . '/../../../Fixtures';
+    }
+
     public function testRejectsZipWithNonJsonFile(): void
     {
         $zipBody = $this->buildZipWithSingleFile('readme.txt', 'plain text');
@@ -225,11 +273,12 @@ class PayloadDecoderTest extends TestCase
 
     public function testRejectsJsonArrayRoot(): void
     {
-        /* Note : un JSON-array racine passe les magic bytes ET le check
-         * is_array() (les arrays PHP couvrent listes ET objets). Il échoue donc
-         * un step plus loin sur la validation de schema (reportSchema absent).
-         * Le code défensif "JSON racine doit être un objet" est conservé par
-         * sécurité mais n'est pas atteignable depuis l'API publique.
+        /**
+         * Note : un JSON-array racine passe les magic bytes ET le check is_array()
+         * (les arrays PHP couvrent listes ET objets). Il échoue donc un step plus loin sur la
+         * validation de schema (reportSchema absent).
+         * Le code défensif "JSON racine doit être un objet" est conservé par sécurité mais n'est pas
+         * atteignable depuis l'API publique.
          */
         $body = '["array","not","object"]';
         $this->expectException(PayloadDecodeException::class);
