@@ -1,12 +1,12 @@
 # 🧩 Ma-Moulinette
 
-[![Version](https://img.shields.io/badge/version-2.10.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.11.0-blue)](CHANGELOG.md)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.12-777BB4?logo=php&logoColor=white)](https://www.php.net/)
-[![Symfony](https://img.shields.io/badge/Symfony-8.1.11-000000?logo=symfony&logoColor=white)](https://symfony.com/)
+[![Symfony](https://img.shields.io/badge/Symfony-8.1.13-000000?logo=symfony&logoColor=white)](https://symfony.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Tests](https://img.shields.io/badge/tests-4231%20passed-success?logo=phpunit&logoColor=white)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
-[![Assertions](https://img.shields.io/badge/assertions-11426-success)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
-[![Coverage](https://img.shields.io/badge/coverage-81.13%25-brightgreen)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Tests](https://img.shields.io/badge/tests-5035%20passed-success?logo=phpunit&logoColor=white)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Assertions](https://img.shields.io/badge/assertions-13103-success)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Coverage](https://img.shields.io/badge/coverage-82.47%25-brightgreen)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
 [![PHPStan](https://img.shields.io/badge/PHPStan-level%207-blueviolet?logo=php&logoColor=white)](https://phpstan.org/)
 [![Licence](https://img.shields.io/badge/licence-AGPL%203.0-blue)](LICENSE)
 
@@ -15,7 +15,7 @@
 ┃┃┃┃┃┃━━┃┃━━┃┗━┛┃
 ┃┗┛┗┛┃━━┃┃━━┃┏━━┛
 ┗┓┏┓┏┛━┏┫┣┓━┃┃
-━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.10.1 Release on November 2026 !
+━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.11.0 Release on November 2026 !
 
 **Ma-Moulinette** est une application web open-source dont l’objectif est de **simplifier la consultation et le suivi des indicateurs de qualité logicielle** collectés depuis un serveur **SonarQube**.
 
@@ -78,7 +78,7 @@ La première version, développée en une dizaine de jours, reposait sur :
 - **HTML5 / CSS / JavaScript**,
 - **IndexedDB (Dexie.js)** pour le stockage local.
 
-Cette version légère et autonome permettait un **suivi local des projets SonarQube**, mais n’était pas adaptée à la production multi-utilisateurs.
+Cette version légère et autonome permettait un **suivi local des projets SonarQube**, mais n’était pas adaptée à un déploiement en production en condition de multi-utilisateurs.
 
 Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**, permettant une architecture solide, une base de données centralisée et des traitements automatisés.
 
@@ -86,38 +86,49 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 Aujourd’hui, **Ma-Moulinette** est une application stable et évolutive, utilisée dans différents contextes (formation, évaluation continue, démonstration).
 
-La **version 2.10.1** corrige plusieurs anomalies et améliore la stabilité et la qualité de l'application. Elle ajoute notamment la gestion des rapports d'audit **npm** (dépendances JS/TS) : ingestion asynchrone, pages de restitution, dashboard, vue cross-projets par paquet et export PDF (voir [CHANGELOG.md](CHANGELOG.md)).
+La **version 2.11.0** ajoute une page de supervision des traitements planifiés (`/admin/supervision-cron`) et améliore l'UX de la liste Dependency-Check, de son rapport PDF et de la page Activity (voir [CHANGELOG.md](CHANGELOG.md)).
 
 ### ✅ Fonctionnalités disponibles
 
-- [x] Framework **Symfony 8.0** sur **PHP 8.5.12 TS** ;
-- [x] Base de données **PostgreSQL 18** centralisée (SQLite décommissionné) ;
-- [x] Gestion des **utilisateurs**, **groupes utilisateur**, **groupes fonctionnels** et **portefeuilles** de projets SonarQube (voir [Groupes](ma-moulinette/back-office/groupes.md)) ;
-- [x] Authentification **locale + LDAP** (OpenLDAP, Microsoft AD) avec fallback et provisioning automatique (voir [Authentification](ma-moulinette/authentification/authentification.md)) ;
-- [x] **Hiérarchie de rôles** étendue : `COLLECTE`, `SUIVI`, `BATCH`, `ACTUATOR`, `SECURITY`, `SECURITY_ANALYTICS`, `GESTIONNAIRE`, `INTERNAL` (+ `ACTIVITY`, utilisé mais hors hiérarchie — voir [Gestion de la sécurité](ma-moulinette/developpement/securite.md)) ;
-- [x] **Collecte** manuelle (boucle synchrone + polling JS) ou automatique (commande console planifiée par cron) — voir [Traitement](ma-moulinette/back-office/traitement.md) ;
-- [x] Module **OWASP DependencyCheck** : ingestion asynchrone des rapports CI, dashboard cross-projets, mutualisation des CVE (voir [DependencyCheck](ma-moulinette/dependency-check/architecture.md)) ;
-- [x] Module **ZAP (DAST)** : ingestion asynchrone des rapports de scan, page de restitution dédiée (KPI, graphiques, historique), export PDF ;
-- [x] Module **npm audit** (dépendances JS/TS) : ingestion asynchrone, pages de restitution (liste, détail, dashboard, vue cross-projets par paquet), export PDF (voir [npm audit](ma-moulinette/application/npm-audit.md)) ;
-- [x] Support **Actuator** : déclaration de points d'accès `/actuator/info`, collecte automatique des clés JSON déclarées à chaque analyse de projet, affichage (pastille + modale) sur la page Projet ; et collecte de la **répartition des LOGGER Java** pour les applications Spring Boot ;
-- [x] **Historisation** des résultats et métriques en base pour les versions SonarQube **8, 9, 10, 2024, 2025 et 2026** ;
-- [x] Tableaux de bord et **visualisation** des indicateurs (projet, profil, OWASP 2017/2021/2025, Clean Code, COSUI, répartition, activité, statistiques) ;
-- [x] Back-office **EasyAdmin 5** avec CRUD dédiés pour groupes, portefeuilles et traitements ;
-- [x] **Playwright** pour les tests End-to-End (voir [Tests End-to-End](ma-moulinette/developpement/test-e2e.md.old)) ;
-- [x] Déploiement conteneurisé via **docker-compose** ;
-- [x] Nouveau système de **documentation** avec **MkDocs** (thème Material).
+- [x] Base de données **PostgreSQL** centralisée ;
+- [x] Gestion des **utilisateurs** et **groupes utilisateurs/fonctionnels**  et **préférences individuelles** ;
+- [x] Support LDAP pour l’authentification et la gestion des utilisateurs ;
+- [x] Refonte de la gestion des ROLES et des permissions ;
+- [x] Support de la **collecte Actuator** pour les projets Java ;
+- [x] Support de la **collecte SonarQube 10.x** ;
+- [x] Gestion des **portefeuilles de projets** sonarQube ;
+- [x] **Collecte asynchrone** des indicateurs manuellement ou via un batch PHP ;
+- [x] **Historisation** des résultats et métriques en base ;
+- [x] Intégration des **indicateurs SonarQube 10.x** ;
+- [x] Ingestion des rapports Owasp Dependency-Check ;
+- [x] Ingestion des rapports Zap Scan (mode Gore) ;
+- [x] Ingestion des rapports `npm audit` ;
+- [x] Ajout de la page projet, dashboard e* et **sécurisation** de l’application ;
+- [x] Tableaux de bord et **visualisation** des indicateurs, avec **filtrage** et **tri** pour les mesures Legacy et SonarQube 10.x ;
+- [x] Tableaux de bord pour les indicateurs OWASP Dependency-Check ;
+- [x] Tableaux de bord pour les indicateurs ZAP Scan ;
+- [x] Tableaux de bord pour les indicateurs NPM audit, dont une vue cross-projets par paquet (pas de vue exécutive façon Dependency-Check : pas de socle de versions npm comparable) ;
+- [x] Publication de rapports d’analyse au format PDF pour les projets suivis, les portefeuilles et les groupes fonctionnels, les rapports incluent les indicateurs SonarQube et OWASP Dependency-Check, ZAP Scan et NPM ;
+- [x] Amélioration des logs (traces plus détaillé, gestion des erreurs, etc.) et consultation des logs via l’interface web ;
+- [x] Nouveau système de **documentation** avec **MkDocs**.
+- [x] Ajout des tests unitaires et des tests d’intégration pour les composants critiques de l’application (5 035 tests, 13 103 assertions — voir le tableau « Qualité du code » ci-dessus) ;
+- [x] Mise sous contrôle de l’**analyse statique** avec PHPStan (niveau 7, 0 erreur sur tout le périmètre).
+- [x] Ajout des tests End-to-End avec Playwright (22 suites, cf. tableau « Qualité du code » ci-dessus) ;
+- [x] Ajout de la collecte des indicateurs SonarQube 2026.14 (LTA) et des versions ultérieures ;
+- [x]  Ajout du mode démo pour les utilisateurs non authentifiés (cf. [CHANGELOG.md](CHANGELOG.md)) ;
+- [x] Page de supervision des traitements planifiés (cron) : dernière exécution réelle, pastille vert/gris, switch actif/inactif par commande ;
 
 ### 📊 Qualité du code
 
-Relevé du 19/11/2026 — voir [Tests unitaires et d'intégration](ma-moulinette/developpement/test-unitaire.md) pour le détail et la procédure de mise à jour.
+Relevé du 29/11/2026 — voir [Tests unitaires et d'intégration](ma-moulinette/developpement/test-unitaire.md) pour le détail et la procédure de mise à jour.
 
 | Indicateur | Valeur |
 | --- | --- |
-| Tests unitaires | **3 978** (10 259 assertions) |
-| Tests d'intégration | **714** (1 799 assertions) |
-| **Total** | **4 692** tests / **12 058** assertions |
+| Tests unitaires | **4 239** (10 969 assertions) |
+| Tests d'intégration | **796** (2 134 assertions) |
+| **Total** | **5 035** tests / **13 103** assertions |
 | Tests End-to-End | **22** suites Playwright (voir [Tests End-to-End](ma-moulinette/developpement/test-e2e.md)) |
-| Couverture de code (lignes) | **81,28 %** |
+| Couverture de code (lignes) | **82,47 %** |
 | Analyse statique | **PHPStan niveau 7** (0 erreur sur tout le périmètre configuré) |
 
 ### 🧱 Fonctionnalités en cours de finalisation
