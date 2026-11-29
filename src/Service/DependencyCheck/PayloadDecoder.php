@@ -17,6 +17,7 @@ use App\Entity\DcProcessingQueue;
 
 /**
  * [Description PayloadDecodeException]
+ *
  * MODIF 2026-05-08  : decode et valide les payloads OWASP DependencyCheck.
  *
  * Pipeline en 7 contrôles :
@@ -39,11 +40,12 @@ class PayloadDecoder
 
     /**
      * [Description for decode]
-     * Decode un payload depuis les bytes bruts recus.
+     *
+     * Decode un payload depuis les bytes bruts reçus.
      *
      * @param string $rawBody
      * @param string|null $declaredContentType
-     * @throws PayloadDecodeException si une etape echoue
+     * @throws PayloadDecodeException si une etape échoue
      *
      * @return PayloadDecodeResult
      *
@@ -69,6 +71,9 @@ class PayloadDecoder
         $this->assertFormatMatchesContentType($detectedFormat, $declaredContentType);
 
         // ------- 3 + 4. Decompression contrôlée -----------------------------
+        /**
+         * Chaque format de fichier a son chemin de traitement
+         */
         $jsonString = match ($detectedFormat) {
             DcProcessingQueue::CONTENT_JSON => $rawBody,
             DcProcessingQueue::CONTENT_GZIP => $this->decodeGzip($rawBody),
@@ -81,7 +86,7 @@ class PayloadDecoder
         if ($decodedSize > $this->maxDecodedSize) {
             throw new PayloadDecodeException(
                 413,
-                sprintf('Payload décompresse trop volumineux : %d octets (max %d).', $decodedSize, $this->maxDecodedSize)
+                sprintf('Payload décompressé trop volumineux : %d octets (max %d).', $decodedSize, $this->maxDecodedSize)
             );
         }
 
@@ -114,6 +119,7 @@ class PayloadDecoder
 
     /**
      * [Description for detectFormat]
+     *
      * Detection par magic bytes.
      *
      * @param string $body
@@ -127,28 +133,41 @@ class PayloadDecoder
     {
         // gzip : 1F 8B
         if (strlen($body) >= 2 && $body[0] === "\x1F" && $body[1] === "\x8B") {
-            // tgz = tar dans un gzip => on regarde apres décodage gzip pour confirmer
-            // Ici on retourne 'gzip' par défaut, le décodeur gzip détectera si c'est tar.
+            // tgz = tar dans un gzip => on regarde après décodage gzip pour confirmer
+            // Ici on retourne 'gzip' par défaut, le décodeur gzip détectera si c'est un tar-é.
             return $this->probeGzipForTar($body)
                 ? DcProcessingQueue::CONTENT_TGZ
                 : DcProcessingQueue::CONTENT_GZIP;
         }
+
         // zip : 50 4B 03 04 (local file header)
         if (strlen($body) >= 4 && substr($body, 0, 4) === "PK\x03\x04") {
             return DcProcessingQueue::CONTENT_ZIP;
         }
-        // json : { ou [ apres skip whitespace
+
+        // json : { ou [ après skip whitespace
         $trimmed = ltrim($body);
         if ($trimmed !== '' && ($trimmed[0] === '{' || $trimmed[0] === '[')) {
             return DcProcessingQueue::CONTENT_JSON;
         }
+
         throw new PayloadDecodeException(415, 'Format non reconnu (magic bytes).');
     }
 
     /**
      * [Description for probeGzipForTar]
-     * Probe rapide : tar inside gzip ?
-     * Decode juste le debut et cherche "ustar" a l'offset 257.
+     *
+     * Probe : le flux gzip contient-il un tar (donc un .tgz) plutôt qu'un simple fichier compressé ?
+     *
+     * Décompresse le corps en entier via l'API d'inflation incrémentale (`inflate_init`/`inflate_add`),
+     * puis vérifie le magic "ustar" du header tar à l'offset 257 — POSIX (`"ustar\0"`) ou GNU (`"ustar "`,
+     * variante produite par `tar czf` sur les serveurs Linux).
+     *
+     * MODIF 2026-11-24 : `gzdecode($body, N)` (ancienne implémentation) a été abandonné — son 2ᵉ paramètre
+     * n'est pas une simple troncature de sortie : c'est une taille de buffer zlib qui fait échouer `gzdecode()`
+     * en bloc (retour `false`) dès que la taille décompressée réelle la dépasse, ce qui arrive
+     * systématiquement pour un vrai rapport (quelques dizaines de Ko à plusieurs Mo une fois décompressé,
+     * largement au-delà de la limite de 512 octets utilisée pour ne lire que l'en-tête).
      *
      * @param string $body
      *
@@ -159,17 +178,23 @@ class PayloadDecoder
      */
     private function probeGzipForTar(string $body): bool
     {
-        $decoded = @gzdecode($body, 512);
-        if ($decoded === false || strlen($decoded) < 263) {
+        $inflater = @inflate_init(ZLIB_ENCODING_GZIP);
+        if ($inflater === false) {
             return false;
         }
-        return substr($decoded, 257, 5) === 'ustar';
+        $decoded = @inflate_add($inflater, $body, ZLIB_FINISH);
+        if (!is_string($decoded) || strlen($decoded) < 263) {
+            return false;
+        }
+        $magic = substr($decoded, 257, 6);
+        return $magic === "ustar\0" || $magic === 'ustar ';
     }
 
     /**
      * [Description for assertFormatMatchesContentType]
-     * Vérifie la coherence Content-Type vs format détecté.
-     * Tolerant : si Content-Type est absent, on fait confiance aux magic bytes.
+     *
+     * Vérifie la cohérence du Content-Type vs format détecté.
+     * Tolérance : si Content-Type est absent, on fait confiance aux magic bytes.
      *
      * @param string $detected
      * @param string|null $declared
@@ -229,7 +254,7 @@ class PayloadDecoder
      */
     private function decodeZip(string $body): string
     {
-        // ZipArchive ne supporte que les fichiers : on ecrit en temp.
+        // ZipArchive ne supporte que les fichiers : on écrit en temp.
         $tmpZip = tempnam(sys_get_temp_dir(), 'dc-zip-');
         if ($tmpZip === false) {
             throw new PayloadDecodeException(500, 'Impossible de créer le fichier temporaire pour zip.');
@@ -316,6 +341,7 @@ class PayloadDecoder
 
     /**
      * [Description for readStreamWithLimit]
+     *
      * Lit un stream en abandonnant si la limite est dépassée (anti-zip-bomb).
      *
      * @param mixed $stream
@@ -345,6 +371,7 @@ class PayloadDecoder
 
     /**
      * [Description for extractProjectInfo]
+     *
      * Validation du schema minimal du rapport DependencyCheck.
      *
      * @param array<string, mixed> $parsed

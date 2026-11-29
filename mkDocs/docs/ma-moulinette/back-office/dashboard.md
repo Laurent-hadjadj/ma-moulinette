@@ -11,7 +11,7 @@ Le back-office (`/admin`) s'appuie sur **EasyAdmin 5**. `Admin\DashboardControll
 
 ## 1️⃣ 🗺️ Cartographie — un hub de redirection filtrée par rôle
 
-`/admin` ne rend aucun contenu propre : c'est un point d'entrée unique qui distribue vers ~13 destinations différentes selon les rôles de l'utilisateur connecté, via deux mécanismes distincts (cartes de la page d'accueil + menu latéral EasyAdmin, qui se recoupent partiellement). Un seul graphe global serait illisible — le détail est donc découpé par groupe de cartes, dans le même ordre que sur la page.
+`/admin` ne rend aucun contenu propre : c'est un point d'entrée unique qui distribue vers ~14 destinations différentes selon les rôles de l'utilisateur connecté, via deux mécanismes distincts (cartes de la page d'accueil + menu latéral EasyAdmin, qui se recoupent partiellement). Un seul graphe global serait illisible — le détail est donc découpé par groupe de cartes, dans le même ordre que sur la page.
 
 **Ligne 1 — Gestion** (`ROLE_INTERNAL` / `ROLE_GESTIONNAIRE`)
 
@@ -19,6 +19,7 @@ Le back-office (`/admin`) s'appuie sur **EasyAdmin 5**. `Admin\DashboardControll
 ```mermaid
 flowchart LR
     Home["🏠 Accueil /admin"] -->|ROLE_INTERNAL| Log["📄 Logs"]
+    Home -->|ROLE_SUPERVISION_CRON| Cron["🕰️ Supervision Cron"]
     Home -->|ROLE_GESTIONNAIRE| Users["👤 Utilisateurs CRUD"]
     Home -->|ROLE_GESTIONNAIRE| GroupU["👥 Groupe Utilisateur CRUD"]
     Home -->|ROLE_GESTIONNAIRE| GroupF["🏷️ Groupe Fonctionnel CRUD"]
@@ -28,7 +29,7 @@ flowchart LR
 ```
 <!-- markdownlint-enable MD046 -->
 
-*Logs n'est accessible que par la carte — absent du menu latéral.*
+*Logs et Supervision Cron ne sont accessibles que par la carte — absents du menu latéral.*
 
 **Ligne 2 — Traitement** (`ROLE_BATCH`)
 
@@ -91,6 +92,7 @@ Page d'accueil back-office (/admin)
 │
 ├── 🟦 Ligne 1 — Gestion
 │        ├── Log                              (ROLE_INTERNAL)
+│        ├── Supervision Cron                 (ROLE_SUPERVISION_CRON)
 │        ├── Utilisateurs                     (ROLE_GESTIONNAIRE)
 │        ├── Groupe Utilisateur               (ROLE_GESTIONNAIRE)
 │        └── Groupe Fonctionnel               (ROLE_GESTIONNAIRE)
@@ -118,6 +120,7 @@ Page d'accueil back-office (/admin)
 | Carte | Rôle requis | Cible |
 | --- | --- | --- |
 | Log | `ROLE_INTERNAL` | Consultation des logs applicatifs |
+| Supervision Cron | `ROLE_SUPERVISION_CRON` | [Supervision Cron](supervision-cron.md) |
 | Utilisateurs, Groupe Utilisateur, Groupe Fonctionnel | `ROLE_GESTIONNAIRE` | [Utilisateurs](utilisateur.md), [Groupes](groupes.md) |
 | Portefeuilles, Traitements de données, Suivi Traitements | `ROLE_BATCH` | [Portefeuilles](portefeuille.md), [Traitements](traitement.md) |
 | Dashboard, Ma-Moulinette, Projets, Activité utilisateur | aucun (dès `ROLE_UTILISATEUR`) | [Statistiques](../application/statistiques.md) |

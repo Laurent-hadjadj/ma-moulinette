@@ -1,55 +1,55 @@
 {
-    "generated_at": "2026-11-22T15:54:43+00:00",
+    "generated_at": "2026-11-29T13:29:04+00:00",
     "cloc": {
         "php": {
-            "fichier": 350,
-            "code": 60069,
-            "comment": 26422,
-            "vide": 10864,
-            "total": 97355
+            "fichier": 353,
+            "code": 61906,
+            "comment": 27092,
+            "vide": 10963,
+            "total": 99961
         },
         "html": {
-            "fichier": 165,
-            "code": 29987,
-            "comment": 1179,
-            "vide": 2171,
-            "total": 33337
+            "fichier": 166,
+            "code": 30116,
+            "comment": 1175,
+            "vide": 2182,
+            "total": 33473
         },
         "js": {
-            "fichier": 95,
-            "code": 11471,
-            "comment": 4783,
-            "vide": 1849,
-            "total": 18103
+            "fichier": 96,
+            "code": 11612,
+            "comment": 4850,
+            "vide": 1876,
+            "total": 18338
         },
         "css": {
-            "fichier": 40,
-            "code": 6863,
-            "comment": 1444,
-            "vide": 1440,
-            "total": 9747
+            "fichier": 41,
+            "code": 6931,
+            "comment": 1482,
+            "vide": 1448,
+            "total": 9861
         },
         "sql": {
-            "fichier": 89,
-            "code": 3489,
-            "comment": 1882,
-            "vide": 811,
-            "total": 6182
+            "fichier": 90,
+            "code": 3513,
+            "comment": 1906,
+            "vide": 820,
+            "total": 6239
         },
         "migration": {
-            "fichier": 24,
-            "code": 1459,
-            "comment": 416,
-            "vide": 275,
-            "total": 2150
+            "fichier": 28,
+            "code": 1600,
+            "comment": 467,
+            "vide": 302,
+            "total": 2369
         }
     },
     "tests": {
         "unit": {
-            "count": 4183
+            "count": 4239
         },
         "integration": {
-            "count": 786
+            "count": 796
         }
     }
 }

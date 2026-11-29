@@ -17,7 +17,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\Activity;
 use App\DataFixtures\ActivityFixtures;
 use Doctrine\Common\DataFixtures\Executor\ORMExecutor;
-use Doctrine\Common\DataFixtures\Purger\ORMPurger;
 
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -61,54 +60,6 @@ class ActivityRepositoryTest extends KernelTestCase
 
         $activityRepository = $entityManager->getRepository(Activity::class);
         $r = $activityRepository->selectActivity($year);
-
-        // Assert
-        $this->assertEquals(200, $r['code'], self::$erreurCode200);
-        $this->assertEmpty($r['erreur'], $r['erreur']);
-    }
-
-    public function testInsertActivity(): void
-    {
-        // Connexion à la base de données
-        self::bootKernel();
-        /* On se connecte à la base de tests */
-        $container = static::getContainer();
-        $entityManager = $container->get(EntityManagerInterface::class);
-
-        // Appel de la méthode
-        $map = [[
-            'maven_key' => 'fr.ma-moulinette:ma-moulinette',
-            'project_name' => 'ma-moulinette',
-            'analyse_id' => 'vtrf14lkiutq9mp',
-            'status' => 'SUCCESS',
-            'submitter_login' => 'laurent.hadjadj',
-            'submitted_at' => new  \DateTime('2024-07-31 12:26:58+02'),
-            'started_at' => new  \DateTime('2024-07-31 12:27:05+02'),
-            'executed_at' => new  \DateTime('2024-07-31 12:27:47+02'),
-            'execution_time' => 42
-        ]];
-
-        $activityRepository = $entityManager->getRepository(Activity::class);
-        $r = $activityRepository->insertActivity($map);
-
-        // Assert
-        $this->assertEquals(200, $r['code'], self::$erreurCode200);
-        $this->assertEmpty($r['erreur'], $r['erreur']);
-    }
-
-    public function testNombreJourAnneeDonnee(): void
-    {
-        // Connexion à la base de données
-        self::bootKernel();
-        /* On se connecte à la base de tests */
-        $container = static::getContainer();
-        $entityManager = $container->get(EntityManagerInterface::class);
-
-        // Appel de la méthode
-        $year = 2024;
-
-        $activityRepository = $entityManager->getRepository(Activity::class);
-        $r = $activityRepository->nombreJourAnneeDonnee($year);
 
         // Assert
         $this->assertEquals(200, $r['code'], self::$erreurCode200);
@@ -307,7 +258,7 @@ class ActivityRepositoryTest extends KernelTestCase
             $entityManager->getConnection()->executeStatement(
                 'INSERT INTO ma_moulinette.activity
                     (maven_key, project_name, analyse_id, status, submitter_login, submitted_at, started_at, executed_at, execution_time)
-                 VALUES (:mk, :pn, :aid, :st, :sub, :sa, :sta, :ea, :et)',
+                    VALUES (:mk, :pn, :aid, :st, :sub, :sa, :sta, :ea, :et)',
                 [
                     'mk' => 'fr.ma-moulinette:ma-moulinette',
                     'pn' => 'ma-moulinette',

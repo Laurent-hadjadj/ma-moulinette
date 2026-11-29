@@ -76,6 +76,7 @@ nav:
           - Actuator: ma-moulinette/application/actuator.md
     - Backoffice de gestion:
         - Dashboard: ma-moulinette/back-office/dashboard.md
+        - Supervision Cron: ma-moulinette/back-office/supervision-cron.md
         - Utilisateur: ma-moulinette/back-office/utilisateur.md
         - Groupes: ma-moulinette/back-office/groupes.md
         - Portefeuille: ma-moulinette/back-office/portefeuille.md

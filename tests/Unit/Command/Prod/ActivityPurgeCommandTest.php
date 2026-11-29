@@ -17,6 +17,7 @@ namespace App\Tests\Unit\Command\Prod;
 
 use App\Command\Prod\ActivityPurgeCommand;
 use App\Repository\{ActivityHistoriqueRepository, ActivityRepository};
+use App\Service\CronSupervision\CronSupervisionGuard;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,6 +35,8 @@ class ActivityPurgeCommandTest extends TestCase
     private $historiqueRepo;
     /** @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject */
     private $logger;
+    /** @var CronSupervisionGuard&\PHPUnit\Framework\MockObject\MockObject */
+    private $cronGuard;
 
     private CommandTester $tester;
 
@@ -42,8 +45,10 @@ class ActivityPurgeCommandTest extends TestCase
         $this->activityRepo   = $this->createMock(ActivityRepository::class);
         $this->historiqueRepo = $this->createMock(ActivityHistoriqueRepository::class);
         $this->logger         = $this->createMock(LoggerInterface::class);
+        $this->cronGuard      = $this->createMock(CronSupervisionGuard::class);
+        $this->cronGuard->method('guard')->willReturn(true);
 
-        $cmd = new ActivityPurgeCommand($this->activityRepo, $this->historiqueRepo, 365, $this->logger);
+        $cmd = new ActivityPurgeCommand($this->activityRepo, $this->historiqueRepo, 365, $this->logger, $this->cronGuard);
         $this->tester = new CommandTester($cmd);
     }
 

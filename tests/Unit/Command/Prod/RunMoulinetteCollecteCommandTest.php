@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Command\Prod;
 
 use App\Command\Prod\RunMoulinetteCollecteCommand;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,15 +34,19 @@ class RunMoulinetteCollecteCommandTest extends TestCase
 {
     /** @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject */
     private $logger;
+    /** @var CronSupervisionGuard&\PHPUnit\Framework\MockObject\MockObject */
+    private $cronGuard;
 
     protected function setUp(): void
     {
         $this->logger = $this->createMock(LoggerInterface::class);
+        $this->cronGuard = $this->createMock(CronSupervisionGuard::class);
+        $this->cronGuard->method('guard')->willReturn(true);
     }
 
     public function testMissingUrlReturnsFailure(): void
     {
-        $cmd    = new RunMoulinetteCollecteCommand($this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '');
+        $cmd    = new RunMoulinetteCollecteCommand($this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard);
         $tester = new CommandTester($cmd);
 
         $exit = $tester->execute(['--token' => 'test-token']);
@@ -52,7 +57,7 @@ class RunMoulinetteCollecteCommandTest extends TestCase
 
     public function testMissingTokenReturnsFailure(): void
     {
-        $cmd    = new RunMoulinetteCollecteCommand($this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '');
+        $cmd    = new RunMoulinetteCollecteCommand($this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard);
         $tester = new CommandTester($cmd);
 
         $exit = $tester->execute(['--url' => 'https://ma.moulinette.test']);
@@ -64,7 +69,7 @@ class RunMoulinetteCollecteCommandTest extends TestCase
     public function testEmptyTraitementsSucceeds(): void
     {
         $cmd = $this->getMockBuilder(RunMoulinetteCollecteCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi'])
             ->getMock();
 
@@ -84,7 +89,7 @@ class RunMoulinetteCollecteCommandTest extends TestCase
     public function testDryRunSimulatesTraitement(): void
     {
         $cmd = $this->getMockBuilder(RunMoulinetteCollecteCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi'])
             ->getMock();
 
@@ -111,7 +116,7 @@ class RunMoulinetteCollecteCommandTest extends TestCase
     public function testFlushLimitsTraitements(): void
     {
         $cmd = $this->getMockBuilder(RunMoulinetteCollecteCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi'])
             ->getMock();
 
@@ -141,7 +146,7 @@ class RunMoulinetteCollecteCommandTest extends TestCase
     public function testApiErrorOnListeReturnsFailure(): void
     {
         $cmd = $this->getMockBuilder(RunMoulinetteCollecteCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi'])
             ->getMock();
 
@@ -160,7 +165,7 @@ class RunMoulinetteCollecteCommandTest extends TestCase
     public function testApiErrorOnStartReturnsFailure(): void
     {
         $cmd = $this->getMockBuilder(RunMoulinetteCollecteCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi'])
             ->getMock();
 

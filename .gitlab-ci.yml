@@ -57,7 +57,6 @@ default:
   tags:
     - php
 
-
 ############################
 #         Variables        #
 ############################
@@ -86,10 +85,19 @@ build_ma_moulinette_job:
     POSTGRES_DB: ma_moulinette
     POSTGRES_USER: db_user
     POSTGRES_PASSWORD: db_password
+    # MODIF 29/11/2026 : requis par Composer pour s'executer sans avertissement
+    # en tant que root (cas de ce conteneur) - composer:lts le definissait
+    # deja par défaut, php:8.5.12-cli-alpine (nu, sans Composer préinstalle) non.
+    COMPOSER_ALLOW_SUPERUSER: "1"
   image:
-    name: composer:lts
+    # MODIF 29/11/2026 : composer:lts remplace par php:8.5.12-cli-alpine -
+    # composer:lts embarque PHP 8.4, confirme en pipeline reel ("your php
+    # version (8.4.10) does not satisfy" composer.json qui exige php >=8.5.0) :
+    # l'image communautaire n'a pas encore étè mise a jour vers PHP 8.5.
+    # Version exacte alignée sur l'environnement de dev local (8.5.12).
+    name: php:8.5.12-cli-alpine
   services:
-    # starts a Postgres container and links it to the build
+    # Démarre un container Postgres et le lie au build
     - name: postgres:18.1-alpine3.22
       alias: postgresql-ma-moulinette  # MUST match the hostname in your DATABASE_URL
   needs: []
@@ -125,21 +133,47 @@ build_ma_moulinette_job:
         fi
       fi
     - apk update
-    - apk add --no-cache openldap-dev libldap postgresql-dev php85-pgsql php85-pdo_pgsql
+    # MODIF 29/11/2026 : php85-pgsql/php85-pdo_pgsql retires - paquets Alpine
+    # natifs pour PHP 8.5, absents du dépôt Alpine 3.22 ("no such package" en
+    # pipeline réel) et de toute façon inutiles quelle que soit l'image PHP
+    # utilisée (composer:lts ou, désormais, php:8.5.12-cli-alpine) : le PHP de
+    # ces images est compilé depuis les sources, non pas installé via apk -
+    # pdo_pgsql/ldap sont déjà construits juste après via docker-php-ext-
+    # install/configure contre ce PHP, en s'appuyant sur les en-têtes de dev
+    # ci-dessous (openldap-dev/postgresql-dev). git/unzip ajoutés : composer:
+    # lts les embarquait déjà, l'image php nue ne les a pas - nécessaires à
+    # Composer pour les paquets installes depuis une source VCS et
+    # l'extraction des archives .zip téléchargées depuis Packagist.
+    - apk add --no-cache openldap-dev libldap postgresql-dev git unzip
     - docker-php-ext-configure ldap
     - docker-php-ext-install ldap
     - docker-php-ext-install pdo pdo_pgsql
     - docker-php-ext-configure pdo_pgsql
     - php -m | grep pgsql
+    - |
+      # MODIF 27/11/2026 : Composer non preinstalle sur php:8.5.12-cli-alpine
+      # (contrairement a composer:lts) - installation via l'installeur
+      # officiel verifie par signature (recommandation getcomposer.org pour
+      # Docker), wget deja present par defaut sur Alpine (busybox).
+      echo "---- Installation de Composer ----"
+      EXPECTED_SIGNATURE="$(wget -q -O - https://composer.github.io/installer.sig)"
+      php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+      ACTUAL_SIGNATURE="$(php -r "echo hash_file('sha384', 'composer-setup.php');")"
+      if [ "$EXPECTED_SIGNATURE" != "$ACTUAL_SIGNATURE" ]; then
+        >&2 echo "ERREUR : signature de l'installeur Composer invalide, abandon."
+        rm composer-setup.php
+        exit 1
+      fi
+      php composer-setup.php --quiet --install-dir=/usr/local/bin --filename=composer
+      rm composer-setup.php
+      composer --version
     - cp ${LOCAL_VAR_FILE} .env.local
-    - ls -lathr ./assets/js/common
     - cp ${SECRET_JS} ./assets/js/common/secrets.local.js
-    - ls -lathr ./assets/js/common
   script:
     - |
-      # Retry autour de composer install : erreurs reseau transitoires observees
+      # Retry autour de composer install : erreurs réseau transitoires observées
       # en pratique (ex. 504 Gateway Timeout sur api.github.com/.../zipball/...,
-      # plusieurs paquets distincts simultanement) - rien a voir avec composer.lock,
+      # plusieurs paquets distincts simultanément) - rien a voir avec composer.lock,
       # 3 tentatives avec backoff (10s/20s/30s) avant d'abandonner pour de bon.
       retry_composer() {
         n=1
@@ -148,7 +182,7 @@ build_ma_moulinette_job:
           if "$@"; then
             return 0
           fi
-          echo "composer install a echoue (tentative $n/$max)."
+          echo "composer install a échoué (tentative $n/$max)."
           if [ "$n" -lt "$max" ]; then
             wait_time=$((n * 10))
             echo "Nouvelle tentative dans ${wait_time}s..."
@@ -183,8 +217,6 @@ build_ma_moulinette_job:
       php bin/console asset-map:compile
       echo "-------- Compile complete. --------"
 
-  after_script:
-    - echo "JOB_ID=$CI_JOB_ID" >> git_external_job_id.env
   artifacts:
     expire_in: 60 min
     paths:
@@ -193,7 +225,7 @@ build_ma_moulinette_job:
 deploy_ma_moulinette_job:
   stage: deploy
   image:
-    name: maven:3.8.6-openjdk-8
+    name: debian:bookworm-slim
   needs: [build_ma_moulinette_job]
   interruptible: false
   only:
@@ -201,8 +233,8 @@ deploy_ma_moulinette_job:
   when: manual
   before_script:
     - |
-      apt update
-      apt install -y jq unzip bc
+      apt-get update
+      apt-get install -y --no-install-recommends openssh-client zip
     - |
       echo "==========================="
       echo "- DEPLOY_SERVER : $DEPLOY_SERVER"
@@ -213,49 +245,98 @@ deploy_ma_moulinette_job:
 
   script:
     - |
-      ls -lathr
-      # Define the path of the file to retrieve previous job id
-      file="git_external_job_id.env"
-      # Extract the JOB_ID value from the file
-      job_id=$(grep -oP '(?<=JOB_ID=)[0-9]+' "$file")
-      echo $job_id
-      echo "$CI_SERVER_PROTOCOL://$CI_SERVER_FQDN/api/v4/projects/$CI_PROJECT_ID/jobs/$job_id/artifacts?job_token=$CI_JOB_TOKEN"
-      http_response=$(curl -s -k -o /dev/null -w "%{http_code}" "$CI_SERVER_PROTOCOL://$CI_SERVER_FQDN/api/v4/projects/$CI_PROJECT_ID/jobs/$job_id/artifacts?job_token=$CI_JOB_TOKEN")
-      echo $http_response
-      if [ "$http_response" -eq 200 ]; then
-        curl -s -k --output artifacts.zip "$CI_SERVER_PROTOCOL://$CI_SERVER_FQDN/api/v4/projects/$CI_PROJECT_ID/jobs/$job_id/artifacts?job_token=$CI_JOB_TOKEN"
-        ls -lathr
-        # Check if the artifacts.zip file exists
-          if [ -f "artifacts.zip" ]; then
-            echo "File artifacts.zip exists"
-            # Get the file size in bytes
-            file_size=$(stat -c%s "artifacts.zip")
-            # Print the file size
-            echo "File size: $file_size bytes"
-            file_size_kb=$((file_size / 1024))
-            # Print the file size in kilobytes
-            echo "File size: $file_size_kb KB"
-            # Convert the file size to megabytes (MB)
-            file_size_mb=$(echo "scale=2; $file_size / 1048576" | bc)
-            # Print the file size in megabytes
-            echo "File size: $file_size_mb MB"
-          else
-            echo "File does not exist"
-            exit 1
-          fi
-        echo "Starting deployment..."
-        mkdir -p ~/.ssh
-        echo "$SSH_PRIVATE_KEY_BASE64" | base64 -d > ~/.ssh/id_rsa
-        chmod 600 ~/.ssh/id_rsa
-        echo eval ssh-agent
-        eval $(ssh-agent)
-        echo "$SSH_PRIVATE_KEY_PASSWORD" | ssh-add ~/.ssh/id_rsa
-        scp -o "StrictHostKeyChecking no" -o "UserKnownHostsFile=/dev/null" artifacts.zip $DEPLOY_SERVER:$DEPLOY_PATH
-        ssh -o "StrictHostKeyChecking no" -o "UserKnownHostsFile=/dev/null" $DEPLOY_SERVER "echo 'Executing commands on the remote server...' ; export MY_PATH='$DEPLOY_PATH'; echo \$MY_PATH; cd \"\$MY_PATH\"; pwd; ls -l; echo \"\$MY_PATH/ma_moulinette-\$(date +'%Y%m%d_%H%M%S').tar.gz\"; tar -czf \"\$MY_PATH/ma_moulinette-\$(date +'%Y%m%d_%H%M%S').tar.gz\" ma_moulinette; rm -rf ma_moulinette; unzip artifacts.zip -d ma_moulinette; ls -l; ls -la ma_moulinette; rm artifacts.zip; ls -lathr; ls -lathr archives; mkdir -p  \"\${MY_PATH}ma_moulinette/var/sessions\" ; chmod -R 777  \"\${MY_PATH}ma_moulinette/var/sessions\" ; chmod -R 777  \"\${MY_PATH}ma_moulinette/var/cache\" ; chmod -R 777  \"\${MY_PATH}ma_moulinette/var/log\" ; # docker restart php-fpm-ma-moulinette  -- désactive : a réactiver si du cache redevient périmé (OPcache/conteneur compile) malgré les chmod ci-dessus, notamment si une requête arrive pile pendant la bascule rm -rf/unzip"
-        scp -o "StrictHostKeyChecking no" -o "UserKnownHostsFile=/dev/null" migrations/POSTGRESQL/updates/* $DEPLOY_SERVER:$SSH_DEPLOY_SQL
-        ssh -o "StrictHostKeyChecking no" -o "UserKnownHostsFile=/dev/null" $DEPLOY_SERVER "echo 'Executing commands on the remote server...' ; export MY_PATH='$SSH_DEPLOY_SQL'; echo \$MY_PATH; cd \"\$MY_PATH\"; pwd; ls -l; docker exec -i postgresql-ma-moulinette ls -lathr /data/sql/update ; docker exec -i postgresql-ma-moulinette /scripts/postgresql/execute_sql_files.sh"
-        #
-      else
-        echo "Erreur : impossible de trouver l'artefacts du job precedent"
+      # MODIF : les artifacts du job build sont déjà présents ici
+      # (needs: build_ma_moulinette_job télécharge automatiquement les
+      # artifacts déclarés par ce job) - plus besoin de les re-télécharger
+      # soi-même via l'API GitLab (lecture JOB_ID + curl), on zippe
+      # directement ce qui est déjà sur le disque. .git/ exclu : pas utile
+      # en prod, alourdit inutilement le transfert.
+      echo "---- Construction de l'archive de déploiement ----"
+      zip -r -q artifacts.zip . -x ".git/*"
+
+      if [ ! -f "artifacts.zip" ]; then
+        echo "Erreur : artifacts.zip introuvable après construction"
         exit 1
+      fi
+      file_size=$(stat -c%s "artifacts.zip")
+      echo "Taille de l'archive : $((file_size / 1024)) Ko"
+
+      # Configuration SSH
+      echo "Début du déploiement..."
+      mkdir -p ~/.ssh
+      echo "$SSH_PRIVATE_KEY_BASE64" | base64 -d > ~/.ssh/id_rsa
+      chmod 600 ~/.ssh/id_rsa
+      eval $(ssh-agent)
+      echo "$SSH_PRIVATE_KEY_PASSWORD" | ssh-add ~/.ssh/id_rsa
+
+      # Transfert de l'archive vers le serveur
+      scp -o "StrictHostKeyChecking=no" -o "UserKnownHostsFile=/dev/null" artifacts.zip $DEPLOY_SERVER:$DEPLOY_PATH
+
+      # Exécution des commandes sur le serveur distant
+      # MODIF : "set -e" en tête - sans ça, si l'archivage de l'ancienne
+      # version échoue (ex. dossier archives/ manquant), le script continuait
+      # quand même vers le "rm -rf prod_ma_moulinette" suivant : perte de la
+      # version en cours sans sauvegarde utilisable. Désormais, tout échec
+      # distant stoppe immédiatement, avant de toucher à quoi que ce soit.
+      ssh -o "StrictHostKeyChecking=no" -o "UserKnownHostsFile=/dev/null" $DEPLOY_SERVER "
+        set -e;
+        export MY_PATH=\"$DEPLOY_PATH\";
+        cd \"\$MY_PATH\" || exit 1;
+
+        # Archivage de l'ancienne version
+        if [ -d \"prod_ma_moulinette\" ]; then
+          echo \"Archivage de l'ancienne version...\";
+          tar -czf \"\$MY_PATH/archives/prod_ma_moulinette-\$(date +'%Y%m%d_%H%M%S').tar.gz\" prod_ma_moulinette;
+        fi;
+
+        # Décompression des nouveaux artifacts
+        rm -rf prod_ma_moulinette;
+        unzip -q artifacts.zip -d prod_ma_moulinette;
+        rm artifacts.zip;
+
+        # Création des dossiers écrits à l'exécution
+        mkdir -p \"\${MY_PATH}prod_ma_moulinette/var/sessions\";
+        mkdir -p \"\${MY_PATH}prod_ma_moulinette/var/health\";
+
+        # Droits d'écriture pour le serveur web : ACL (jamais chmod 777).
+        # L'utilisateur SSH de déploiement et l'utilisateur du serveur web
+        # (Apache/php-fpm) sont rarement le même compte - setfacl détecte ce
+        # dernier et lui donne (ainsi qu'à l'utilisateur de déploiement) des
+        # droits de lecture/écriture exacts, sans rendre le dossier
+        # modifiable par n'importe quel utilisateur du serveur comme le
+        # faisait chmod 777. Repli sur chmod 775 (jamais 777) si setfacl
+        # reste indisponible ou si l'utilisateur serveur web n'est pas
+        # détecté.
+        VARDIRS=\"\${MY_PATH}prod_ma_moulinette/var/sessions \${MY_PATH}prod_ma_moulinette/var/cache \${MY_PATH}prod_ma_moulinette/var/log \${MY_PATH}prod_ma_moulinette/var/health\";
+        if ! command -v setfacl >/dev/null 2>&1; then
+          echo \"setfacl absent, tentative d'installation (acl)...\";
+          (sudo apt-get install -y acl 2>/dev/null || apt-get install -y acl 2>/dev/null) || echo \"Installation acl impossible (pas de sudo ?).\";
+        fi;
+        HTTPDUSER=\$(ps axo user,comm | grep -E '[a]pache|[h]ttpd|[_]www|[w]ww-data|[n]ginx|[p]hp-fpm' | grep -v root | head -1 | awk '{print \$1}');
+        if command -v setfacl >/dev/null 2>&1 && [ -n \"\$HTTPDUSER\" ]; then
+          echo \"Droits ACL pour l'utilisateur serveur web détecté : \$HTTPDUSER\";
+          setfacl -R -m u:\"\$HTTPDUSER\":rwX -m u:\"\$(whoami)\":rwX \$VARDIRS;
+          setfacl -dR -m u:\"\$HTTPDUSER\":rwX -m u:\"\$(whoami)\":rwX \$VARDIRS;
+        else
+          echo \"ACL indisponible ou utilisateur serveur web non détecté - repli sur chmod 775.\";
+          chmod -R 775 \$VARDIRS;
+        fi;
+      "
+
+      # Copie des fichiers SQL (si existants)
+      if [ -d "migrations/updates" ] && [ -n "$(ls -A migrations/updates)" ]; then
+          scp -o "StrictHostKeyChecking=no" -o "UserKnownHostsFile=/dev/null" migrations/updates/* $DEPLOY_SERVER:$SSH_DEPLOY_SQL
+          ssh -o "StrictHostKeyChecking=no" -o "UserKnownHostsFile=/dev/null" $DEPLOY_SERVER "
+            set -e;
+            export MY_PATH=\"$SSH_DEPLOY_SQL\";
+            cd \"\$MY_PATH\" || exit 1;
+            if docker ps | grep -q postgresql-ma-moulinette; then
+              docker exec -i postgresql-ma-moulinette /scripts/postgresql/execute_sql_files.sh;
+            else
+              echo \"Erreur : Conteneur postgresql-ma-moulinette non trouvé\";
+              exit 1;
+            fi;
+          "
+      else
+          echo "Aucun fichier SQL à déployer"
       fi

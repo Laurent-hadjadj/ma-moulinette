@@ -82,7 +82,7 @@ final class RoleManagerServiceTest extends TestCase
         $editor = $this->makeUser(actif: true, roles: ['ROLE_GESTIONNAIRE']);
 
         $result = $this->service->normalize(
-            ['ROLE_UTILISATEUR', 'ROLE_BATCH', 'ROLE_ACTUATOR', 'ROLE_ACTIVITY'],
+            ['ROLE_UTILISATEUR', 'ROLE_BATCH', 'ROLE_ACTUATOR', 'ROLE_ACTIVITY', 'ROLE_SUPERVISION_CRON'],
             [],
             $target,
             $editor
@@ -92,6 +92,7 @@ final class RoleManagerServiceTest extends TestCase
         self::assertNotContains('ROLE_BATCH', $result);
         self::assertNotContains('ROLE_ACTUATOR', $result);
         self::assertNotContains('ROLE_ACTIVITY', $result);
+        self::assertNotContains('ROLE_SUPERVISION_CRON', $result);
     }
 
     public function testSensitiveRolesAreKeptWhenEditorIsInternal(): void
@@ -100,7 +101,7 @@ final class RoleManagerServiceTest extends TestCase
         $editor = $this->makeUser(actif: true, roles: ['ROLE_INTERNAL']);
 
         $result = $this->service->normalize(
-            ['ROLE_UTILISATEUR', 'ROLE_BATCH', 'ROLE_ACTUATOR'],
+            ['ROLE_UTILISATEUR', 'ROLE_BATCH', 'ROLE_ACTUATOR', 'ROLE_SUPERVISION_CRON'],
             [],
             $target,
             $editor
@@ -108,6 +109,58 @@ final class RoleManagerServiceTest extends TestCase
 
         self::assertContains('ROLE_BATCH', $result);
         self::assertContains('ROLE_ACTUATOR', $result);
+        self::assertContains('ROLE_SUPERVISION_CRON', $result);
+    }
+
+    /**
+     * Régression trouvée le 26/11/2026 : un rôle sensible déjà présent (ROLE_SUPERVISION_CRON)
+     * disparaissait silencieusement à la moindre modification de profil par un éditeur
+     * ROLE_GESTIONNAIRE (y compris en éditant son propre compte) — le formulaire restreint
+     * (UtilisateurCrudController::$assignableRoles) ne montre même pas la case de ce rôle, donc son
+     * absence dans $roles soumis n'est jamais une suppression volontaire. L'utilisateur ne doit pas
+     * pouvoir EN AJOUTER un nouveau (testSensitiveRolesAreStrippedWhenEditorIsNotInternal
+     * ci-dessus), mais un rôle déjà présent doit survivre.
+     */
+    public function testSensitiveRolesAlreadyPresentSurviveEditByNonInternalEditor(): void
+    {
+        $target = $this->makeUser(actif: true, roles: ['ROLE_UTILISATEUR', 'ROLE_SUPERVISION_CRON']);
+        $editor = $this->makeUser(actif: true, roles: ['ROLE_GESTIONNAIRE']);
+
+        // Simule le formulaire restreint : ROLE_SUPERVISION_CRON n'a jamais
+        // été soumis, puisqu'aucune case ne lui correspond pour ce profil
+        // d'éditeur - exactement ce que fait EasyAdmin dans ce cas réel.
+        $result = $this->service->normalize(
+            ['ROLE_UTILISATEUR', 'ROLE_REFERENTIAL'],
+            ['ROLE_UTILISATEUR', 'ROLE_SUPERVISION_CRON'],
+            $target,
+            $editor
+        );
+
+        self::assertContains('ROLE_SUPERVISION_CRON', $result, 'Le rôle déjà présent ne doit pas être perdu silencieusement.');
+        self::assertContains('ROLE_UTILISATEUR', $result);
+        self::assertContains('ROLE_REFERENTIAL', $result);
+    }
+
+    /**
+     * Même régression, mais pour ROLE_BATCH/ROLE_ACTUATOR/ROLE_ACTIVITY - ce bug n'était pas spécifique
+     * à ROLE_SUPERVISION_CRON : il affectait déjà silencieusement ces 3 rôles avant son ajout,
+     * simplement jamais remarqué.
+     */
+    public function testOtherSensitiveRolesAlreadyPresentAlsoSurvive(): void
+    {
+        $target = $this->makeUser(actif: true, roles: ['ROLE_UTILISATEUR', 'ROLE_BATCH', 'ROLE_ACTUATOR', 'ROLE_ACTIVITY']);
+        $editor = $this->makeUser(actif: true, roles: ['ROLE_GESTIONNAIRE']);
+
+        $result = $this->service->normalize(
+            ['ROLE_UTILISATEUR'],
+            ['ROLE_UTILISATEUR', 'ROLE_BATCH', 'ROLE_ACTUATOR', 'ROLE_ACTIVITY'],
+            $target,
+            $editor
+        );
+
+        self::assertContains('ROLE_BATCH', $result);
+        self::assertContains('ROLE_ACTUATOR', $result);
+        self::assertContains('ROLE_ACTIVITY', $result);
     }
 
     public function testExistingInternalRoleIsProtectedFromNonInternalEditor(): void

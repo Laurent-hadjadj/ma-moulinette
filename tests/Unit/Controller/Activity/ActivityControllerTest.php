@@ -212,4 +212,30 @@ class ActivityControllerTest extends TestCase
         $joined = implode(' | ', $capturedFlashes);
         $this->assertStringContainsString('plus récentes', $joined);
     }
+
+    /* ====================================================================
+     * formatDateLettres (Top 10 des pics d'analyse)
+     * ==================================================================== */
+
+    private function callFormatDateLettres(\DateTimeImmutable $date): string
+    {
+        $reflection = new \ReflectionMethod(ActivityController::class, 'formatDateLettres');
+        return $reflection->invoke(null, $date);
+    }
+
+    public function testFormatDateLettresMonday(): void
+    {
+        $this->assertSame('Lundi 23 novembre', $this->callFormatDateLettres(new \DateTimeImmutable('2026-11-23')));
+    }
+
+    public function testFormatDateLettresNoLeadingZeroOnDay(): void
+    {
+        $this->assertSame('Dimanche 1 novembre', $this->callFormatDateLettres(new \DateTimeImmutable('2026-11-01')));
+    }
+
+    public function testFormatDateLettresAccentedMonth(): void
+    {
+        $this->assertSame('Lundi 2 février', $this->callFormatDateLettres(new \DateTimeImmutable('2026-02-02')));
+        $this->assertSame('Samedi 1 août', $this->callFormatDateLettres(new \DateTimeImmutable('2026-08-01')));
+    }
 }

@@ -14,12 +14,14 @@
 namespace App\Repository;
 
 use App\Entity\DcScan;
+use App\Util\LatestVersionResolver;
 use App\Util\MavenVersionComparator;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
  * [Description DcScanRepository]
+ *
  * MODIF 2026-05-08 : 1 scan = 1 rapport DC pour (projet, version, date).
  *
  * @extends ServiceEntityRepository<DcScan>
@@ -70,6 +72,7 @@ class DcScanRepository extends ServiceEntityRepository
      * @param \DateTimeImmutable $scanDate
      *
      * @return DcScan|null
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
@@ -89,6 +92,7 @@ class DcScanRepository extends ServiceEntityRepository
 
     /**
      * [Description for findLatestForProject]
+     *
      * Dernier scan d'un projet/version (pour la vue projet).
      *
      * @param string $group
@@ -96,6 +100,7 @@ class DcScanRepository extends ServiceEntityRepository
      * @param string $version
      *
      * @return DcScan|null
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
@@ -116,6 +121,7 @@ class DcScanRepository extends ServiceEntityRepository
 
     /**
      * [Description for findLatestByMavenKey]
+     *
      * MODIF 2026-05-11 : dernier scan tous-versions
      * confondues pour un maven_key. Utilise par OwaspController pour afficher
      * le bouton "Dependency-Check" sur la page OWASP du projet sans dépendre
@@ -125,6 +131,7 @@ class DcScanRepository extends ServiceEntityRepository
      *
      * @param string $mavenKey format "group:artifact"
      * @return DcScan|null
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
@@ -139,7 +146,10 @@ class DcScanRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+
     /**
+     * [Description for findArchetypeScan]
+     *
      * MODIF 2026-05-12 : retrouve le scan
      * archetype/parent-POM correspondant a un (parent_label, parent_version)
      * declare par une app. Permet d'offrir un lien cliquable vers la page
@@ -147,12 +157,20 @@ class DcScanRepository extends ServiceEntityRepository
      *
      * Logique de match :
      *  - Si parent_label contient ':', on l’interprète comme "groupId:artifactId"
-     *    et on cherche un scan correspondant strictement.
+     *    et on cherhe un scan correspondant strictement.
      *  - Sinon (label simple type "springboot-socle-config"), on cherche par
      *    project_artifact seul + project_version.
      *
      * Retourne null si parent_label/parent_version sont absents (app standalone)
      * ou si aucun scan correspondant n'est en base (cas SCAN MISSING).
+     *
+     * @param string|null $parentLabel
+     * @param string|null $parentVersion
+     *
+     * @return DcScan|null
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function findArchetypeScan(?string $parentLabel, ?string $parentVersion): ?DcScan
     {
@@ -177,18 +195,21 @@ class DcScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * MODIF 2026-05-13 : version bulk de findByProjectVersionDate pour la page comparer. Retourne les scans pour
-     * une liste de triplets (group, artifact, version), un par triplet.
+     * [Description for findScansForTriplets]
      *
-     * Stratégie : pour chaque triplet, on prend le scan le plus récent. 1 seule
-     * requête SQL avec WHERE (group=? AND artifact=? AND version=?) OR (...).
+     * MODIF 2026-05-13 : version bulk de findByProjectVersionDate pour la page comparer.
+     * Retourne les scans pour une liste de triplets (group, artifact, version), un par triplet.
+     *
+     * Stratégie : pour chaque triplet, on prend le scan le plus récent. 1 seule requête SQL avec
+     * WHERE (group=? AND artifact=? AND version=?) OR (...).
      * Pattern aligné sur findArchetypeScansBatch.
      *
-     * MODIF 2026-05-15 : @param assoupli ({-: string}) car la méthode accepte délibérément des entrées partielles (clés manquantes ou
-     * null) et filtre en interne — comportement validé par les tests.
      *
      * @param array<int, array{group?: string|null, artifact?: string|null, version?: string|null}> $triplets
      * @return array<string, DcScan> indexé par "group:artifact:version"
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function findScansForTriplets(array $triplets): array
     {
@@ -251,16 +272,22 @@ class DcScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * MODIF 2026-05-13 : retourne tous les
-     * scans d'un projet (couple group, artifact), toutes versions confondues,
-     * triés par scan_date ASC. Sert à la page d'historique d'une application
-     * (line chart évolution CVE + tableau scans avec deltas vs scan précédent).
+     * [Description for listHistoryForProject]
      *
-     * Chaque ligne = 1 scan (re-scans inclus pour mesurer l'évolution NVD sur
-     * la même version). Les compteurs viennent directement de dc_scan, pas
-     * d'aggrégation lourde.
+     * MODIF 2026-05-13 : retourne tous les scans d'un projet (couple group, artifact),
+     * toutes versions confondues, triés par scan_date ASC. Sert à la page d'historique
+     * d'une application (line chart évolution CVE + tableau scans avec deltas vs scan précédent).
+     *
+     * Chaque ligne = 1 scan (re-scans inclus pour mesurer l'évolution NVD sur la même version).
+     * Les compteurs viennent directement de dc_scan.
+     *
+     * @param string $group
+     * @param string $artifact
      *
      * @return array{code: 200, liste: array<int, array<string, mixed>>, erreur: string}|array{code: 500, erreur: string}|array{code: 23505, erreur: string}
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function listHistoryForProject(string $group, string $artifact): array
     {
@@ -321,13 +348,16 @@ class DcScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * MODIF 2026-05-13 : version bulk de findArchetypeScan pour éliminer le N+1 du dashboard.
-     * Le code appelant faisait 1 appel SQL par socle référencé dans la boucle "Synthèse par socle" ; avec un parc à 5 socles ça donnait 5 allers-retours PostgreSQL pour un travail qui se fait en 1 unique requête.
+     * [Description for findArchetypeScansBatch]
      *
-     * Signature : prend une liste de paires (label, version) éventuellement
-     * dupliquées, retourne une map indexée par "label@version" -> DcScan.
-     * Les paires sans scan correspondant sont absentes de la map (lookup
-     * cote appelant retombe sur null, sémantique identique à findArchetypeScan).
+     * MODIF 2026-05-13 : version bulk de findArchetypeScan pour éliminer le N+1 du dashboard.
+     * Le code appelant faisait 1 appel SQL par socle référencé dans la boucle "Synthèse par socle" ;
+     * avec un parc à 5 socles ça donnait 5 allers-retours PostgreSQL pour un travail qui se fait
+     * en une unique requête.
+     *
+     * Signature : prend une liste de paires (label, version) éventuellement dupliquées,
+     * retourne une map indexée par "label@version" -> DcScan. Les paires sans scan correspondant
+     * sont absentes de la map (lookup côté appelant retombe sur null, sémantique identique à findArchetypeScan).
      *
      * Stratégie SQL :
      *  - Si $pairs vide -> retour [] immédiat (pas de SQL).
@@ -343,6 +373,9 @@ class DcScanRepository extends ServiceEntityRepository
      *
      * @param array<int, array{label?: string|null, version?: string|null}> $pairs
      * @return array<string, DcScan> indexé par "label@version"
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function findArchetypeScansBatch(array $pairs): array
     {
@@ -424,22 +457,26 @@ class DcScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * MODIF 2026-05-12 : renommée depuis
-     * findPreviousScan pour clarifier la sémantique. Retourne le scan
-     * immédiatement antérieur au scan courant sur la même version
-     * (même group/artifact/version, scan_date < courant). Sert à la diff
-     * intra-version "re-scan" : depuis le dernier passage, est-ce que NVD
-     * a découvert des CVE supplémentaires ?
+     * [Description for findPreviousScanSameVersion]
+     *
+     * MODIF 2026-05-12 : renommée depuis findPreviousScan pour clarifier la sémantique.
+     * Retourne le scan immédiatement antérieur au scan courant sur la même version
+     * (même group/artifact/version, scan_date < courant). Sert à la diff intra-version "re-scan" :
+     * depuis le dernier passage, est-ce que NVD à découvert des CVE supplémentaires ?
      *
      * Comparaison de version en stratégie A (canonicalization lowercase) :
-     * `LOWER(s.projectVersion) = LOWER(:v)` → `1.0.0-RELEASE` et
-     * `1.0.0-release` sont reconnues comme la même version. RC, SNAPSHOT,
-     * RELEASE restent distincts (sémantique correcte).
+     * `LOWER(s.projectVersion) = LOWER(:v)` → `1.0.0-RELEASE` et `1.0.0-release` sont reconnues
+     * comme la même version. RC, SNAPSHOT, RELEASE restent distincts (sémantique correcte).
      *
-     * Retour entité nullable : si aucun re-scan antérieur, on renvoie null
-     * et l'appelant affiche le message "pas de comparaison disponible".
+     * Retour entité nullable : si aucun re-scan antérieur, on renvoie null et l'appelant affiche
+     * le message "pas de comparaison disponible".
+     *
+     * @param DcScan $current
      *
      * @return DcScan|null
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function findPreviousScanSameVersion(DcScan $current): ?DcScan
     {
@@ -459,36 +496,37 @@ class DcScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * MODIF 2026-05-12 : retourne le scan
-     * de la **version sémantiquement précédente** du même projet (même
-     * group/artifact, version != courante). Sert à la diff inter-versions
-     * "release" : ce passage de version améliore-t-il la posture sécu par
-     * rapport à la version précédente ?
+     * [Description for findPreviousScanAnyVersion]
      *
-     * MODIF 2026-05-12 : tri par numéro de version
-     * sémantique (cf. App\Util\MavenVersionComparator) au lieu de scan_date.
-     * Détecte en audit qualité : si l'utilisateur ingère v4.2.0 puis v4.1.0,
-     * le tri par scan_date faisait pointer le previous_any de v4.2.0 vers
-     * v4.0.0 (parce que v4.1.0 n'existait pas en base au moment de l'index).
-     * Avec le tri semver, peu importe l'ordre d'ingestion : on prend toujours
-     * la plus haute version strictement inférieure a la courante.
+     * MODIF 2026-05-12 : retourne le scan de la "version sémantiquement précédente" du même
+     * projet (même group/artifact, version != courante). Sert à la diff inter-versions "release" :
+     * ce passage de version améliore-t-il la posture sécu par rapport à la version précédente ?
+     *
+     * MODIF 2026-05-12 : tri par numéro de version sémantique (cf. App\Util\MavenVersionComparator)
+     *  au lieu de scan_date.
+     * Détecte en audit qualité : si l'utilisateur ingère v1.2.0 puis v1.1.0, le tri par scan_date faisait
+     * pointer le previous_any de v1.2.0 vers v1.0.0 (parce que v1.1.0 n'existait pas en base au moment de
+     * l'index). Avec le tri semver, peu importe l'ordre d'ingestion : on prend toujours la plus haute
+     * version strictement inférieure a la courante.
      *
      * Stratégie :
-     *   1. Fetch tous les scans du projet avec une version différente
-     *      (LOWER pour la comparaison case-insensitive sur le qualifier)
-     *   2. Dédupliquer par version (1 scan par version unique, le plus
-     *      recent par scan_date — utile si re-scans multiples d'une meme
-     *      version antérieure)
-     *   3. Filtrer cote PHP les versions strictement inférieures a current
-     *      via MavenVersionComparator::compare
+     *   1. Fetch tous les scans du projet avec une version différente (LOWER pour la comparaison
+     *      case-insensitive sur le qualifier)
+     *   2. Dédupliquer par version (1 scan par version unique, le plus récent par scan_date —
+     *      utile si re-scans multiples d'une même version antérieure)
+     *   3. Filtrer cote PHP les versions strictement inférieures à current via MavenVersionComparator::compare
      *   4. Trier semver DESC et retourner le 1er
      *
-     * Limitation résiduelle : versions hors schema Maven (build hash, dates,
-     * etc.) tombent en fallback strcmp dans le comparateur, ce qui peut
-     * produire un ordre alphabétique trompeur. Acceptable pour un parc
-     * Java metier standard.
+     * Limitation résiduelle : versions hors schema Maven (build hash, dates, etc.) tombent en fallback
+     * strcmp dans le comparateur, ce qui peut produire un ordre alphabétique trompeur. Acceptable pour un parc
+     * Java standard.
+     *
+     * @param DcScan $current
      *
      * @return DcScan|null
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function findPreviousScanAnyVersion(DcScan $current): ?DcScan
     {
@@ -539,6 +577,8 @@ class DcScanRepository extends ServiceEntityRepository
     }
 
     /**
+     * [Description for listLatestPerCoupleForView]
+     *
      * MODIF 2026-05-14 : variante de listLatestPerProject qui ne retourne qu'1 ligne par couple (project_group, project_artifact) selon le mode de vue :
      *   - mode DEV  : dernière version ingérée (is_latest_overall = TRUE)
      *   - mode PROD : dernière version release stable (is_latest_release = TRUE)
@@ -557,6 +597,7 @@ class DcScanRepository extends ServiceEntityRepository
      * @param bool                      $permissive       (cf. doc)
      *
      * @return array{code: 200, liste: array<int, array<string, mixed>>, erreur: string}|array{code: 500, erreur: string}|array{code: 23505, erreur: string}
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
@@ -574,23 +615,30 @@ class DcScanRepository extends ServiceEntityRepository
             // sinon fallback is_latest_overall. DISTINCT ON + ORDER BY
             // is_latest_release DESC fait gagner la release.
             $sql = <<<SQL
-                SELECT DISTINCT ON (s.project_group, s.project_artifact)
+                SELECT DISTINCT ON (s.project_artifact, s.project_group)
                     s.id, s.maven_key, s.project_group, s.project_artifact, s.project_version,
                     s.scan_date,
                     s.dep_count_total, s.dep_count_vulnerable,
                     s.cve_count_total, s.cve_count_critical, s.cve_count_high,
                     s.cve_count_medium, s.cve_count_low,
                     s.parent_label, s.parent_version, s.archetype_version,
-                    s.is_latest_release AS has_release
+                    s.is_latest_release AS has_release,
+                    (
+                        SELECT d2.project_version FROM ma_moulinette.dc_scan d2
+                        WHERE d2.project_group = s.project_group
+                            AND d2.project_artifact = s.project_artifact
+                            AND d2.is_latest_overall = TRUE
+                            AND d2.is_latest_release = FALSE
+                    ) AS newer_dev_version
                 FROM ma_moulinette.dc_scan s
                 WHERE (s.is_latest_release = TRUE OR s.is_latest_overall = TRUE)
                 $whereScope
-                ORDER BY s.project_group, s.project_artifact, s.is_latest_release DESC
+                ORDER BY s.project_artifact, s.project_group, s.is_latest_release DESC
             SQL;
         } elseif ($isProd) {
             // PROD strict (dashboard / kpi / mutualisables / comparer) :
-            // uniquement les couples avec une release ingeree. Les couples
-            // dev-only sont volontairement exclus des agregats.
+            // uniquement les couples avec une release ingérée. Les couples
+            // dev-only sont volontairement exclus des agrégats.
             $sql = <<<SQL
                 SELECT
                     s.id, s.maven_key, s.project_group, s.project_artifact, s.project_version,
@@ -599,19 +647,19 @@ class DcScanRepository extends ServiceEntityRepository
                     s.cve_count_total, s.cve_count_critical, s.cve_count_high,
                     s.cve_count_medium, s.cve_count_low,
                     s.parent_label, s.parent_version, s.archetype_version,
-                    TRUE AS has_release
+                    TRUE AS has_release,
+                    NULL AS newer_dev_version
                 FROM ma_moulinette.dc_scan s
                 WHERE s.is_latest_release = TRUE
                 $whereScope
-                ORDER BY s.project_group, s.project_artifact
+                ORDER BY s.project_artifact, s.project_group
             SQL;
         } else {
-            // Mode DEV ("apps en mouvement") : on ne garde que
-            // les apps dont la dernière version overall n'est PAS leur
-            // dernière release stable. Cela inclut :
-            //   - apps avec SNAPSHOT/RC plus recent que leur release       (is_latest_overall=TRUE, is_latest_release=FALSE sur la meme ligne)
-            //   - apps sans release ingéré (entièrement dev)              (is_latest_overall=TRUE, is_latest_release=FALSE sur la meme ligne)
-            // On exclut les apps stables (release seule = "rien en cours")  (is_latest_overall=TRUE ET is_latest_release=TRUE sur la meme ligne).
+            // Mode DEV ("apps en mouvement") : on ne garde que les apps dont la dernière version
+            // overall n'est PAS leur dernière release stable. Cela inclut :
+            //   - apps avec SNAPSHOT/RC plus recent que leur release(is_latest_overall=TRUE, is_latest_release=FALSE sur la même ligne)
+            //   - apps sans release ingéré (entièrement dev) (is_latest_overall=TRUE, is_latest_release=FALSE sur la même ligne)
+            // On exclut les apps stables (release seule = "rien en cours") (is_latest_overall=TRUE ET is_latest_release=TRUE sur la même ligne).
             $sql = <<<SQL
                 SELECT
                     s.id, s.maven_key, s.project_group, s.project_artifact, s.project_version,
@@ -620,12 +668,13 @@ class DcScanRepository extends ServiceEntityRepository
                     s.cve_count_total, s.cve_count_critical, s.cve_count_high,
                     s.cve_count_medium, s.cve_count_low,
                     s.parent_label, s.parent_version, s.archetype_version,
-                    FALSE AS has_release
+                    FALSE AS has_release,
+                    NULL AS newer_dev_version
                 FROM ma_moulinette.dc_scan s
                 WHERE s.is_latest_overall = TRUE
                 AND s.is_latest_release = FALSE
                 $whereScope
-                ORDER BY s.project_group, s.project_artifact
+                ORDER BY s.project_artifact, s.project_group
             SQL;
         }
 
@@ -658,6 +707,8 @@ class DcScanRepository extends ServiceEntityRepository
             'parent_version'    => $r['parent_version']    ?? null,
             'archetype_version' => $r['archetype_version'] ?? null,
             'has_release'       => (bool) $r['has_release'],
+            'version_kind'      => LatestVersionResolver::classify($r['project_version']),
+            'newer_dev_version' => $r['newer_dev_version'] ?? null,
         ], $rows);
 
         return ['code' => 200, 'liste' => $liste, 'erreur' => ''];
@@ -665,25 +716,27 @@ class DcScanRepository extends ServiceEntityRepository
 
     /**
      * [Description for listLatestPerProject]
+     *
      * Liste des projets distincts ayant au moins 1 scan, avec leur dernier scan.
      * Pour le dashboard "vue d'ensemble par projet".
      *
      * @param array<int, string>|null $allowedMavenKeys
      *
      * @return array{code: 200, liste: array<int, array{id: int, maven_key: string, project_group: string, project_artifact: string, project_version: string, scan_date: \DateTimeImmutable, dep_count_total: int, dep_count_vulnerable: int, cve_count_total: int, cve_count_critical: int, cve_count_high: int, cve_count_medium: int, cve_count_low: int, parent_label: string|null, parent_version: string|null, archetype_version: string|null}>, erreur: string}|array{code: 500, erreur: string}|array{code: 23505, erreur: string}
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function listLatestPerProject(?array $allowedMavenKeys = null): array
     {
-        /* MODIF 2026-05-11 : filtre optionnel par
-         * maven_keys. null = org-wide, [] = retour vide, [keys] = WHERE IN. */
+        /**
+         * MODIF 2026-05-11 : filtre optionnel par maven_keys. null = org-wide, [] = retour vide, [keys] = WHERE IN. */
         if ($allowedMavenKeys !== null && empty($allowedMavenKeys)) {
             return ['code' => 200, 'liste' => [], 'erreur' => ''];
         }
         $whereScope = $allowedMavenKeys !== null ? 'WHERE s.maven_key IN (:keys)' : '';
-        /* MODIF 2026-05-12 : ajout des 3
-         * colonnes parent_label / parent_version / archetype_version au
+        /**
+         * MODIF 2026-05-12 : ajout des 3 colonnes parent_label / parent_version / archetype_version au
          * SELECT pour les exposer au dashboard (Fragment B cartographie). */
         $sql = <<<SQL
             SELECT DISTINCT ON (s.maven_key, s.project_version)
@@ -742,18 +795,22 @@ class DcScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * MODIF 2026-05-11 : agrège par jour les
-     * compteurs de sévérité des scans des N derniers jours. Sert au line
-     * chart "evolution temporelle" du dashboard.
+     * [Description for aggregateSeverityByDay]
      *
-     * NB v1 : SUM agrégée sur tous les scans du jour. Si un projet est
-     * scanne plusieurs fois le meme jour, ses CVE sont comptées plusieurs
-     * fois. Acceptable pour une tendance visuelle, a affiner plus tard
+     * MODIF 2026-05-11 : agrège par jour les compteurs de sévérité des scans des N derniers jours.
+     * Sert au line chart "evolution temporelle" du dashboard.
+     *
+     * NB v1 : SUM agrégée sur tous les scans du jour. Si un projet est scanné plusieurs fois le même jour,
+     * ses CVE sont comptées plusieurs fois. Acceptable pour une tendance visuelle, à affiner plus tard
      * via window function si besoin (dernier scan par projet par jour).
      *
+     * @param int $days
      * @param array<int, string>|null $allowedMavenKeys
      *
      * @return array{code: 200, liste: array<int, array{day: string, critical: int, high: int, medium: int, low: int}>, erreur: string}|array{code: 500, erreur: string}|array{code: 23505, erreur: string}
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function aggregateSeverityByDay(int $days = 30, ?array $allowedMavenKeys = null): array
     {

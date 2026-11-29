@@ -20,13 +20,17 @@ Page Index (/dependency-check)
 │      └── callout explicatif, texte différent selon le mode actif
 │
 ├── Si aucun projet scanné → callout "Aucun projet n'a encore été scanné."
-└── Sinon → tableau (pas de DataTables/pagination sur cette page)
-       ├── Colonnes : Projet | Version | Deps total | Deps vuln. | CRITICAL | HIGH | MEDIUM | LOW | Scan date | Action
-       ├── Badge "❓ Pas de release ingérée" (vue prod uniquement, si l'application n'a aucune release ingérée)
-       ├── Compteurs de sévérité affichés seulement si > 0 (cellule vide sinon)
+└── Sinon → tableau, trié par nom de projet ascendant (pas de DataTables/pagination sur cette page)
+       ├── Colonnes : Projet (nom + groupe Maven sur 2 lignes) | Version | Deps total | Deps vuln. | CRITICAL | HIGH | MEDIUM | LOW | Scan date | Action
+       ├── Pastille de version colorée par nature : bleu = release, violet = RC, marron = snapshot, gris = autre
+       ├── Badge "🔧 dev plus récent" (vue Pilotage uniquement, voir note ci-dessous)
+       ├── Compteurs CRITICAL/HIGH/MEDIUM/LOW centrés, affichés seulement si > 0 (cellule vide sinon)
        └── Bouton « Détail » par ligne → page Détail scan
 ```
 <!-- markdownlint-enable MD046 -->
+
+!!! note "🔧 Badge « dev plus récent » — pas un bug, un rattrapage d'information masquée"
+    La vue Pilotage ne garde qu'une ligne par application et préfère toujours la dernière *release* stable à une version plus récente non stabilisée (`DcLatestVersionUpdater` maintient 2 flags séparés, `is_latest_overall`/`is_latest_release` ; `DISTINCT ON` + tri sur `is_latest_release DESC` fait gagner la release). Un scan SNAPSHOT/RC plus récent que la release affichée existe donc bien en base, simplement masqué par ce choix d'affichage — déjà consultable via la vue **Suivi (dev)**, qui montre précisément les applications dans ce cas. Le badge rend ce masquage visible plutôt que silencieux, avec le numéro de version exact au survol.
 
 ### ⚠️ Messages remontés par la page — liste des projets scannés
 
@@ -97,8 +101,14 @@ Export PDF (/dependency-check/projet/{group}/{artifact}/{version}/pdf)
 │             ├── Identification (projet / group / version / date du scan / engine)
 │             ├── Synthèse globale (dépendances analysées/vulnérables, total CVE)
 │             ├── Répartition par sévérité (CRITICAL/HIGH/MEDIUM/LOW/INFO)
-│             ├── Top N dépendances vulnérables
-│             └── Top N familles CWE (saut de page)
+│             ├── Top 7 dépendances vulnérables (colonnes Dépendance | Version (centrée) | Nb CVE | Dont critique)
+│             ├── Top 10 familles CWE (saut de page)
+│             └── Top 10 familles de dépendances (même page que les CWE, pas de saut) :
+│                    regroupe par famille technologique (Spring Framework, Spring Boot — distinct de
+│                    Spring Framework —, Jackson, Apache CXF, Apache Commons, Log4j, AMQP, XML/Woodstox,
+│                    Apache (autre), Autres), liste les dépendances+versions distinctes de chaque famille,
+│                    triée par volume de CVE (pas par CVSS) — la famille "Autres" reste toujours en
+│                    dernière ligne
 │
 ├── 📝 Sous-PDF 2 (paysage) : détail des vulnérabilités — généré uniquement si des findings existent
 │      └── une section par sévérité présente, ordre fixe CRITICAL → HIGH → MEDIUM → LOW → INFO → UNKNOWN

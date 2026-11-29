@@ -88,66 +88,65 @@ https://github.com/Laurent-hadjadj/ma-moulinette
             </div>
             {% else %}
             <div class="cell table-scroll">
-                <table class="open-sans">
+                <table class="open-sans dc-index-table">
                     <thead>
                         <tr>
                             <th>Projet</th>
-                            <th>Version</th>
+                            <th class="text-center">Version</th>
                             <th class="text-right">Deps total</th>
                             <th class="text-right">Deps vuln.</th>
-                            <th class="text-right">CRITICAL</th>
-                            <th class="text-right">HIGH</th>
-                            <th class="text-right">MEDIUM</th>
-                            <th class="text-right">LOW</th>
+                            <th class="text-center">CRITICAL</th>
+                            <th class="text-center">HIGH</th>
+                            <th class="text-center">MEDIUM</th>
+                            <th class="text-center">LOW</th>
                             <th>Scan date</th>
                             <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {# MODIF 2026-05-14 : en mode prod
-                                permissif, les couples sans release ingérée apparaissent
-                                avec un badge d'avertissement. La version affichée est
-                                alors la dernière version overall (SNAPSHOT/RC), préfixée
-                                du badge "❓ Pas de release ingérée". #}
+                        {# MODIF 2026-11-26 : la pastille de version (couleur
+                        par nature release/RC/snapshot/other) remplace le badge
+                        "Pas de release ingérée" - la nature de la version se lit
+                        directement sur sa couleur, plus besoin d'un badge séparé. #}
                         {% for p in projets %}
                         <tr>
-                            <td><strong>{{ p.project_artifact }}</strong> <span
-                                    class="text-muted">({{ p.project_group }})</span></td>
                             <td>
-                                {{ p.project_version }}
-                                {# MODIF 2026-05-14 : badge "Pas de release"
-                                            uniquement pertinent en mode prod permissif. En mode dev (Option C),
-                                            l'app peut avoir une release ancienne — le badge serait trompeur. #}
-                                {% if vue|default('prod') == 'prod' and not p.has_release %}
-                                <br><span class="badge-level low font-size-075"
-                                    title="Cette application n'a pas de scan d'une version release ingéré. Le dernier scan ingéré est une version dev (SNAPSHOT/RC).">❓
-                                    Pas de release ingérée</span>
+                                <strong>{{ p.project_artifact }}</strong><br>
+                                <span class="text-muted font-size-085">{{ p.project_group }}</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="version-pill {{ p.version_kind }}" title="{{ p.project_version }}">{{ p.project_version }}</span>
+                                {% if p.has_release and p.newer_dev_version %}
+                                <br>
+                                <span class="dev-pending-badge" title="Une version dev plus récente a été ingérée : {{ p.newer_dev_version }} (visible dans la vue Suivi/dev)">
+                                    🔧 dev plus récent
+                                </span>
                                 {% endif %}
                             </td>
                             <td class="text-right">{{ p.dep_count_total }}</td>
                             <td class="text-right">{{ p.dep_count_vulnerable }}</td>
-                            <td class="text-right">
+                            <td class="text-center">
                                 {% if p.cve_count_critical > 0 %}
                                 <span class="badge-count critical">
                                     {{ p.cve_count_critical }}
                                 </span>
                                 {% endif %}
                             </td>
-                            <td class="text-right">
+                            <td class="text-center">
                                 {% if p.cve_count_high > 0 %}
                                 <span class="badge-count high">
                                     {{ p.cve_count_high }}
                                 </span>
                                 {% endif %}
                             </td>
-                            <td class="text-right">
+                            <td class="text-center">
                                 {% if p.cve_count_medium > 0 %}
                                 <span class="badge-count medium">
                                     {{ p.cve_count_medium }}
                                 </span>
                                 {% endif %}
                             </td>
-                            <td class="text-right">
+                            <td class="text-center">
                                 {% if p.cve_count_low > 0 %}
                                 <span class="badge-count low">
                                     {{ p.cve_count_low }}

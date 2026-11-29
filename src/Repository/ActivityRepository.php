@@ -18,6 +18,8 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
+ * [Description ActivityRepository]
+ *
  * @extends ServiceEntityRepository<Activity>
  */
 class ActivityRepository extends ServiceEntityRepository
@@ -59,10 +61,12 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for selectActivity]
+     *
      * On récupère la liste de toute les activités
      *
      * @return array<int|string, mixed>
-     * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
+     *
+     * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function selectActivity(int|string $year): array
@@ -81,80 +85,13 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertActivity]
-     * On insère la liste de toute les activités qui sont envoyé
-     *
-     * @param array<int, array{maven_key: mixed, project_name: mixed, analyse_id: mixed,
-     *                          status: mixed, submitter_login: mixed,
-     *                          submitted_at: \DateTimeInterface, started_at: \DateTimeInterface,
-     *                          executed_at: \DateTimeInterface, execution_time: mixed}> $data
-     *
-     * @return array<int|string, mixed>
-     * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
-    public function insertActivity(array $data): array
-    {
-        $sql = "INSERT INTO ma_moulinette.activity (
-                    maven_key, project_name, analyse_id,
-                    status, submitter_login, submitted_at,
-                    started_at, executed_at, execution_time)
-                VALUES (
-                    :maven_key, :project_name, :analyse_id,
-                    :status, :submitter_login,:submitted_at,
-                    :started_at, :executed_at, :execution_time)";
-        try {
-            $this->getEntityManager()->getConnection()->beginTransaction();
-            foreach ($data as $ref) {
-                $stmt = $this->getEntityManager()->getConnection()->prepare(preg_replace(self::$removeReturnLine, " ", $sql));
-                $stmt->bindValue(':maven_key', $ref['maven_key']);
-                $stmt->bindValue(':project_name', $ref['project_name']);
-                $stmt->bindValue(':analyse_id', $ref['analyse_id']);
-                $stmt->bindValue(':status', $ref['status']);
-                $stmt->bindValue(':submitter_login', $ref['submitter_login']);
-                $stmt->bindValue(':submitted_at', $ref['submitted_at']->format(self::$formatDate));
-                $stmt->bindValue(':started_at', $ref['started_at']->format(self::$formatDate));
-                $stmt->bindValue(':executed_at', $ref['executed_at']->format(self::$formatDate));
-                $stmt->bindValue(':execution_time', $ref['execution_time']);
-                $stmt->executeStatement();
-            }
-            $this->getEntityManager()->getConnection()->commit();
-        } catch (\Throwable $e) {
-            $this->getEntityManager()->getConnection()->rollBack();
-            return $this->handleDatabaseException($e);
-        }
-        return ['code' => 200, 'erreur' => ''];
-    }
-
-    /**
-     * [Description for nombreJourAnneeDonnee]
-     * On compte le nombre de jour pour une année donnée
-     *
-     * @return array<int|string, mixed>
-     * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
-    public function nombreJourAnneeDonnee(int|string $year): array
-    {
-        $sql = "SELECT COUNT(DISTINCT started_at) AS unique_days
-                FROM ma_moulinette.activity
-                WHERE EXTRACT(YEAR FROM started_at) = :year ";
-        try {
-            $stmt = $this->getEntityManager()->getConnection()->prepare(preg_replace(self::$removeReturnLine, " ", $sql));
-            $stmt->bindValue(self::$year, $year);
-            $request = $stmt->executeQuery()->fetchAllAssociative();
-        } catch (\Throwable $e) {
-            return $this->handleDatabaseException($e);
-        }
-        return ['code' => 200, 'request' => $request[0], 'erreur' => ''];
-    }
-
-    /**
      * [Description for tempsExecutionMax]
+     *
      * On recherche du temps max d'execution pour une année donnée
      *
      * @return array<int|string, mixed>
-     * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
+     *
+     * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function tempsExecutionMax(int|string $year): array
@@ -174,10 +111,11 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for nombreStatus]
+     *
      * On compte le nombre de status (SUCCESS,FAILED) envoyer pour une année donnée
      *
      * @return array<int|string, mixed>
-     * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
+     * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function nombreStatus(int|string $year, string $status): array
@@ -200,10 +138,11 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for nombreAnalyse]
+     *
      * On compte le nombre d'analyse pour une année donnée
      *
      * @return array<int|string, mixed>
-     * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
+     * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function nombreAnalyse(int|string $year): array
@@ -224,10 +163,11 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for dernierDate]
+     *
      * On récupère la date la plus récente dans la table pour une année donnée ou non
      *
      * @return array<int|string, mixed>
-     * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
+     * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function dernierDate(int|string|null $year = null): array
@@ -259,10 +199,12 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for premiereDate]
+     *
      * On récupère la date la plus récente dans la table pour une année donnée
      *
      * @return array<int|string, mixed>
-     * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
+     *
+     * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function premiereDate(int|string|null $year = null): array
@@ -304,10 +246,12 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for listeProjectAnalyse]
+     *
      * On récupère la date la plus récente dans la table pour une année donnée
      *
      * @return array<int|string, mixed>
-     * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
+     *
+     * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function listeProjectAnalyse(int|string|null $year = null): array
@@ -334,9 +278,11 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for  listeAnalyseJour]
+     *
      * On récupère la date la plus récente dans la table pour une année donnée
      *
      * @return array<int|string, mixed>
+     *
      * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
@@ -363,10 +309,12 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for listeAnalyseProjet]
+     *
      * On récupère la date la plus récente dans la table pour une année donnée
      *
      * @return array<int|string, mixed>
-     * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
+     *
+     * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function listeAnalyseProjet(int|string|null $year = null): array
@@ -394,6 +342,7 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for listeAnalyseProjetPeriode]
+     *
      * Même agrégation que listeAnalyseProjet() (total analyses + projets
      * distincts par jour), mais filtrée sur une période glissante plutôt
      * qu'une année calendaire — utilisée par le rapport PDF Activité.
@@ -401,6 +350,7 @@ class ActivityRepository extends ServiceEntityRepository
      * @param \DateTimeImmutable $debut
      *
      * @return array<int|string, mixed>
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
@@ -424,6 +374,7 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for countProjetsDistinctsPeriode]
+     *
      * Nombre de projets distincts réellement analysés sur une période
      * glissante (pas limité par un éventuel top N) — utilisé par le rapport
      * PDF Activité pour le KPI "Projets distincts".
@@ -431,6 +382,7 @@ class ActivityRepository extends ServiceEntityRepository
      * @param \DateTimeImmutable $debut
      *
      * @return array<int|string, mixed>
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
@@ -451,6 +403,7 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for top10PicsAnalyse]
+     *
      * Classement des N journées ayant eu le plus d'analyses, toutes périodes
      * confondues (pas de filtre de date) — utilisé par la page Activité pour
      * le tableau "Top 10 des pics d'analyse".
@@ -458,6 +411,7 @@ class ActivityRepository extends ServiceEntityRepository
      * @param int $limit
      *
      * @return array<int|string, mixed>
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
@@ -482,6 +436,7 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for topProjetsPeriode]
+     *
      * Classement des projets par nombre total d'analyses sur une période
      * glissante — utilisé par le rapport PDF Activité.
      *
@@ -489,6 +444,7 @@ class ActivityRepository extends ServiceEntityRepository
      * @param int $limit
      *
      * @return array<int|string, mixed>
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
@@ -513,6 +469,7 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for distributionHoraireJour]
+     *
      * Répartition des analyses par heure, sur une seule journée (bornes
      * [début, fin[) — utilisée par la page Activité pour le bloc "Aujourd'hui
      * (par heure)". Heure exprimée dans le fuseau applicatif (Europe/Paris),
@@ -522,6 +479,7 @@ class ActivityRepository extends ServiceEntityRepository
      * @param \DateTimeImmutable $finJour
      *
      * @return array<int|string, mixed>
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
@@ -547,12 +505,14 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for countOlderThan]
+     *
      * Compte les lignes de activity plus anciennes que $days jours
      * (purge RGPD, voir mkDocs/docs/ma-moulinette/conformite/rgpd.md section 13).
      *
      * @param int $days
      *
      * @return int
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
@@ -562,7 +522,7 @@ class ActivityRepository extends ServiceEntityRepository
             ->getConnection()
             ->executeQuery(
                 'SELECT COUNT(*) FROM ma_moulinette.activity
-                 WHERE executed_at < NOW() - (:days || \' days\')::INTERVAL',
+                    WHERE executed_at < NOW() - (:days || \' days\')::INTERVAL',
                 ['days' => $days]
             )
             ->fetchOne();
@@ -570,11 +530,13 @@ class ActivityRepository extends ServiceEntityRepository
 
     /**
      * [Description for purge]
+     *
      * Supprime les lignes de activity plus anciennes que $days jours (purge RGPD).
      *
      * @param int $days
      *
      * @return int nombre de lignes supprimées
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
@@ -584,7 +546,7 @@ class ActivityRepository extends ServiceEntityRepository
             ->getConnection()
             ->executeStatement(
                 'DELETE FROM ma_moulinette.activity
-                 WHERE executed_at < NOW() - (:days || \' days\')::INTERVAL',
+                    WHERE executed_at < NOW() - (:days || \' days\')::INTERVAL',
                 ['days' => $days]
             );
     }

@@ -17,6 +17,7 @@ namespace App\Tests\Unit\Command\Prod;
 
 use App\Command\Prod\UpdateSonarqubeTagsCommand;
 use App\Exception\SonarCommandException;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -34,15 +35,37 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
 {
     /** @var LoggerInterface&\PHPUnit\Framework\MockObject\MockObject */
     private $logger;
+    /** @var CronSupervisionGuard&\PHPUnit\Framework\MockObject\MockObject */
+    private $cronGuard;
 
     protected function setUp(): void
     {
         $this->logger = $this->createMock(LoggerInterface::class);
+        $this->cronGuard = $this->createMock(CronSupervisionGuard::class);
+        $this->cronGuard->method('guard')->willReturn(true);
+    }
+
+    /**
+     * Régression : commande désactivée via la page de supervision -> sortie
+     * Command::SUCCESS immédiate, avant même la validation --url/--token
+     * (qui renverrait normalement Command::FAILURE sur cette même entrée).
+     */
+    public function testGuardDisabledSkipsExecutionEntirely(): void
+    {
+        $disabledGuard = $this->createMock(CronSupervisionGuard::class);
+        $disabledGuard->method('guard')->willReturn(false);
+
+        $cmd    = new UpdateSonarqubeTagsCommand($this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $disabledGuard);
+        $tester = new CommandTester($cmd);
+
+        $exit = $tester->execute([]);
+
+        $this->assertSame(0, $exit);
     }
 
     public function testMissingUrlReturnsFailure(): void
     {
-        $cmd    = new UpdateSonarqubeTagsCommand($this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '');
+        $cmd    = new UpdateSonarqubeTagsCommand($this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard);
         $tester = new CommandTester($cmd);
 
         $exit = $tester->execute(['--token' => 'test-token']);
@@ -53,7 +76,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
 
     public function testMissingAuthReturnsFailure(): void
     {
-        $cmd    = new UpdateSonarqubeTagsCommand($this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '');
+        $cmd    = new UpdateSonarqubeTagsCommand($this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard);
         $tester = new CommandTester($cmd);
 
         $exit = $tester->execute(['--url' => 'https://sonar.test']);
@@ -65,7 +88,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     public function testTokenAuthIsAccepted(): void
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi', 'writeMappingFile'])
             ->getMock();
 
@@ -90,7 +113,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     public function testLoginPasswordAuthIsAccepted(): void
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi', 'writeMappingFile'])
             ->getMock();
 
@@ -116,7 +139,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     public function testDryRunDisplaysSimulationNote(): void
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi', 'writeMappingFile'])
             ->getMock();
 
@@ -148,7 +171,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
         // MODIF 2026-07-21 : régression — le fichier de mapping était écrit
         // inconditionnellement, y compris en --dry-run.
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi', 'writeMappingFile'])
             ->getMock();
 
@@ -179,7 +202,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     public function testRealRunWritesMappingFileOnce(): void
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi', 'writeMappingFile'])
             ->getMock();
 
@@ -208,7 +231,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     public function testArchivedProjectGetsArchiveTag(): void
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi', 'writeMappingFile'])
             ->getMock();
 
@@ -248,7 +271,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     public function testNoTargetGroupsConfiguredWarnsPerProject(): void
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi', 'writeMappingFile'])
             ->getMock();
 
@@ -274,7 +297,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     public function testGetProjectsFailureReturnsFailure(): void
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi', 'writeMappingFile'])
             ->getMock();
 
@@ -307,7 +330,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
             ->setConstructorArgs([
-                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '',
+                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
                 [''],
             ])
             ->onlyMethods(['callApi', 'writeMappingFile'])
@@ -339,7 +362,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
             ->setConstructorArgs([
-                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '',
+                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
                 [' LOT-1 ', 'LOT-1', ''],
             ])
             ->onlyMethods(['callApi', 'writeMappingFile'])
@@ -376,7 +399,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
             ->setConstructorArgs([
-                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '',
+                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
                 ['Groupe Projet A'],
             ])
             ->onlyMethods(['callApi', 'writeMappingFile'])
@@ -422,7 +445,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
             ->setConstructorArgs([
-                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '',
+                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
                 ['LOT-1', 'LOT-2', 'LOT-3', 'LOT-4'],
             ])
             ->onlyMethods(['callApi', 'writeMappingFile'])
@@ -472,7 +495,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
             ->setConstructorArgs([
-                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '',
+                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
                 ['Groupe Projet A'],
             ])
             ->onlyMethods(['callApi', 'writeMappingFile'])
@@ -514,7 +537,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
             ->setConstructorArgs([
-                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '',
+                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
                 ['Groupe Projet A'],
             ])
             ->onlyMethods(['callApi', 'writeMappingFile'])
@@ -557,7 +580,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
             ->setConstructorArgs([
-                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '',
+                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
                 ['Groupe Projet A'],
             ])
             ->onlyMethods(['callApi', 'writeMappingFile'])
@@ -613,13 +636,13 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
         $file = tempnam(sys_get_temp_dir(), 'sonartags_');
         self::assertIsString($file);
         file_put_contents($file, json_encode([
-            ['project_key' => 'fr.ma-moulinette:projet-avec-tag', 'code_apli' => 'ADEM '],
+            ['project_key' => 'fr.ma-moulinette:projet-avec-tag', 'code_apli' => 'ma-moulinette '],
         ]));
 
         try {
             $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
                 ->setConstructorArgs([
-                    $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '',
+                    $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
                     ['Groupe Projet A'],
                     [$file],
                 ])
@@ -646,7 +669,59 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
             $exit   = $tester->execute(['--url' => 'https://sonar.test', '--token' => 'tok']);
 
             $this->assertSame(0, $exit);
-            $this->assertSame(['aucun', 'groupe-projet-a,adem'], $tagCalls);
+            $this->assertSame(['aucun', 'groupe-projet-a,ma-moulinette'], $tagCalls);
+            $this->assertStringContainsString('Tag métier: 1', $tester->getDisplay());
+        } finally {
+            unlink($file);
+        }
+    }
+
+    /**
+     * Régression : le fichier réel fourni en production utilise la clé
+     * "code_appli" (double "p"), pas "code_apli" (schéma documenté, simple
+     * "p") — confirmé en conditions réelles sur var/liste_code_appli.json
+     * (218 lignes, 0 correspondance retenue avant correctif). Les deux
+     * formes doivent être acceptées.
+     */
+    public function testBusinessTagAcceptsDoublePKeyAlias(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'sonartags_');
+        self::assertIsString($file);
+        file_put_contents($file, json_encode([
+            ['project_key' => 'fr.ma-moulinette:projet-avec-tag', 'code_appli' => 'ma-moulinette'],
+        ]));
+
+        try {
+            $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
+                ->setConstructorArgs([
+                    $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
+                    ['Groupe Projet A'],
+                    [$file],
+                ])
+                ->onlyMethods(['callApi', 'writeMappingFile'])
+                ->getMock();
+
+            $tagCalls = [];
+            $cmd->method('callApi')->willReturnCallback(
+                function (string $sonarUrl, string $auth, array $ssl, array $proxy, string $endpoint, array $params = []) use (&$tagCalls): mixed {
+                    if (str_contains($endpoint, 'search_projects')) {
+                        return ['components' => [['key' => 'fr.ma-moulinette:projet-avec-tag']]];
+                    }
+                    if (str_contains($endpoint, 'permissions/groups')) {
+                        return ['groups' => [['name' => 'Groupe Projet A', 'permissions' => ['scan', 'user']]]];
+                    }
+                    if (str_contains($endpoint, 'project_tags/set')) {
+                        $tagCalls[] = $params['tags'] ?? null;
+                    }
+                    return [];
+                }
+            );
+
+            $tester = new CommandTester($cmd);
+            $exit   = $tester->execute(['--url' => 'https://sonar.test', '--token' => 'tok']);
+
+            $this->assertSame(0, $exit);
+            $this->assertSame(['aucun', 'groupe-projet-a,ma-moulinette'], $tagCalls);
             $this->assertStringContainsString('Tag métier: 1', $tester->getDisplay());
         } finally {
             unlink($file);
@@ -663,13 +738,13 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
         $file = tempnam(sys_get_temp_dir(), 'sonartags_');
         self::assertIsString($file);
         file_put_contents($file, json_encode([
-            ['project_key' => 'fr.ma-moulinette:un-autre-projet', 'code_apli' => 'ADEM'],
+            ['project_key' => 'fr.ma-moulinette:un-autre-projet', 'code_apli' => 'ma-moulinette'],
         ]));
 
         try {
             $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
                 ->setConstructorArgs([
-                    $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '',
+                    $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
                     ['Groupe Projet A'],
                     [$file],
                 ])
@@ -704,6 +779,153 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     }
 
     /**
+     * Contrôle de structure : une ligne sans la clé "project_key" (absente,
+     * pas juste vide) est ignorée silencieusement, pas une erreur bloquante
+     * pour les autres lignes du fichier.
+     */
+    public function testBusinessTagRowMissingProjectKeyIsSkipped(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'sonartags_');
+        self::assertIsString($file);
+        file_put_contents($file, json_encode([
+            ['code_apli' => 'ma-moulinette'],
+            ['project_key' => 'fr.ma-moulinette:projet-avec-tag', 'code_apli' => 'ma-moulinette-cli'],
+        ]));
+
+        try {
+            $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
+                ->setConstructorArgs([
+                    $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
+                    ['Groupe Projet A'],
+                    [$file],
+                ])
+                ->onlyMethods(['callApi', 'writeMappingFile'])
+                ->getMock();
+
+            $cmd->method('callApi')->willReturnCallback(
+                function (string $sonarUrl, string $auth, array $ssl, array $proxy, string $endpoint): mixed {
+                    if (str_contains($endpoint, 'search_projects')) {
+                        return ['components' => [['key' => 'fr.ma-moulinette:projet-avec-tag']]];
+                    }
+                    if (str_contains($endpoint, 'permissions/groups')) {
+                        return ['groups' => [['name' => 'Groupe Projet A', 'permissions' => ['scan', 'user']]]];
+                    }
+                    return [];
+                }
+            );
+
+            $tester = new CommandTester($cmd);
+            $exit   = $tester->execute(['--url' => 'https://sonar.test', '--token' => 'tok']);
+
+            $this->assertSame(0, $exit);
+            // 1 seule correspondance retenue (la ligne sans project_key est ignorée),
+            // pas 2 malgre 2 lignes dans le fichier.
+            $this->assertStringContainsString('Tag métier: 1', $tester->getDisplay());
+        } finally {
+            unlink($file);
+        }
+    }
+
+    /**
+     * Contrôle de structure : une ligne sans AUCUNE des clés de code
+     * applicatif ("code_apli" ni "code_appli", absentes, pas juste vides)
+     * est ignorée silencieusement — pas de tag métier fantôme.
+     */
+    public function testBusinessTagRowMissingCodeKeyIsSkipped(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'sonartags_');
+        self::assertIsString($file);
+        file_put_contents($file, json_encode([
+            ['project_key' => 'fr.ma-moulinette:projet-avec-tag'],
+        ]));
+
+        try {
+            $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
+                ->setConstructorArgs([
+                    $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
+                    ['Groupe Projet A'],
+                    [$file],
+                ])
+                ->onlyMethods(['callApi', 'writeMappingFile'])
+                ->getMock();
+
+            $tagCalls = [];
+            $cmd->method('callApi')->willReturnCallback(
+                function (string $sonarUrl, string $auth, array $ssl, array $proxy, string $endpoint, array $params = []) use (&$tagCalls): mixed {
+                    if (str_contains($endpoint, 'search_projects')) {
+                        return ['components' => [['key' => 'fr.ma-moulinette:projet-avec-tag']]];
+                    }
+                    if (str_contains($endpoint, 'permissions/groups')) {
+                        return ['groups' => [['name' => 'Groupe Projet A', 'permissions' => ['scan', 'user']]]];
+                    }
+                    if (str_contains($endpoint, 'project_tags/set')) {
+                        $tagCalls[] = $params['tags'] ?? null;
+                    }
+                    return [];
+                }
+            );
+
+            $tester = new CommandTester($cmd);
+            $exit   = $tester->execute(['--url' => 'https://sonar.test', '--token' => 'tok']);
+
+            $this->assertSame(0, $exit);
+            $this->assertSame(['aucun', 'groupe-projet-a'], $tagCalls);
+            $this->assertStringContainsString('Tag métier: 0', $tester->getDisplay());
+        } finally {
+            unlink($file);
+        }
+    }
+
+    /**
+     * "code_apli" (schéma documenté) doit primer sur "code_appli" (alias
+     * toléré) si les deux sont présentes sur la même ligne — pas un
+     * comportement indéterminé selon l'ordre des clés dans le JSON.
+     */
+    public function testBusinessTagPrefersDocumentedKeyOverAliasWhenBothPresent(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'sonartags_');
+        self::assertIsString($file);
+        file_put_contents($file, json_encode([
+            ['project_key' => 'fr.ma-moulinette:projet-avec-tag', 'code_apli' => 'ma-moulinette-cli', 'code_appli' => 'AUTRE'],
+        ]));
+
+        try {
+            $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
+                ->setConstructorArgs([
+                    $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
+                    ['Groupe Projet A'],
+                    [$file],
+                ])
+                ->onlyMethods(['callApi', 'writeMappingFile'])
+                ->getMock();
+
+            $tagCalls = [];
+            $cmd->method('callApi')->willReturnCallback(
+                function (string $sonarUrl, string $auth, array $ssl, array $proxy, string $endpoint, array $params = []) use (&$tagCalls): mixed {
+                    if (str_contains($endpoint, 'search_projects')) {
+                        return ['components' => [['key' => 'fr.ma-moulinette:projet-avec-tag']]];
+                    }
+                    if (str_contains($endpoint, 'permissions/groups')) {
+                        return ['groups' => [['name' => 'Groupe Projet A', 'permissions' => ['scan', 'user']]]];
+                    }
+                    if (str_contains($endpoint, 'project_tags/set')) {
+                        $tagCalls[] = $params['tags'] ?? null;
+                    }
+                    return [];
+                }
+            );
+
+            $tester = new CommandTester($cmd);
+            $exit   = $tester->execute(['--url' => 'https://sonar.test', '--token' => 'tok']);
+
+            $this->assertSame(0, $exit);
+            $this->assertSame(['aucun', 'groupe-projet-a,ma-moulinette-cli'], $tagCalls);
+        } finally {
+            unlink($file);
+        }
+    }
+
+    /**
      * Aucun des fichiers candidats n'existe : l'étape 3 est ignorée
      * silencieusement (pas une erreur), le reste du traitement est inchangé.
      */
@@ -711,7 +933,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
             ->setConstructorArgs([
-                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '',
+                $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
                 [],
                 ['/chemin/inexistant/liste_code_appli.json'],
             ])
@@ -748,7 +970,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
         try {
             $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
                 ->setConstructorArgs([
-                    $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '',
+                    $this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard,
                     [],
                     [$file],
                 ])
@@ -780,7 +1002,7 @@ class UpdateSonarqubeTagsCommandTest extends TestCase
     public function testEmptyProjectListSucceeds(): void
     {
         $cmd = $this->getMockBuilder(UpdateSonarqubeTagsCommand::class)
-            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', ''])
+            ->setConstructorArgs([$this->logger, 0, 0, 'DEFAULT:!DH', 0, '', '', '', $this->cronGuard])
             ->onlyMethods(['callApi', 'writeMappingFile'])
             ->getMock();
 

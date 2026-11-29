@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Controller\Activity;
 
+use App\Command\Prod\ActivityCollecteCommand;
 use App\Controller\Activity\ApiActivityController;
 use App\Entity\{Activity, ActivityHistorique};
 use App\Repository\{ActivityHistoriqueRepository, ActivityRepository};
@@ -28,6 +29,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -41,6 +43,7 @@ class ApiActivityControllerTest extends TestCase
     /** @var ActivityRepository&MockObject */             private MockObject $activityRepo;
     /** @var ActivityHistoriqueRepository&MockObject */   private MockObject $historiqueRepo;
     /** @var AuthorizationCheckerInterface&MockObject */  private MockObject $authChecker;
+    /** @var ActivityCollecteCommand&MockObject */        private MockObject $activityCollecteCommand;
 
     private ApiActivityController $controller;
 
@@ -52,6 +55,7 @@ class ApiActivityControllerTest extends TestCase
         $this->activityRepo   = $this->createMock(ActivityRepository::class);
         $this->historiqueRepo = $this->createMock(ActivityHistoriqueRepository::class);
         $this->authChecker    = $this->createMock(AuthorizationCheckerInterface::class);
+        $this->activityCollecteCommand = $this->createMock(ActivityCollecteCommand::class);
 
         $this->em->method('getRepository')->willReturnMap([
             [Activity::class,          $this->activityRepo],
@@ -66,7 +70,7 @@ class ApiActivityControllerTest extends TestCase
             ['security.authorization_checker', 1, $this->authChecker],
         ]);
 
-        $this->controller = new ApiActivityController($this->em, $this->security, $this->logger);
+        $this->controller = new ApiActivityController($this->em, $this->security, $this->logger, $this->activityCollecteCommand);
         $this->controller->setContainer($container);
     }
 
@@ -264,6 +268,58 @@ class ApiActivityControllerTest extends TestCase
 
         $this->assertSame(400, $data['code']);
         $this->assertStringContainsString('inconnue', $data['message']);
+    }
+
+    // ─── lancerCollecteManuelle ────────────────────────────────────────────────
+
+    public function testLancerCollecteManuelleReturns403WithoutRole(): void
+    {
+        $this->authChecker->method('isGranted')->willReturn(false);
+        $this->activityCollecteCommand->expects($this->never())->method('run');
+
+        $response = $this->controller->lancerCollecteManuelle();
+        $data = json_decode((string) $response->getContent(), true);
+
+        $this->assertSame(403, $data['code']);
+    }
+
+    public function testLancerCollecteManuelleReturns200OnSuccess(): void
+    {
+        $this->authChecker->method('isGranted')->willReturn(true);
+        $this->activityCollecteCommand->expects($this->once())
+            ->method('run')
+            ->willReturn(Command::SUCCESS);
+
+        $response = $this->controller->lancerCollecteManuelle();
+        $data = json_decode((string) $response->getContent(), true);
+
+        $this->assertSame(200, $data['code']);
+        $this->assertSame('success', $data['type']);
+    }
+
+    public function testLancerCollecteManuelleReturns500WhenCommandFails(): void
+    {
+        $this->authChecker->method('isGranted')->willReturn(true);
+        $this->activityCollecteCommand->method('run')->willReturn(Command::FAILURE);
+
+        $response = $this->controller->lancerCollecteManuelle();
+        $data = json_decode((string) $response->getContent(), true);
+
+        $this->assertSame(500, $data['code']);
+        $this->assertSame('error', $data['type']);
+    }
+
+    public function testLancerCollecteManuelleReturns500OnException(): void
+    {
+        $this->authChecker->method('isGranted')->willReturn(true);
+        $this->activityCollecteCommand->method('run')->willThrowException(new \RuntimeException('Panne SonarQube'));
+
+        $response = $this->controller->lancerCollecteManuelle();
+        $data = json_decode((string) $response->getContent(), true);
+
+        $this->assertSame(500, $data['code']);
+        $this->assertSame('critical', $data['type']);
+        $this->assertStringContainsString('Panne SonarQube', $data['message']);
     }
 
     // ─── helper ────────────────────────────────────────────────────────────────

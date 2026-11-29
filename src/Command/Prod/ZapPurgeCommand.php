@@ -23,6 +23,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
+ * [Description ZapPurgeCommand]
+ *
  * MODIF 2026-10-15 : purge des lignes terminées (done|failed) de la
  * queue ZAP (DAST).
  *

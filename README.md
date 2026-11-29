@@ -1,12 +1,12 @@
 # 🧩 Ma-Moulinette
 
-[![Version](https://img.shields.io/badge/version-2.10.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.11.0-blue)](CHANGELOG.md)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.12-777BB4?logo=php&logoColor=white)](https://www.php.net/)
-[![Symfony](https://img.shields.io/badge/Symfony-8.1.11-000000?logo=symfony&logoColor=white)](https://symfony.com/)
+[![Symfony](https://img.shields.io/badge/Symfony-8.1.13-000000?logo=symfony&logoColor=white)](https://symfony.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Tests](https://img.shields.io/badge/tests-4969%20passed-success?logo=phpunit&logoColor=white)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
-[![Assertions](https://img.shields.io/badge/assertions-12883-success)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
-[![Coverage](https://img.shields.io/badge/coverage-82.14%25-brightgreen)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Tests](https://img.shields.io/badge/tests-5035%20passed-success?logo=phpunit&logoColor=white)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Assertions](https://img.shields.io/badge/assertions-13103-success)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Coverage](https://img.shields.io/badge/coverage-82.47%25-brightgreen)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
 [![PHPStan](https://img.shields.io/badge/PHPStan-level%207-blueviolet?logo=php&logoColor=white)](https://phpstan.org/)
 [![Licence](https://img.shields.io/badge/licence-AGPL%203.0-blue)](LICENSE)
 
@@ -15,7 +15,7 @@
 ┃┃┃┃┃┃━━┃┃━━┃┗━┛┃\
 ┃┗┛┗┛┃━━┃┃━━┃┏━━┛\
 ┗┓┏┓┏┛━┏┫┣┓━┃┃\
-━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.10.1 Release on November 2026 !
+━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.11.0 Release on November 2026 !
 
 **Ma-Moulinette** est une application web open-source dont l’objectif est de **simplifier la consultation et le suivi des indicateurs de qualité logicielle** collectés depuis un serveur **SonarQube**.
 
@@ -84,27 +84,27 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 ## 🚀 État actuel
 
-> [!NOTE] Information sur le projet (relevé du 19/11/2026)
+> [!NOTE] Information sur le projet (relevé du 29/11/2026)
 >
 
 | Langage   | Fichiers  | Code   | Commentaires | Vides | Total |
 | --------- | --------: | -----: | -----------: | ----: | ----: |
-|  PHP      |  329      | 56708  | 25356        | 10334 | 92398 |
-|  HTML    |  158      | 28739  | 1168         | 2053  | 31960 |
-|  JS      |  93       | 11355  | 4720         | 1838  | 17913 |
-|  CSS     |  39       | 6647   | 1387         | 1405  | 9439 |
-|  SQL     |  84       | 3349   | 1762         | 772   | 5883 |
-|  MIGRATION |  23     | 1235   | 375          | 238   | 1848 |
+|  PHP      |  353      | 61906  | 27092        | 10963 | 99961 |
+|  HTML    |  166      | 30116  | 1175         | 2182  | 33473 |
+|  JS      |  96       | 11612  | 4850         | 1876  | 18338 |
+|  CSS     |  41       | 6931   | 1482         | 1448  | 9861 |
+|  SQL     |  90       | 3513   | 1906         | 820   | 6239 |
+|  MIGRATION |  28     | 1600   | 467          | 302   | 2369 |
 
-### 📊 Qualité du code (relevé du 19/11/2026)
+### 📊 Qualité du code (relevé du 29/11/2026)
 
 | Indicateur | Valeur |
 | --- | --- |
-| Tests unitaires (`tests/Unit`) | **3 978** tests / 10 259 assertions |
-| Tests d'intégration (`tests/Integration`) | **714** tests / 1 799 assertions |
-| **Total** | **4 692** tests / **12 058** assertions |
+| Tests unitaires (`tests/Unit`) | **4 239** tests / 10 969 assertions |
+| Tests d'intégration (`tests/Integration`) | **796** tests / 2 134 assertions |
+| **Total** | **5 035** tests / **13 103** assertions |
 | Tests End-to-End (`tests/e2e`) | **22** suites Playwright |
-| Couverture — lignes | **81,28 %** |
+| Couverture — lignes | **82,47 %** |
 | Analyse statique | **PHPStan niveau 7** (0 erreur sur tout le périmètre configuré) |
 
 > [!TIP]
@@ -113,7 +113,7 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 Aujourd’hui, **Ma-Moulinette** est une application stable et évolutive, utilisée dans différents contextes (formation, évaluation continue, démonstration).
 
-La **version 2.10.1** gros chore de la version - licence, en-tête, phpDoc,... (voir [CHANGELOG.md](CHANGELOG.md)).
+La **version 2.11.0** ajoute une page de supervision des traitements planifiés (cron), améliore l'UX de la liste Dependency-Check et de son rapport PDF ainsi que de la page Activity, et corrige plusieurs anomalies (voir [CHANGELOG.md](CHANGELOG.md)).
 
 ### ✅ Fonctionnalités disponibles
 
@@ -138,11 +138,12 @@ La **version 2.10.1** gros chore de la version - licence, en-tête, phpDoc,... (
 - [x] Publication de rapports d’analyse au format PDF pour les projets suivis, les portefeuilles et les groupes fonctionnels, les rapports incluent les indicateurs SonarQube et OWASP Dependency-Check, ZAP Scan et NPM ;
 - [x] Amélioration des logs (traces plus détaillé, gestion des erreurs, etc.) et consultation des logs via l’interface web ;
 - [x] Nouveau système de **documentation** avec **MkDocs**.
-- [x] Ajout des tests unitaires et des tests d’intégration pour les composants critiques de l’application (4 692 tests, 12 058 assertions — voir le tableau « Qualité du code » ci-dessus) ;
+- [x] Ajout des tests unitaires et des tests d’intégration pour les composants critiques de l’application (5 035 tests, 13 103 assertions — voir le tableau « Qualité du code » ci-dessus) ;
 - [x] Mise sous contrôle de l’**analyse statique** avec PHPStan (niveau 7, 0 erreur sur tout le périmètre).
 - [x] Ajout des tests End-to-End avec Playwright (22 suites, cf. tableau « Qualité du code » ci-dessus) ;
 - [x] Ajout de la collecte des indicateurs SonarQube 2026.14 (LTA) et des versions ultérieures ;
 - [x]  Ajout du mode démo pour les utilisateurs non authentifiés (cf. [CHANGELOG.md](CHANGELOG.md)) ;
+- [x] Page de supervision des traitements planifiés (cron) : dernière exécution réelle, pastille vert/gris, switch actif/inactif par commande ;
 
 ### 🧱 Fonctionnalités en cours de finalisation
 

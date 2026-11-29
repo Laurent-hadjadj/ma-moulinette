@@ -29,7 +29,7 @@ La commande est planifiée chaque nuit à **22h00** via **Supercronic**, dans le
 0 22 * * * php /var/www/bin/console app:activity:collecte --no-interaction --env=prod
 ```
 
-Aucun Symfony Scheduler natif n'est utilisé (`src/Schedule.php` reste un squelette vide).
+Aucun Symfony Scheduler natif n'est utilisé (`src/Schedule.php`, squelette vide jamais rempli, a été supprimé le 29/11/2026).
 
 ## 3️⃣ 📚 Pour aller plus loin
 

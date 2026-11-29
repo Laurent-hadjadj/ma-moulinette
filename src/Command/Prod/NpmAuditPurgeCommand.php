@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace App\Command\Prod;
 
 use App\Repository\NpmProcessingQueueRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -25,6 +26,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
+ * [Description NpmAuditPurgeCommand]
+ *
  * Purge des rows terminées (done|failed) de la queue npm audit — même
  * pattern que DependencyCheckPurgeCommand. Ne purge jamais queued/processing
  * (ancien queued = anomalie à investiguer, processing ancien = rattrapé par
@@ -45,6 +48,7 @@ class NpmAuditPurgeCommand extends Command
         private readonly NpmProcessingQueueRepository $queueRepository,
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
+        private readonly CronSupervisionGuard $cronGuard,
     ) {
         parent::__construct();
     }
@@ -77,6 +81,10 @@ class NpmAuditPurgeCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (!$this->cronGuard->guard((string) $this->getName(), $this->logger)) {
+            return Command::SUCCESS;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         $days   = max(1, (int) $input->getOption('days'));

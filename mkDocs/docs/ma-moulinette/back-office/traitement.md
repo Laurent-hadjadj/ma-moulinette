@@ -85,7 +85,7 @@ Filtres disponibles : par portefeuille, par traitement, par statut, par mode, pa
 ## 3️⃣ 🔀 Déclenchement manuel vs automatique
 
 !!! note "🧵 Ni Messenger, ni Scheduler Symfony natif"
-    Contrairement à ce qu'on pourrait attendre, **aucun des deux modes n'utilise Symfony Messenger ni le Scheduler natif** (`src/Schedule.php` est un squelette vide, remplacé par du cron externe).
+    Contrairement à ce qu'on pourrait attendre, **aucun des deux modes n'utilise Symfony Messenger ni le Scheduler natif** — remplacé par du cron externe (`src/Schedule.php`, squelette vide jamais rempli, a été supprimé le 29/11/2026).
 
 - **Manuel** : l'utilisateur clique sur « Lancer maintenant » depuis l'UI. Un script JS (`pendingWorker.js`) interroge en polling `GET /api/secure/traitement/pending`, et le déclenchement (`POST /api/secure/traitement/start`) exécute la collecte **de façon synchrone** dans une boucle PHP, en mettant à jour l'état (`pending`/`in_progress`/`success`) dans `batch_traitement`. Si un traitement est déjà en cours, une nouvelle demande est simplement marquée `pending` (file d'attente logique en base, pas de queue applicative).
 - **Automatique** : une commande console dédiée (`app:collecte:run`) est planifiée par **Supercronic** dans le conteneur `cron-ma-moulinette` (chaque nuit à 01h30 — voir [Environnement d'exécution](../architecture/architecture-technique.md#-environnement-dexécution)). Elle appelle en HTTP l'API publique de l'application elle-même (`/api/public/traitement/automatique/{liste,start}`, protégée par token applicatif), qui exécute la collecte avec la même logique synchrone que le mode manuel — l'utilisateur de collecte est alors identifié comme un compte robot dédié.

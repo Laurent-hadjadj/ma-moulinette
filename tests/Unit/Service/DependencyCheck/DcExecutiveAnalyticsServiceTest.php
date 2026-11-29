@@ -19,11 +19,11 @@ use App\Service\DependencyCheck\DcExecutiveAnalyticsService;
 use PHPUnit\Framework\TestCase;
 
 /**
- * MODIF 2026-05-09 : tests Unit pour le service
- * d'analyse exécutif (helpers de la page /dependency-check/.../executive).
+ * MODIF 2026-05-09 : tests Unit pour le service d'analyse exécutif (helpers de la page /
+ * dependency-check/.../executive).
  *
- * Toutes les méthodes du service sont des fonctions pures sur tableaux,
- * donc 0 dépendance externe / 0 mock nécessaire.
+ * Toutes les méthodes du service sont des fonctions pures sur tableaux, donc 0 dépendance externe
+ * / 0 mock nécessaire.
  */
 class DcExecutiveAnalyticsServiceTest extends TestCase
 {
@@ -165,11 +165,96 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
             $this->f(['product' => 'foo']),
             $this->f(['product' => 'spring-core']),
             $this->f(['product' => 'spring-web']),
-            $this->f(['product' => 'spring-boot']),
+            $this->f(['product' => 'spring-security']),
         ];
         $breakdown = $this->svc->computeFamilyBreakdown($findings);
         $this->assertSame('Spring Framework', $breakdown[0]['family']);
         $this->assertSame(3, $breakdown[0]['nb_cves']);
+    }
+
+    /* MODIF 2026-11-26 : distinction Spring Boot / Spring Framework. */
+    public function testFamilyBreakdownDistinguishesSpringBootFromSpringFramework(): void
+    {
+        $findings = [
+            $this->f(['product' => 'spring-core']),
+            $this->f(['product' => 'spring-boot-starter-web']),
+            $this->f(['product' => 'spring-boot-actuator']),
+        ];
+        $breakdown = $this->svc->computeFamilyBreakdown($findings);
+        $byFamily = array_column($breakdown, 'nb_cves', 'family');
+        $this->assertSame(1, $byFamily['Spring Framework']);
+        $this->assertSame(2, $byFamily['Spring Boot']);
+    }
+
+    /* ============ computeFamilyDepsBreakdown (rapport PDF, page 3) ============ */
+
+    public function testFamilyDepsBreakdownCountsCvesCriticalAndListsDistinctDeps(): void
+    {
+        $findings = [
+            $this->f(['product' => 'spring-core', 'vendor' => 'pivotal', 'dep_version' => '5.3.9', 'severity' => 'CRITICAL']),
+            $this->f(['product' => 'spring-core', 'vendor' => 'pivotal', 'dep_version' => '5.3.9', 'severity' => 'HIGH']),
+            $this->f(['product' => 'spring-web', 'vendor' => 'pivotal', 'dep_version' => '5.3.9', 'severity' => 'CRITICAL']),
+            $this->f(['product' => 'jackson-databind', 'vendor' => 'fasterxml', 'dep_version' => '2.13.0', 'severity' => 'LOW']),
+        ];
+
+        $breakdown = $this->svc->computeFamilyDepsBreakdown($findings, 10);
+        $byFamily = array_column($breakdown, null, 'family');
+
+        $this->assertSame(3, $byFamily['Spring Framework']['nb_cves']);
+        $this->assertSame(2, $byFamily['Spring Framework']['nb_critical']);
+        $this->assertCount(2, $byFamily['Spring Framework']['deps']);
+        $depLabels = array_column($byFamily['Spring Framework']['deps'], 'label');
+        $this->assertContains('spring-core', $depLabels);
+        $this->assertContains('spring-web', $depLabels);
+
+        $this->assertSame(1, $byFamily['Jackson']['nb_cves']);
+        $this->assertSame(0, $byFamily['Jackson']['nb_critical']);
+    }
+
+    public function testFamilyDepsBreakdownSortsByNbCvesNotCvss(): void
+    {
+        // Jackson a un CVSS plus élevé mais moins de CVE que Spring -> Spring doit
+        // rester en tête (tri explicite par volume, pas par gravité CVSS).
+        $findings = [
+            $this->f(['product' => 'jackson-databind', 'vendor' => 'fasterxml', 'cvss' => 9.8, 'severity' => 'CRITICAL']),
+            $this->f(['product' => 'spring-core', 'vendor' => 'pivotal', 'cvss' => 5.0, 'severity' => 'MEDIUM']),
+            $this->f(['product' => 'spring-web', 'vendor' => 'pivotal', 'cvss' => 5.0, 'severity' => 'MEDIUM']),
+        ];
+
+        $breakdown = $this->svc->computeFamilyDepsBreakdown($findings, 10);
+
+        $this->assertSame('Spring Framework', $breakdown[0]['family']);
+        $this->assertSame(2, $breakdown[0]['nb_cves']);
+    }
+
+    public function testFamilyDepsBreakdownAlwaysPutsAutresLast(): void
+    {
+        // "Autres" a plus de CVE que les familles nommées mais doit rester
+        // en dernière ligne (pas un classement par volume pour ce fourre-tout).
+        $findings = [
+            $this->f(['product' => 'truc', 'vendor' => 'inconnu']),
+            $this->f(['product' => 'machin', 'vendor' => 'inconnu']),
+            $this->f(['product' => 'bidule', 'vendor' => 'inconnu']),
+            $this->f(['product' => 'spring-core', 'vendor' => 'pivotal']),
+        ];
+
+        $breakdown = $this->svc->computeFamilyDepsBreakdown($findings, 10);
+
+        $this->assertSame('Autres', $breakdown[count($breakdown) - 1]['family']);
+        $this->assertSame('Spring Framework', $breakdown[0]['family']);
+    }
+
+    public function testFamilyDepsBreakdownRespectsLimit(): void
+    {
+        $findings = [
+            $this->f(['product' => 'spring-core', 'vendor' => 'pivotal']),
+            $this->f(['product' => 'jackson-databind', 'vendor' => 'fasterxml']),
+            $this->f(['product' => 'cxf-core', 'vendor' => 'apache']),
+        ];
+
+        $breakdown = $this->svc->computeFamilyDepsBreakdown($findings, 2);
+
+        $this->assertCount(2, $breakdown);
     }
 
     /* ============ computeTopDepsBreakdown ============ */
@@ -245,7 +330,8 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame('Surveillance', $byCve['CVE-5']);
     }
 
-    /* MODIF 2026-05-12 : vérifie que les CVE d'un meme product de meme sévérité
+    /**
+     * MODIF 2026-05-12 : vérifie que les CVE d'un meme product de meme sévérité
      * se suivent dans le tri (product comme tie-breaker entre severity et cve_id). */
     public function testCveDecisionsGroupCvesOfSameProductTogether(): void
     {
@@ -262,7 +348,8 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame(['cxf-core', 'cxf-core', 'cxf-core', 'jackson-databind', 'jackson-databind'], $products);
     }
 
-    /* MODIF 2026-05-12 : heuristique simplifiée a 2 signaux fiables (severity + attack_vector).
+    /**
+     * MODIF 2026-05-12 : heuristique simplifiée a 2 signaux fiables (severity + attack_vector).
      * Le signal "fixed_version" a été retiré car la source disponible
      * (versionEndExcluding du JSON DC) n'était pas une fix recommandée fiable. */
     public function testDecisionMinoredByLocalAttackVector(): void
@@ -340,9 +427,9 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
 
     /* ============ computeRemediationPlan ============ */
 
-    /* MODIF 2026-05-12 : formule simplifiée par dep
-     * (1.5 base + 1 si CRITICAL). Le bonus no-fix a été retiré car il
-     * s'appuyait sur fixed_version, donnée non fiable. */
+    /**
+     * MODIF 2026-05-12 : formule simplifiée par dep (1.5 base + 1 si CRITICAL).
+     * Le bonus no-fix a été retiré car il s'appuyait sur fixed_version, donnée non fiable. */
 
     public function testRemediationPlanCostsFlatPerDepUpgrade(): void
     {
@@ -373,7 +460,8 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
 
     public function testRemediationPlanLowOnlyDoesNotTriggerBonus(): void
     {
-        /* lib-z LOW : famille = 'Autres' (effort 1.0, fallback car nom inconnu)
+        /**
+         * lib-z LOW : famille = 'Autres' (effort 1.0, fallback car nom inconnu)
          * -> JH = (1.0 + 0.2) × 1.2 + 0.0 = 1.44 -> 1.5 */
         $findings = array_fill(0, 5, $this->f(['product' => 'lib-z', 'severity' => 'LOW']));
         $plan = $this->svc->computeRemediationPlan($findings);
@@ -382,7 +470,8 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
 
     public function testRemediationPlanSumsAcrossDeps(): void
     {
-        /* MODIF 2026-05-12 : 3 deps "Autres" (effort 1.0).
+        /**
+         * MODIF 2026-05-12 : 3 deps "Autres" (effort 1.0).
          *   a HIGH      -> (1.0 + 0.2) × 1.2 + 0.3 = 1.74 -> 1.5
          *   b CRITICAL  -> (1.0 + 0.2) × 1.2 + 0.5 = 1.94 -> 2.0
          *   c HIGH      -> 1.5
@@ -405,7 +494,8 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertArrayNotHasKey('has_blocking_without_fix', $plan['par_dependance'][0]);
     }
 
-    /* ============ computeDepJh (formule paramétrable) ============
+    /**
+     * ============ computeDepJh (formule paramétrable) ============
      * MODIF 2026-05-12 : nouvelle méthode publique qui
      * centralise le calcul JH pour service+controller. */
 
@@ -572,10 +662,10 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
 
     public function testScanDiffInvariantNewPlusUnchangedEqualsCurrentCount(): void
     {
-        // Verifie l'invariant algebrique : new + unchanged_count == count(findings courants),
-        // a condition que toutes les paires (product, dep_version, cve_id) du courant
+        // Vérifie l'invariant algébrique : new + unchanged_count == count(findings courants),
+        // à condition que toutes les paires (product, dep_version, cve_id) du courant
         // soient distinctes. Cassait avant le fix [dc-diff-key-precision] si plusieurs
-        // findings avaient meme product mais versions differentes.
+        // findings avaient même product mais versions différentes.
         $previous = [
             $this->f(['product' => 'log4j-core', 'dep_version' => '2.14.0', 'cve_id' => 'CVE-X']),
         ];
@@ -590,7 +680,8 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertSame(count($current), count($diff['new']) + $diff['unchanged_count']);
     }
 
-    /* ============ isUnchanged ============
+    /**
+     * /============ isUnchanged ============
      * MODIF 2026-05-12 : helper utilisé par le template pour
      * distinguer "diff calculée et vide = pas de changement (encart vert)" de
      * "pas de scan antérieur du tout = section masquée". */
@@ -620,7 +711,8 @@ class DcExecutiveAnalyticsServiceTest extends TestCase
         $this->assertTrue($this->svc->isUnchanged([]));
     }
 
-    /* ============ computeScoreSecu (MODIF 2026-05-14 [dc-latest-version-filter]) ============
+    /**
+     * ============ computeScoreSecu (MODIF 2026-05-14 [dc-latest-version-filter]) ============
      * Formule par défaut (cf dc_remediation.yaml) :
      *   poids:    CRITICAL=10  HIGH=3   MEDIUM=1   LOW=0.5
      *   plafonds: CRITICAL=5   HIGH=10  MEDIUM=20  LOW=20

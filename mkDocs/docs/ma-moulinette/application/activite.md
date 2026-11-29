@@ -1,6 +1,6 @@
 # 📅 Activité SonarQube
 
-La page Activité est un **tableau de bord en lecture seule** de l'historique des tâches d'exécution SonarQube (background tasks, `api/ce/activity`), agrégé **par année**. L'accès à la page (affichage) et les deux actions (recalcul, graphiques) exigent tous le rôle **`ROLE_ACTIVITY`**.
+La page Activité est un **tableau de bord en lecture seule** de l'historique des tâches d'exécution SonarQube (background tasks, `api/ce/activity`), agrégé **par année**. L'accès à la page (affichage) et les trois actions (recalcul, lancer la collecte, graphiques) exigent tous le rôle **`ROLE_ACTIVITY`**.
 
 ## 1️⃣ 🗺️ Cartographie
 
@@ -12,6 +12,7 @@ flowchart TD
     Plan[🗺️ Plan du site] -->|lien direct| Act[📅 Activité]
     Home[⚙️ Back-office /admin] -->|"carte « Activité SonarQube »<br/>ROLE_ACTIVITY"| Act
     Act -->|"🔄 Recalculer — ROLE_ACTIVITY"| Reagg[📊 Ré-agrège activity → activity_historique]
+    Act -->|"📥 Lancer la collecte — ROLE_ACTIVITY"| Collecte[⏬ app:activity:collecte<br/>jamais la journée en cours]
     Act -->|"📈 Courbes analyses / projets — ROLE_ACTIVITY"| Graph[📉 Graphique par jour]
 ```
 <!-- markdownlint-enable MD046 -->
@@ -28,6 +29,10 @@ Page Activité
 │
 ├── 🔄 Bouton « Recalculer les statistiques » (ROLE_ACTIVITY)
 │        └── ré-agrège activity → activity_historique (pas de collecte SonarQube)
+├── 📥 Bouton « Lancer la collecte » (ROLE_ACTIVITY, ajout 2026-11)
+│        └── invoque directement app:activity:collecte (même pipeline que le cron, y compris
+│            CronSupervisionGuard) — rattrape un retard, mais s'arrête toujours à hier (J-1),
+│            jamais la journée en cours, même déclenché manuellement
 │
 ├── 📊 Tableau annuel (une ligne par année) — 8 colonnes
 │        Année · Jour · Analyse · Moyenne/jour · Succès · Échec · Taux · Temp Max
@@ -40,7 +45,7 @@ Page Activité
 ├── 📉 Graphique (canvas, dessiné à la demande)
 │
 ├── 🕐 Distribution temporelle (rendu serveur, sans AJAX) — 3 blocs tableau + graphique
-│        ├── Aujourd'hui (par heure, 7h-19h)
+│        ├── Hier, J-1 (par heure, 7h-19h)
 │        ├── Cette semaine (lundi → aujourd'hui, par jour)
 │        └── Ce mois (par semaine)
 │
@@ -72,50 +77,61 @@ Le bouton **« Recalculer les statistiques »** (re)génère ce tableau à parti
 
 Trois séries temporelles (analyses/jour, projets/jour, ou les deux) tracées dans un canvas via Chart.js, sur les données de l'**année courante** (`activity`). Le tracé se fait à la demande au clic sur un bouton (appel `POST /api/secure/activity/dessin`).
 
-## 5️⃣ 🕐 Distribution temporelle et palmarès (ajout 2026-11)
+## 5️⃣ 🕐 Distribution temporelle et palmarès
 
-!!! warning "🚧 Chantier en cours (WIP)"
-    Cette section a été ajoutée pour répartir la charge d'analyse dans le temps (où se concentrent les analyses : heure de la journée, jour de la semaine, semaine du mois) et réorganiser les anciens tableaux « Top 10 » en tableau + graphique. Une première vérification visuelle a été faite mais jugée insuffisante (peu de données réelles disponibles au moment du test) — une nouvelle passe avec un volume de données plus représentatif est prévue. Des ajustements (mise en page, seuils, libellés) sont donc probables avant la **version 2.11.0**.
+Section ajoutée pour répartir la charge d'analyse dans le temps (où se concentrent les analyses : heure de la journée, jour de la semaine, semaine du mois) et réorganiser les anciens tableaux « Top 10 » en tableau + graphique.
 
-6 blocs, tous rendus **côté serveur** (pas d'AJAX, contrairement au reste de la page) : un tableau à gauche, un graphique Chart.js à droite (empilés en dessous de 1024px de large), sur le même pattern que `dependency_check/executive.html.twig`.
+Six blocs, tous rendus **côté serveur** (pas d'AJAX, contrairement au reste de la page) : un tableau à gauche, un graphique Chart.js à droite (empilés en dessous de 1024px de large), sur le même pattern que `dependency_check/executive.html.twig`.
 
 **3 blocs de distribution temporelle**, dans l'ordre heure → jour → semaine :
 
 | Bloc | Période | Colonnes du tableau | Graphique |
 | --- | --- | --- | --- |
-| Aujourd'hui | Par heure, 7h → 19h (plage fixe) | Heure · Analyses · Projets · Part des projets | Barres verticales (ordre chronologique) |
+| Hier (J-1) | Par heure, 7h → 19h (plage fixe) | Heure · Analyses · Projets · Part des projets | Barres verticales (ordre chronologique) |
 | Cette semaine | Lundi → aujourd'hui, par jour | Jour · Analyses · Projets · Part des projets | Courbe (tendance) |
 | Ce mois | Par semaine | Semaine · Analyses · Projets · Part des projets | Courbe (tendance) |
+
+!!! note "✅ Correction : jours/semaines sans analyse désormais affichés à 0"
+    Les tableaux « Cette semaine »/« Ce mois » ne listaient auparavant que les jours/semaines ayant **au moins une analyse** — contrairement au tableau horaire, qui complétait déjà à 0. Un jour sans aucune analyse (collecte pas encore passée, ou en retard) disparaissait silencieusement du tableau au lieu d'apparaître avec la valeur 0, donnant l'impression trompeuse d'un décalage de plusieurs jours sur les données. Les deux tableaux listent désormais **tous** les jours/semaines de la période, avec la valeur 0 pour ceux sans analyse.
+
+!!! note "✅ Correction : le bloc horaire porte sur hier (J-1), plus sur aujourd'hui"
+    `app:activity:collecte` ne collecte **jamais** la journée en cours (ni par le cron, ni via le bouton « Lancer la collecte » — voir section 6️⃣), par choix délibéré de la commande. Un bloc « Aujourd'hui » était donc **toujours vide par construction**, quel que soit l'état réel de la collecte — ce n'était pas un signe de panne, juste une conséquence mécanique de cette règle. Le bloc affiche désormais la distribution horaire d'**hier (J-1)**, la période la plus récente pour laquelle des données peuvent exister.
 
 **3 blocs de palmarès**, dans l'ordre pics → semaine → mois :
 
 | Bloc | Contenu | Ligne « Autres » + Total |
 | --- | --- | --- |
-| Top 10 des pics d'analyse | Les 10 dates avec le plus d'analyses, toutes périodes confondues | ❌ Non (nature différente : classement de dates, pas de projets) |
+| Top 10 des pics d'analyse | Les 10 dates avec le plus d'analyses, toutes périodes confondues, en lettres (`Lundi 24 novembre`) | ❌ Non (nature différente : classement de dates, pas de projets) |
 | Top 8 projets — semaine en cours | Les 8 projets les plus analysés cette semaine | ✅ Oui — part en % du total réel de la période |
 | Top 8 projets — mois en cours | Les 8 projets les plus analysés ce mois | ✅ Oui — part en % du total réel de la période |
 
 Les 3 graphiques de palmarès sont des barres horizontales triées (même pattern que le bloc « Répartition par famille technologique » de `dependency_check/executive.html.twig`), construites à partir des **mêmes données** que leur tableau — pas un second appel serveur.
 
+!!! note "✅ Corrections d'affichage (revue sur données de production, novembre 2026)"
+    - **Dates en lettres** sur le Top 10 des pics d'analyse (`Lundi 24 novembre` au lieu de `24/11/2026`) — la table a la place, et le jour de la semaine aide à repérer un éventuel motif récurrent sur une liste qui couvre plusieurs mois.
+    - **Noms de projet non tronqués silencieusement** sur les 2 Top 8 : un nom coupé par l'ellipsis CSS existante (ex. `Vitirestructuratio…`) affiche désormais le nom complet au survol (`title`).
+
 ## 6️⃣ ⚙️ Comment la page est alimentée
 
-!!! note "🏗️ La collecte n'est plus déclenchée depuis l'UI"
-    Historiquement, cette page comparait les tâches SonarQube à la base et **lançait la collecte directement**.
-    Depuis la migration de mai 2026 (collecte directe → Messenger → commande CLI), la **collecte est assurée uniquement par la commande `app:activity:collecte`**, exécutée par le **cron quotidien** (Supercronic, 22h00) — voir [Traitement quotidien](../architecture/processus-batch-activity.md).
-    La page ne fait plus que **lire** et **ré-agréger** des données déjà en base.
+!!! note "🏗️ Collecte : commande unique, déclenchée par le cron ou par un bouton"
+    Historiquement, cette page comparait les tâches SonarQube à la base et **lançait la collecte directement** dans la requête HTTP. Depuis la migration de mai 2026 (collecte directe → Messenger → commande CLI), la **collecte est assurée uniquement par la commande `app:activity:collecte`** — voir [Traitement quotidien](../architecture/processus-batch-activity.md). Cette commande reste exécutée chaque nuit par le **cron** (Supercronic, 22h00), mais peut désormais aussi être **déclenchée manuellement** depuis la page via le bouton **« Lancer la collecte »** : même commande, même pipeline (y compris le garde-fou `CronSupervisionGuard` — si la commande a été désactivée depuis [la page de supervision des traitements planifiés](../back-office/supervision-cron.md), ce bouton ne fait rien non plus, par cohérence volontaire). Ajouté pour permettre de rattraper un retard sans attendre la nuit suivante, sans avoir à se connecter au serveur.
+
+!!! warning "⚠️ Même manuel, ne collecte jamais la journée en cours"
+    La fenêtre de collecte s'arrête **toujours à hier (J-1)**, qu'elle soit déclenchée par le cron ou manuellement via ce bouton — la journée en cours n'apparaît jamais, par choix délibéré (une analyse en cours de journée peut encore être en train de s'exécuter côté SonarQube, donc pas considérée comme une donnée stable). Ce bouton rattrape un retard (ex. après un cron en panne), il ne fait pas apparaître de statistiques « en direct » du jour même.
 
 <!-- markdownlint-disable MD046 -->
 ```mermaid
 flowchart LR
     Sonar[🟦 SonarQube<br/>api/ce/activity] -->|"⏰ cron quotidien 22h<br/>app:activity:collecte"| TableAct[(activity)]
+    Bouton["📥 Bouton « Lancer la collecte »<br/>même commande"] -->|"POST /api/secure/activity/collecte-manuelle"| TableAct
     TableAct -->|"🔄 bouton « Recalculer »<br/>agrégation par année"| TableHist[(activity_historique)]
     TableHist -->|"lecture"| Page[📅 Page Activité<br/>tableau + graphiques]
 ```
 <!-- markdownlint-enable MD046 -->
 
-- **Collecte** (nouvelles tâches) : cron uniquement, jamais depuis la page.
+- **Collecte** (nouvelles tâches, jusqu'à hier inclus) : cron quotidien, ou bouton « Lancer la collecte » en rattrapage manuel.
 - **Ré-agrégation** (`activity` → `activity_historique`) : c'est ce que fait le bouton **« Recalculer les statistiques »** — aucun appel à SonarQube.
-- **Lecture** : la page lit `activity_historique` pour le tableau, `activity` pour les graphiques.
+- **Lecture** : la page lit `activity_historique` pour le tableau, `activity` pour les graphiques (et pour les 6 blocs de distribution/palmarès).
 
 !!! note "🔑 Prérequis de collecte : un token utilisateur administrateur"
     La commande `app:activity:collecte` interroge l'API Compute Engine (`api/ce/activity`), qui exige la permission **« Administer System »**.
@@ -152,6 +168,9 @@ Deux canaux distincts (mécanisme commun dans [Gestion des messages](../erreur/g
 | *(réponse API 204)* | Aucune donnée pour l'année | Aucune donnée d'activité pour cette année. Lancez la collecte via la commande `app:activity:collecte`. |
 | *(réponse API 500)* | Échec de l'écriture en base lors du recalcul | ❌ Échec de l'enregistrement des statistiques : *{erreur}* |
 | *(inline)* | Tableau vide | Aucune donnée disponible. |
+| `success` | Collecte manuelle terminée sans erreur | Collecte lancée - les données vont jusqu'à hier inclus (jamais la journée en cours). *(page rechargée après 1,5 s pour afficher les données fraîches)* |
+| `error` | La commande `app:activity:collecte` a retourné un code d'échec | La collecte a rencontré des erreurs - voir le journal (channel cron) pour le détail. |
+| `critical` | Exception pendant l'exécution de la collecte manuelle | Erreur inattendue pendant la collecte : *{erreur}* |
 
 ## 8️⃣ ✅ Corrections apportées (2026-07-14)
 
@@ -170,9 +189,6 @@ Deux canaux distincts (mécanisme commun dans [Gestion des messages](../erreur/g
     - **Collecte fiabilisée** (`app:activity:collecte`) : URL sans double slash, dates ISO 8601, backfill complet sur table vide, colonnes `activity` élargies (UUID 36 car.), pagination corrigée, erreurs 403/plafond signalées.
     - **Page reliée au back-office** : nouvelle carte **« Activité SonarQube »** sur `admin/home.html.twig` (gated `ROLE_ACTIVITY`) — voir [Dashboard back-office](../back-office/dashboard.md#-page-daccueil-cartes). La page reste aussi accessible depuis le plan du site. En cohérence, l'**affichage de la page** (pas seulement ses actions) est désormais protégé par `#[IsGranted('ROLE_ACTIVITY')]` sur la route `/activity`.
     <!-- markdownlint-enable MD046 -->
-
-!!! caution "⚠️ Limitation résiduelle connue"
-    Code mort restant à nettoyer : `ActivityRepository::insertActivity()`, `ActivityRepository::nombreJourAnneeDonnee()` (orphelins), et `src/Schedule.php` (planificateur vide, remplacé par le cron).
 
 ## 9️⃣ 📚 Pour aller plus loin
 

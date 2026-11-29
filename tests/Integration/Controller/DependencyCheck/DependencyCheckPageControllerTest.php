@@ -109,6 +109,33 @@ class DependencyCheckPageControllerTest extends WebTestCase
         $body = (string) $this->client->getResponse()->getContent();
         $this->assertStringContainsString('demo', $body, 'Le projet "demo" doit apparaitre');
         $this->assertStringContainsString('1.0', $body, 'La version 1.0 doit apparaitre');
+        $this->assertStringNotContainsString('dev plus récent', $body, 'Pas de badge sans version dev plus récente');
+    }
+
+    /**
+     * MODIF 2026-11-27 : badge "une version dev plus récente existe" sur
+     * la vue Pilotage (dc_index) - trouvé suite à un signalement utilisateur
+     * (rapport introuvable dans la liste malgré la page détail accessible,
+     * en réalité le comportement voulu de DISTINCT ON qui fait gagner la
+     * release sur un SNAPSHOT plus récent, cf. CHANGELOG). Le badge rend ce
+     * comportement visible plutôt que silencieux.
+     */
+    public function testIndexShowsNewerDevVersionBadgeWhenSnapshotExistsBeyondRelease(): void
+    {
+        $this->seedMinimalFixture(); // fr.ma-moulinette:demo en version 1.0 (release)
+        $this->seedAdditionalScan('fr.ma-moulinette', 'demo', '1.1-SNAPSHOT', '2026-05-09T08:00:00+02:00');
+
+        $this->client->request('GET', self::DEPENDENCY_CHECK);
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $body = (string) $this->client->getResponse()->getContent();
+
+        // La pastille de version doit afficher la release (1.0), pas le SNAPSHOT -
+        // "1.1-SNAPSHOT" apparaît légitimement ailleurs, dans le title du badge
+        // ci-dessous, donc on vérifie le contenu exact de la pastille plutôt
+        // qu'une simple absence de la chaîne dans toute la page.
+        $this->assertStringContainsString('version-pill release" title="1.0">1.0<', $body, 'La pastille doit afficher 1.0, pas le SNAPSHOT');
+        $this->assertStringContainsString('dev plus récent', $body, 'Le badge doit signaler la version dev plus récente');
+        $this->assertStringContainsString('Une version dev plus récente a été ingérée : 1.1-SNAPSHOT', $body, 'Le badge doit mentionner la version dev exacte dans son title');
     }
 
     /* MODIF 2026-05-11 : la liste dc_index doit respecter le

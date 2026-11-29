@@ -21,8 +21,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * MODIF 2026-05-14 : tests Integration
- * de DcLatestVersionUpdater (maintien des flags is_latest_overall /
+ * MODIF 2026-05-14 : tests Integration de DcLatestVersionUpdater (maintien des flags is_latest_overall /
  * is_latest_release sur dc_scan).
  *
  * Couvre :
@@ -44,7 +43,6 @@ class DcLatestVersionUpdaterTest extends KernelTestCase
     private const VERSION_RELEASE = '1.0.0-RELEASE';
     private const VERSION_SNAPSHOT = '1.0.0-SNAPSHOT';
 
-
     protected function setUp(): void
     {
         self::bootKernel();
@@ -54,7 +52,7 @@ class DcLatestVersionUpdaterTest extends KernelTestCase
         $this->em      = $em;
         // Instanciation directe : le service est inline par le container tant
         // qu'aucun consumer ne l'injecte. On testera l'autowiring en bout de
-        // chaine quand le hook ingestion (step 5) sera pose.
+        // chaîne quand le hook ingestion (step 5) sera pose.
         $this->updater = new DcLatestVersionUpdater($this->em);
 
         // Purge via DQL (resolution du schema via mapping ORM, pas hardcode)
@@ -192,6 +190,39 @@ class DcLatestVersionUpdaterTest extends KernelTestCase
         $this->assertFalse($reloaded->isLatestRelease());
     }
 
+    /* ============ même version re-scannée plusieurs fois ============ */
+
+    /**
+     * MODIF 2026-11-27 : régression - sans ORDER BY scan_date DESC sur la requête de recomputeFor(),
+     * quand la MÊME version est scannée plusieurs fois (ex. un SNAPSHOT re-scanné sans changer de
+     * version), la "1ère occurrence" gardée pour cette version n'était pas garantie être le scan le
+     * plus récent - trouvé suite à un signalement utilisateur (liste et page détail affichant des
+     * compteurs CVE différents pour la même version). Le scan le plus récent (scan_date) doit toujours
+     * gagner, cohérent avec DcScanRepository::findLatestForProject() (page détail).
+     */
+    public function testSameVersionRescannedPicksMostRecentScanDate(): void
+    {
+        $sOld = $this->persistScan('fr.ma-moulinette', 'monapp', self::VERSION_SNAPSHOT);
+        $sOld->setScanDate(new \DateTimeImmutable('-2 days'));
+        $sNew = $this->persistScan('fr.ma-moulinette', 'monapp', self::VERSION_SNAPSHOT);
+        $sNew->setScanDate(new \DateTimeImmutable());
+        $this->em->flush();
+
+        $result = $this->updater->recomputeFor('fr.ma-moulinette', 'monapp');
+
+        $this->assertSame(
+            (int) $sNew->getId(),
+            $result['overall_id'],
+            'Doit pointer vers le scan le plus récent de cette version, pas le premier trouvé en base'
+        );
+
+        $this->assertTrue($this->reload($sNew->getId())->isLatestOverall());
+        $this->assertFalse(
+            $this->reload($sOld->getId())->isLatestOverall(),
+            'Le scan plus ancien de la même version ne doit pas rester flaggé'
+        );
+    }
+
     /* ============ isolation entre couples ============ */
 
     public function testRecomputeDoesNotAffectOtherCouples(): void
@@ -247,12 +278,12 @@ class DcLatestVersionUpdaterTest extends KernelTestCase
         $this->assertTrue($reloaded->isLatestOverall());
         $this->assertTrue($reloaded->isLatestRelease());
 
-        // Arrivee d'une nouvelle version
+        // Arrivée d'une nouvelle version
         $sNew = $this->persistScan('fr.ma-moulinette', 'monapp', '2.0.0-RELEASE');
         $this->em->flush();
         $this->updater->recomputeFor('fr.ma-moulinette', 'monapp');
 
-        // L'ancien scan ne doit plus etre flagge
+        // L'ancien scan ne doit plus être flaggé
         $oldReloaded = $this->reload($sOld->getId());
         $this->assertFalse($oldReloaded->isLatestOverall(),  '1.0.0 ne doit plus etre latest_overall');
         $this->assertFalse($oldReloaded->isLatestRelease(),  '1.0.0 ne doit plus etre latest_release');

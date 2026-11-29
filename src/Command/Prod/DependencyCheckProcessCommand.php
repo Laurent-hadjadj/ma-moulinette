@@ -18,6 +18,7 @@ namespace App\Command\Prod;
 use App\Entity\DcProcessingQueue;
 use App\Exception\DependencyCheck\{DcEmptyPayloadException, DcGzipDecodeException, DcInvalidJsonException, DcInvalidStructureException, DcPayloadException};
 use App\Repository\DcProcessingQueueRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use App\Service\DependencyCheck\DependencyCheckIngester;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -29,6 +30,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
+ * [Description DependencyCheckProcessCommand]
+ *
  * MODIF 2026-05-08 : worker court de traitement de la queue OWASP DependencyCheck.
  *
  * Pourquoi un process court (pas un long-running Messenger) :
@@ -72,10 +75,12 @@ class DependencyCheckProcessCommand extends Command
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly DcProcessingQueueRepository $queueRepository,
-        /* MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
+        /**
+         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
          * (cf. config/packages/monolog.yaml, channel "cron"). */
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
+        private readonly CronSupervisionGuard $cronGuard,
         // MODIF 2026-05-08 : injection de l'Ingester metier.
         // Optionnel : si null (cas tests Unit pre-phase-2), on bascule sur le
         // comportement legacy (juste validation).
@@ -131,6 +136,10 @@ class DependencyCheckProcessCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (!$this->cronGuard->guard((string) $this->getName(), $this->logger)) {
+            return Command::SUCCESS;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         $batchSize  = max(1, (int) $input->getOption('batch'));
@@ -148,6 +157,7 @@ class DependencyCheckProcessCommand extends Command
 
     /**
      * [Description for runOneShot]
+     *
      * Execution one-shot (cron classique).
      *
      * @param SymfonyStyle $io
@@ -183,8 +193,9 @@ class DependencyCheckProcessCommand extends Command
 
         $this->printSummary($io, $totals);
 
-        /* MODIF 2026-07-21 : le code retour ignorait totals['failed'] — un rapport
-         * passé en status=failed définitif (après MAX_ATTEMPTS) ne remontait donc
+        /**
+         * MODIF 2026-07-21 : le code retour ignorait totals['failed'] — un rapport
+         * passé en status=failed définitif (après MAX_ATTEMPTS) ne remontait
          * jamais comme échec côté cron/supervision, alors que le worker avait bien
          * détecté et enregistré l'échec. Sans effet sur la planification (Supercronic
          * ne fait rien de spécial sur un code non nul, il relance à la minute
@@ -194,6 +205,7 @@ class DependencyCheckProcessCommand extends Command
 
     /**
      * [Description for runWatch]
+     *
      * Execution en boucle (dev only).
      *
      * @param SymfonyStyle $io
@@ -235,6 +247,7 @@ class DependencyCheckProcessCommand extends Command
 
     /**
      * [Description for processOneBatch]
+     *
      * Réclame et traite un batch.
      *
      * @param SymfonyStyle $io
@@ -348,6 +361,7 @@ class DependencyCheckProcessCommand extends Command
 
     /**
      * [Description for processOne]
+     *
      * Traitement d'UN rapport.
      *
      * MODIF 2026-05-08 :
@@ -440,6 +454,8 @@ class DependencyCheckProcessCommand extends Command
     }
 
     /**
+     * [Description for logHeartbeatIfDue]
+     *
      * Preuve de vie throttlée : la commande tourne chaque minute via la
      * crontab mais ne journalise rien quand la queue est vide, donc
      * cron.log n'apparaît jamais tant qu'aucun rapport n'a été ingéré. Log
@@ -447,6 +463,11 @@ class DependencyCheckProcessCommand extends Command
      * modulo sur la minute courante, aligné sur la fréquence "* * * * *"
      * de la crontab) plutôt qu'à chaque exécution, pour éviter de noyer
      * cron.log une fois les files réellement actives.
+     *
+     * @return void
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     private function logHeartbeatIfDue(): void
     {
@@ -456,6 +477,16 @@ class DependencyCheckProcessCommand extends Command
         }
     }
 
+    /**
+     * [Description for isHeartbeatDue]
+     *
+     * @param int $minute
+     *
+     * @return bool
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
     private static function isHeartbeatDue(int $minute): bool
     {
         return $minute % 15 === 0;

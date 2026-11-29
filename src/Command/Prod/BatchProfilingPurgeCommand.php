@@ -14,6 +14,7 @@
 namespace App\Command\Prod;
 
 use App\Repository\BatchProfilingRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -23,6 +24,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
+ * [Description BatchProfilingPurgeCommand]
+ *
  * MODIF 2026-07-20 : purge des lignes de batch_profiling plus anciennes que
  * N jours, via la fonction PostgreSQL ma_moulinette.purge_batch_profiling()
  * (migrations/POSTGRESQL/50_functions/purge_batch_profiling.sql) — définie en
@@ -46,10 +49,12 @@ class BatchProfilingPurgeCommand extends Command
 {
     public function __construct(
         private readonly BatchProfilingRepository $repository,
-        /* MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
+        /**
+         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
          * (cf. config/packages/monolog.yaml, channel "cron"). */
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
+        private readonly CronSupervisionGuard $cronGuard,
     ) {
         parent::__construct();
     }
@@ -93,6 +98,10 @@ class BatchProfilingPurgeCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (!$this->cronGuard->guard((string) $this->getName(), $this->logger)) {
+            return Command::SUCCESS;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         $days   = max(1, (int) $input->getOption('days'));

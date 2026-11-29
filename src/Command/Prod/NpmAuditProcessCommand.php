@@ -17,6 +17,7 @@ namespace App\Command\Prod;
 
 use App\Entity\NpmProcessingQueue;
 use App\Repository\NpmProcessingQueueRepository;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use App\Service\NpmAudit\NpmAuditIngester;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -28,6 +29,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
+ * [Description NpmAuditProcessCommand]
+ *
  * Worker court de traitement de la queue npm audit — même pattern que
  * DependencyCheckProcessCommand (process court, pas de Messenger
  * long-running, garde-fous mémoire entre chaque rapport).
@@ -52,6 +55,7 @@ class NpmAuditProcessCommand extends Command
         private readonly NpmAuditIngester $ingester,
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
+        private readonly CronSupervisionGuard $cronGuard,
     ) {
         parent::__construct();
     }
@@ -85,6 +89,10 @@ class NpmAuditProcessCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        if (!$this->cronGuard->guard((string) $this->getName(), $this->logger)) {
+            return Command::SUCCESS;
+        }
+
         $io = new SymfonyStyle($input, $output);
 
         $batchSize  = max(1, (int) $input->getOption('batch'));
@@ -313,6 +321,7 @@ class NpmAuditProcessCommand extends Command
 
     /**
      * [Description for logHeartbeatIfDue]
+     *
      * Preuve de vie throttlée : la commande tourne chaque minute via la
      * crontab mais ne journalise rien quand la queue est vide (cf.
      * processOneBatch ci-dessus), donc cron.log n'apparaît jamais tant

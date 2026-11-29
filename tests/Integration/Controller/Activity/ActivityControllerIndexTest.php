@@ -85,12 +85,95 @@ class ActivityControllerIndexTest extends WebTestCase
         $body = (string) $response->getContent();
 
         $this->assertStringContainsString('Indicateurs clés', $body);
-        $this->assertStringContainsString("Aujourd'hui (par heure)", $body);
+        $this->assertStringContainsString("Hier (par heure)", $body);
         $this->assertStringContainsString('Cette semaine', $body);
         $this->assertStringContainsString('Ce mois', $body);
         $this->assertStringContainsString("Top 10 des pics d'analyse", $body);
         $this->assertStringContainsString('Top 8 projets — semaine en cours', $body);
         $this->assertStringContainsString('Top 8 projets — mois en cours', $body);
         $this->assertStringContainsString('ma-moulinette', $body);
+    }
+
+    /**
+     * MODIF 2026-11-27 : le bloc horaire doit porter sur hier (J-1), pas
+     * aujourd'hui - app:activity:collecte ne collecte jamais la journée en
+     * cours (ni par le cron, ni via le bouton de collecte manuelle), un
+     * bloc "Aujourd'hui" serait donc toujours vide par construction. Une
+     * seule analyse réelle insérée AUJOURD'HUI (rien hier) : le bloc doit
+     * rester vide (regarde hier, pas aujourd'hui) - avant ce correctif, la
+     * même donnée aurait rempli le tableau (le bloc regardait encore
+     * aujourd'hui).
+     */
+    public function testHeureTableLooksAtYesterdayNotToday(): void
+    {
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
+        $this->em->getConnection()->executeStatement(
+            'INSERT INTO ma_moulinette.activity
+                (maven_key, project_name, analyse_id, status, submitter_login, submitted_at, started_at, executed_at, execution_time)
+                VALUES (:mk, :pn, :aid, :st, :sub, :sa, :sta, :ea, :et)',
+            [
+                'mk' => 'fr.ma-moulinette:ma-moulinette',
+                'pn' => 'ma-moulinette',
+                'aid' => 'AY_test_index_only_today',
+                'st' => 'SUCCESS',
+                'sub' => 'ci-pipeline',
+                'sa' => $now->modify('-60 seconds')->format('Y-m-d H:i:sO'),
+                'sta' => $now->modify('-10 seconds')->format('Y-m-d H:i:sO'),
+                'ea' => $now->format('Y-m-d H:i:sO'),
+                'et' => 12000,
+            ]
+        );
+
+        $this->client->request('GET', '/activity');
+        $body = (string) $this->client->getResponse()->getContent();
+
+        $this->assertStringContainsString('Aucune analyse hier.', $body, "Le bloc horaire doit regarder hier, pas aujourd'hui.");
+    }
+
+    /**
+     * MODIF 2026-11-26 : régression - semaine_table ne listait que les
+     * jours ayant au moins une analyse (listeAnalyseProjetPeriode()), les
+     * jours sans aucune analyse (collecte pas encore passée, ou en panne)
+     * disparaissaient silencieusement du tableau au lieu d'apparaître à 0 -
+     * donnait l'impression trompeuse d'un décalage de plusieurs jours.
+     * Une seule analyse réelle insérée (aujourd'hui) : tous les autres
+     * jours de la semaine (lundi -> hier) doivent malgré tout apparaître.
+     */
+    public function testSemaineTableZeroFillsAllDaysFromMondayToToday(): void
+    {
+        $paris = new \DateTimeZone('Europe/Paris');
+        $now = new \DateTimeImmutable('now', $paris);
+        $lundi = $now->modify('monday this week')->setTime(0, 0);
+
+        $this->em->getConnection()->executeStatement(
+            'INSERT INTO ma_moulinette.activity
+                (maven_key, project_name, analyse_id, status, submitter_login, submitted_at, started_at, executed_at, execution_time)
+                VALUES (:mk, :pn, :aid, :st, :sub, :sa, :sta, :ea, :et)',
+            [
+                'mk' => 'fr.ma-moulinette:ma-moulinette',
+                'pn' => 'ma-moulinette',
+                'aid' => 'AY_test_index_zerofill',
+                'st' => 'SUCCESS',
+                'sub' => 'ci-pipeline',
+                'sa' => $now->modify('-60 seconds')->format('Y-m-d H:i:sO'),
+                'sta' => $now->modify('-10 seconds')->format('Y-m-d H:i:sO'),
+                'ea' => $now->format('Y-m-d H:i:sO'),
+                'et' => 12000,
+            ]
+        );
+
+        $this->client->request('GET', '/activity');
+        $body = (string) $this->client->getResponse()->getContent();
+
+        $joursFr = [1 => 'Lundi', 2 => 'Mardi', 3 => 'Mercredi', 4 => 'Jeudi', 5 => 'Vendredi', 6 => 'Samedi', 7 => 'Dimanche'];
+        $aujourdHuiMinuit = $now->setTime(0, 0);
+        for ($jour = $lundi; $jour <= $aujourdHuiMinuit; $jour = $jour->modify('+1 day')) {
+            $label = $joursFr[(int) $jour->format('N')] . ' ' . $jour->format('d/m');
+            $this->assertStringContainsString(
+                $label,
+                $body,
+                "Le jour '{$label}' doit apparaître dans le tableau 'Cette semaine', même sans analyse."
+            );
+        }
     }
 }

@@ -1,6 +1,6 @@
 -- ############################################################################
 -- ## MASTER INSTALL Ma-Moulinette
--- ## V2.2.0 - 08/10/2026
+-- ## V2.4.0 - 29/11/2026
 -- ##
 -- ## USAGE : psql -U postgres -v ON_ERROR_STOP=1 -f 99_master_install.sql
 -- ##         (depuis le repertoire migrations/POSTGRESQL/)
@@ -55,6 +55,7 @@
 \ir 20_tables/batch_profiling.sql
 \ir 20_tables/batch_traitement.sql
 \ir 20_tables/clean_code.sql
+\ir 20_tables/cron_supervision.sql
 \ir 20_tables/dc_cve.sql
 \ir 20_tables/dc_dependency.sql
 \ir 20_tables/dc_finding.sql
