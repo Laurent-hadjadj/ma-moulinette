@@ -199,7 +199,40 @@ class DcScanRepositoryTest extends TestCase
         $this->assertSame('boom', $result['erreur']);
     }
 
-    /* ============ findArchetypeScansBatch ============
+    /* ============ findLatestSocleByMavenKeys ============
+     * MODIF 2026-12-03 : colonne "Socle" de /statistiques/projet. */
+
+    public function testFindLatestSocleByMavenKeysReturnsEmptyArrayOnEmptyInput(): void
+    {
+        $repo = $this->buildRepo([]);
+
+        $this->assertSame([], $repo->findLatestSocleByMavenKeys([]));
+    }
+
+    public function testFindLatestSocleByMavenKeysReturnsMapKeyedByMavenKey(): void
+    {
+        $repo = $this->buildRepo([
+            ['maven_key' => 'fr.ma-moulinette:app-a', 'parent_label' => 'java-config', 'parent_version' => '4.2.13-RELEASE'],
+            ['maven_key' => 'fr.ma-moulinette:app-b', 'parent_label' => 'springboot-config', 'parent_version' => '3.5.0-RELEASE'],
+        ]);
+
+        $result = $repo->findLatestSocleByMavenKeys(['fr.ma-moulinette:app-a', 'fr.ma-moulinette:app-b']);
+
+        $this->assertSame([
+            'fr.ma-moulinette:app-a' => ['parent_label' => 'java-config', 'parent_version' => '4.2.13-RELEASE'],
+            'fr.ma-moulinette:app-b' => ['parent_label' => 'springboot-config', 'parent_version' => '3.5.0-RELEASE'],
+        ], $result);
+    }
+
+    public function testFindLatestSocleByMavenKeysReturnsEmptyArrayOnDatabaseException(): void
+    {
+        $repo = $this->buildRepo(new \RuntimeException('boom'));
+
+        $this->assertSame([], $repo->findLatestSocleByMavenKeys(['fr.ma-moulinette:app-a']));
+    }
+
+    /**
+     * ============ findArchetypeScansBatch ============
      * MODIF 2026-05-13 : tests early-return.
      * Le path SQL/QueryBuilder demande un test d'integration dédié (vraie BDD)
      * car mocker createQueryBuilder + Query::getResult est fragile. */

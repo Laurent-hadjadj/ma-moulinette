@@ -135,6 +135,10 @@ Page KPI (/dependency-check/kpi)
        ├── 📈 Tendance CVE sur 90 jours — graphique en ligne, 4 séries CRITICAL/HIGH/MEDIUM/LOW
        │      (agrégation brute par jour, non dédupliquée, non filtrée par vue prod/dev)
        │
+       ├── 🏗️ Répartition des socles par version (si au moins 1 app a un socle déclaré) :
+       │      ├── Tableau : archétype, version simplifiée, nombre, fréquence (% du nb d'apps avec socle)
+       │      └── Graphique en barres horizontales — une barre par couple archétype/version
+       │
        └── 2 tableaux côte à côte :
               ├── 🔥 Top 5 applications les plus à risque (score le plus bas, tri secondaire : total CVE décroissant)
               └── ✅ Top 5 applications les plus saines (score le plus haut, tri secondaire : total CVE croissant)
@@ -146,9 +150,25 @@ Page KPI (/dependency-check/kpi)
 `Score = max(0, 100 − (10×min(CRITICAL,5) + 3×min(HIGH,10) + 1×min(MEDIUM,20) + 0,5×min(LOW,20)))`, calculé par application (`DcExecutiveAnalyticsService::computeScoreSecu()`).
 Poids et plafonds par sévérité sont surchargeables via `config/packages/dc_remediation.yaml` — pénalité maximale cumulée par défaut : 100 (score plancher 0).
 
+### 🏗️ Répartition des socles par version
+
+Nom de l'archétype (`parent_label`) + version simplifiée (`parent_version` sans l'étiquette
+`-RELEASE`/`.RELEASE`), comptage et fréquence rapportée au nombre d'applications ayant un socle déclaré
+dans le périmètre (`DependencyCheckPageController::kpi()`, via `SocleVersionParser::parseVersion()`).
+Les applications standalone (sans socle d'entreprise) sont exclues du dénominateur.
+
+Une version dont l'étiquette n'est pas `RELEASE` (`SNAPSHOT`, `RC1`, `M1`...) est signalée en rouge
+foncé (classe CSS `.dc-socle-version-interdite`) avec un ⚠️, dans le tableau et sur le graphique : c'est
+une règle de gouvernance, pas un simple indicateur bas — une version non-RELEASE n'a pas le droit d'être
+utilisée en production.
+
+Cette répartition est une vue adoption/conformité des releases, distincte des sections « Synthèse par
+socle » et « Distribution archétype × socle » du Dashboard (celles-ci sont orientées exposition CVE).
+
 ### 🎚️ Effet de `ROLE_SECURITY_ANALYTICS` sur cette page — SLA
 
-Même mécanique que le Dashboard : badge « Vue globale » + les 4 cartes, le graphique 90 jours et les 2 tops sont calculés sur tout le parc au lieu du périmètre `groupe_fonctionnel`.
+Même mécanique que le Dashboard : badge « Vue globale » + les 4 cartes, le graphique 90 jours, la
+répartition des socles et les 2 tops sont calculés sur tout le parc au lieu du périmètre `groupe_fonctionnel`.
 Cette page n'a ni filtre socle ni filtre groupe (contrairement au Dashboard) : le seul levier de scope est `ROLE_SECURITY_ANALYTICS` + la bascule prod/dev.
 
 ### ⚠️ Messages remontés par la page — SLA

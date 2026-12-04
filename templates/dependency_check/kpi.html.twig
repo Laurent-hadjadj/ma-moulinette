@@ -152,6 +152,52 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                     </div>
                 </div>
 
+                {# === Répartition des socles par version (MODIF 2026-12-02) === #}
+                {% if socles_distribution|length > 0 %}
+                <h3 class="h5 claire-hand"><span aria-hidden="true">🏗️</span> Répartition des socles par version</h3>
+                <div class="callout alert-callout-border info margin-bottom-1">
+                    <p class="open-sans font-size-085 margin-bottom-0">
+                        <span aria-hidden="true">ℹ️</span> Sur {{ nb_scans_avec_socle }} app{{ nb_scans_avec_socle > 1 ? 's' }}
+                        avec un socle déclaré (apps standalone exclues). Une version en
+                        <strong class="dc-socle-version-interdite">rouge</strong> porte une étiquette autre que RELEASE
+                        (SNAPSHOT, RC...) — usage interdit en production.
+                    </p>
+                </div>
+                <div class="grid-x grid-margin-x margin-bottom-2">
+                    <div class="cell small-12 medium-7">
+                        <div class="cell table-scroll margin-bottom-1">
+                            <table class="open-sans">
+                                <thead>
+                                    <tr>
+                                        <th>Archétype</th>
+                                        <th>Version</th>
+                                        <th class="text-right">Nombre</th>
+                                        <th class="text-right">Fréquence</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for s in socles_distribution %}
+                                    <tr>
+                                        <td>{{ s.label }}</td>
+                                        <td class="{{ s.is_release_ok ? '' : 'dc-socle-version-interdite' }}">
+                                            {{ s.version_simple }}{% if not s.is_release_ok %} <span aria-hidden="true">⚠️</span>{% endif %}
+                                        </td>
+                                        <td class="text-right">{{ s.nb }}</td>
+                                        <td class="text-right">{{ s.pct }} %</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="cell small-12 medium-5">
+                        <div class="graph-320">
+                            <canvas id="dc-kpi-socles-bar"></canvas>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
                 {# === Top 5 risque + Top 5 sain === #}
                 <div class="grid-x grid-margin-x">
                     <div class="cell small-12 medium-6">

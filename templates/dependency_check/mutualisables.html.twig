@@ -83,8 +83,9 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                             <option value="all" {% if current_socle_filter is null %} selected{% endif %}>— Tous les
                                 socles —</option>
                             {% for socle in available_socles %}
-                            <option value="{{ socle }}" {% if current_socle_filter == socle %} selected{% endif %}>
-                                {{ socle }}</option>
+                            <option value="{{ socle.value }}" {% if current_socle_filter == socle.value %} selected{% endif %}
+                                {% if not socle.is_release_ok %}class="dc-socle-version-interdite"{% endif %}>
+                                {{ socle.label }}@{{ socle.version_simple }}{% if not socle.is_release_ok %} ⚠️{% endif %}</option>
                             {% endfor %}
                         </select>
                         {% if current_socle_filter %}
@@ -121,9 +122,10 @@ https://github.com/Laurent-hadjadj/ma-moulinette
             {% if hide_via_socle %}
             <span class="text-muted"> (« Via socle » masquées)</span>
             {% endif %}
-            {% if current_socle_filter %}
-            <span class="text-muted"> — socle : <em>
-                    {{ current_socle_filter }}
+            {% if current_socle_display %}
+            <span class="text-muted"> — socle : <em
+                    class="{{ current_socle_display.is_release_ok ? '' : 'dc-socle-version-interdite' }}">
+                    {{ current_socle_display.label }}@{{ current_socle_display.version_simple }}{% if not current_socle_display.is_release_ok %} ⚠️{% endif %}
                 </em></span>
             {% endif %}
         </p>

@@ -112,4 +112,36 @@ $(function () {
       },
     },
   });
+
+  /**
+   * MODIF 2026-12-02 : répartition des socles par version (bar horizontal), sur le modèle de
+   * buildPriorityBar() (index-dependency-check-executive.js) - une couleur par barre selon la
+   * conformité RELEASE (cf. SocleVersionParser côté PHP).
+   */
+  const soclesCanvas = document.getElementById('dc-kpi-socles-bar');
+  if (soclesCanvas && Array.isArray(data.socles_labels) && data.socles_labels.length > 0) {
+    const colors = (data.socles_release_ok || []).map((ok) => (ok ? '#00445b' : '#8b0000'));
+
+    new Chart(soclesCanvas, {
+      type: 'bar',
+      data: {
+        labels: data.socles_labels,
+        datasets: [{
+          label: 'Apps',
+          data: data.socles_counts || [],
+          backgroundColor: colors,
+        }],
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          title: { display: true, text: 'Répartition des socles par version' },
+        },
+        scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+      },
+    });
+  }
 });
