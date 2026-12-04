@@ -139,6 +139,10 @@ class NpmAuditPayloadDecoder
     /**
      * [Description for probeGzipForTar]
      *
+     * `gzdecode($body, N)` échoue en bloc (retour `false`) dès que la taille décompressée
+     * dépasse le buffer N, ce qu'un vrai rapport fait systématiquement — remplacé par
+     * l'API d'inflation incrémentale, même correctif que PayloadDecoder (DC).
+     *
      * @param string $body
      *
      * @return bool
@@ -148,11 +152,16 @@ class NpmAuditPayloadDecoder
      */
     private function probeGzipForTar(string $body): bool
     {
-        $decoded = @gzdecode($body, 512);
-        if ($decoded === false || strlen($decoded) < 263) {
+        $inflater = @inflate_init(ZLIB_ENCODING_GZIP);
+        if ($inflater === false) {
             return false;
         }
-        return substr($decoded, 257, 5) === 'ustar';
+        $decoded = @inflate_add($inflater, $body, ZLIB_FINISH);
+        if (!is_string($decoded) || strlen($decoded) < 263) {
+            return false;
+        }
+        $magic = substr($decoded, 257, 6);
+        return $magic === "ustar\0" || $magic === 'ustar ';
     }
 
     /**
