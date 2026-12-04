@@ -31,9 +31,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Un seul appel combinant les deux - pas deux appels séparés qu'une future
  * commande pourrait n'ajouter qu'à moitié.
  *
- * Absence de ligne en base pour une commande = actif (fail-open) : une
- * nouvelle commande cron jamais encore enregistrée dans la page de
- * supervision continue de s'exécuter normalement.
+ * Absence de ligne en base pour une commande = actif (fail-open) : une nouvelle commande
+ * cron jamais encore enregistrée dans la page de supervision continue de s'exécuter normalement.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -76,12 +75,44 @@ class CronSupervisionGuard
     }
 
     /**
+     * [Description for lastRun]
+     *
+     * Lit var/health/<commande>.txt (écrit par ping() à chaque appel réel, actif ou pas).
+     * Absent (jamais exécutée) = sentinelle 01/01/1980, sans pré-création de fichier nécessaire.
+     * Même logique que CronSupervisionController::readHeartbeat() (page de supervision), ici
+     * publique pour être réutilisée par tout code voulant vérifier qu'une commande planifiée
+     * tourne bien (ex. page Activité, cf. MODIF 2026-11-30 : l'ancien message d'écart comparait
+     * la base de données à la dernière tâche SonarQube - toujours positif par construction
+     * (collecte J-1) - alors que le vrai signal de panne est l'exécution réelle de la commande
+     * elle-même, et non l'écart de données qui en découle.
+     *
+     * @param string $commandName
+     *
+     * @return \DateTimeImmutable
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    public function lastRun(string $commandName): \DateTimeImmutable
+    {
+        $path = $this->projectDir . '/var/health/' . self::sanitize($commandName) . '.txt';
+        if (is_file($path)) {
+            $content = trim((string) file_get_contents($path));
+            $date = \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $content);
+            if ($date !== false) {
+                return $date;
+            }
+        }
+
+        return new \DateTimeImmutable('1980-01-01 00:00:00');
+    }
+
+    /**
      * [Description for ping]
      *
-     * Écrit la date d'exécution courante dans var/health/<commande>.txt
-     * (créé si absent). Erreurs d'écriture volontairement avalées : un
-     * problème de heartbeat ne doit jamais faire échouer la commande
-     * elle-même.
+     * Écrit la date d'exécution courante dans var/health/<commande>.txt (créé si absent).
+     * Erreurs d'écriture volontairement avalées : un problème de heartbeat ne doit jamais
+     * faire échouer la commande elle-même.
      *
      * @param string $commandName
      *

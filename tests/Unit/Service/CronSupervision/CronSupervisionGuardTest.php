@@ -128,4 +128,22 @@ class CronSupervisionGuardTest extends TestCase
             CronSupervisionGuard::sanitize('app:dependency-check:process')
         );
     }
+
+    public function testLastRunReturnsSentinelWhenFileAbsent(): void
+    {
+        $result = $this->buildGuard()->lastRun('app:activity:collecte');
+
+        $this->assertSame('1980-01-01 00:00:00', $result->format('Y-m-d H:i:s'));
+    }
+
+    public function testLastRunReadsHeartbeatWrittenByPing(): void
+    {
+        $this->repository->method('findByCommandName')->willReturn(null);
+        $this->buildGuard()->guard('app:activity:collecte', $this->logger);
+
+        $result = $this->buildGuard()->lastRun('app:activity:collecte');
+
+        $now = new \DateTimeImmutable();
+        $this->assertLessThanOrEqual(5, abs($now->getTimestamp() - $result->getTimestamp()));
+    }
 }
