@@ -23,14 +23,13 @@ import { USERS } from '../helpers/users';
  * en base (`seed-after-spec-15-repartition-tetris.sql`,
  * `resetAndSeedForRepartition()`) — pas le cycle collecte/analyse en direct.
  *
- * Bug réel trouvé et corrigé le 2026-07-28 (signalé par l'utilisateur) :
- * le mode Historique réutilisait le calcul d'IdC (Indice de Confiance) de
- * l'analyse en direct, qui divise le total historisé par les compteurs
- * *live* du DOM (figés au chargement de la page, donc décorrélés du moment
- * de l'analyse historisée) — l'IdC affiché n'avait donc aucun sens. Corrigé
- * dans `assets/js/mon-application/repartition-module/index-repartition-module.js`
- * (`generateTableRow()`) : l'IdC n'est plus recalculé en mode Historique,
- * affiché "---" (déjà le comportement par défaut de `buildTabHistorique()`
+ * Bug réel trouvé et corrigé le 2026-07-28 : le mode Historique réutilisait
+ * le calcul d'IdC (Indice de Confiance) de l'analyse en direct, qui divise le
+ * total historisé par les compteurs _live_ du DOM (figés au chargement de la
+ * page, donc décorrélés du moment de l'analyse historisée) — l'IdC affiché
+ * n'avait donc aucun sens. Corrigé dans `assets/js/mon-application/repartition-module/
+ * index-repartition-module.js` (`generateTableRow()`) : l'IdC n'est plus recalculé
+ * en mode Historique, affiché "---" (déjà le comportement par défaut de `buildTabHistorique()`
  * pour un IdC à 0). Ce spec vérifie explicitement ce "---".
  */
 const PROJECT_KEY = 'tetris:TetrisGame';
