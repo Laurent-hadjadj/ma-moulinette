@@ -80,34 +80,50 @@
               </svg>
           </button>
         </span>
-          <span id="js-violations" class="stat-projet color-noir" title="Nombre total de violations"></span>
+          <span class="ligne-droite">
+            <span id="js-violations-real" class="stat-projet color-bleu"
+              title="Nombre de violations calculé par Ma-Moulinette, hors sévérité INFO (bugs, vulnérabilités, mauvaises pratiques)"></span>
+            <span id="js-separator-violations" class="stat-projet"></span>
+            <span id="js-violations" class="stat-projet color-gris" title="Nombre total de violations remonté par SonarQube (INFO inclus)"></span>
+          </span>
       </div>
+      <p class="text-muted font-size-085 margin-top-05 margin-bottom-0" title="Sans les violations de sévérité INFO">
+        <span class="color-bleu font-weight-600">■</span> calculé par Ma-Moulinette
+      </p>
+      <p class="text-muted font-size-085 margin-bottom-0" title="Avec les violations de sévérité INFO">
+        <span class="color-gris font-weight-600">■</span> total SonarQube
+      </p>
 
       <div class="container-ligne margin-top-07">
         <span class="ligne-label" title="Nombre de bugs (fiabilité)">Fiabilité&nbsp;:</span>
         <span class="ligne-droite">
-          <span id="js-nombre-bug-real" class="stat-projet font-size-1"
-            title="Nombre de bugs (critiques, majeures, mineures)"></span>
+          <span id="js-nombre-bug-real" class="stat-projet font-size-1 color-bleu"
+            title="Nombre de bugs calculé par Ma-Moulinette, hors sévérité INFO (critiques, majeures, mineures)"></span>
           <span id="js-separator-bug" class="stat-projet"></span>
-          <span id="js-nombre-bug-total" class="stat-projet color-noir" title="Nombre de bugs total"></span>
+          <span id="js-nombre-bug-total" class="stat-projet color-gris" title="Nombre de bugs total remonté par SonarQube (INFO inclus)"></span>
         </span>
       </div>
       <div class="container-ligne">
         <span class="ligne-label" title="Nombre de vulnérabilités">Sécurité&nbsp;:</span>
-        <span id="js-nombre-vulnerability" class="stat-projet color-noir" title="Nombre total de vulnérabilités"></span>
+        <span class="ligne-droite">
+          <span id="js-nombre-vulnerability-real" class="stat-projet font-size-1 color-bleu"
+            title="Nombre de vulnérabilités calculé par Ma-Moulinette, hors sévérité INFO (critiques, majeures, mineures)"></span>
+          <span id="js-separator-vulnerability" class="stat-projet"></span>
+          <span id="js-nombre-vulnerability" class="stat-projet color-gris" title="Nombre total de vulnérabilités remonté par SonarQube (INFO inclus)"></span>
+        </span>
       </div>
       <div class="margin-top-07" title="Nombre de mauvaises pratiques">
         <span class="ligne-label">Maintenabilité&nbsp;:</span>
       </div>
       <div class="container-ligne open-sans ligne-sous-detail">
         <span class="ligne-label" title="Nombre de mauvaises pratiques (critiques, majeures, mineures)">Réelles&nbsp;:</span>
-        <span id="js-nombre-mauvaise-pratique-real" class="stat-projet color-noir"
-          title="Nombre de mauvaises pratiques (critiques, majeures, mineures)"></span>
+        <span id="js-nombre-mauvaise-pratique-real" class="stat-projet color-bleu"
+          title="Nombre de mauvaises pratiques calculé par Ma-Moulinette, hors sévérité INFO (critiques, majeures, mineures)"></span>
       </div>
       <div class="container-ligne open-sans ligne-sous-detail">
         <span class="ligne-label" title="Nombre de mauvaises pratiques total">Total&nbsp;:</span>
-        <span id="js-nombre-mauvaise-pratique" class="stat-projet color-noir"
-          title="Nombre de mauvaises pratiques total"></span>
+        <span id="js-nombre-mauvaise-pratique" class="stat-projet color-gris"
+          title="Nombre de mauvaises pratiques total remonté par SonarQube (INFO inclus)"></span>
       </div>
       {# Scope #}
       <div class="container-ligne open-sans">

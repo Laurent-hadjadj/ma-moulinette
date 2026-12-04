@@ -44,7 +44,8 @@ import("../../common/secrets.local.js").then((module) => {
  *
  * @return void
  *
- 
+ * @author     Laurent HADJADJ <laurent_h@me.com>
+ * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
 */
 const enableButtonAnalyse = function () {
   const $buttonAfficheResult = $('.js-affiche-result');
@@ -231,18 +232,16 @@ export const remplissage = async function (maven_key) {
       return;
     }
 
-    /* MODIF 2026-05-06 :
-     * Le bloc info n'affiche plus que le Total agrégé. La repartition par
-     * sous-category à étè déplacée dans la modale (#js-*-modale).
-     * Anciens selectors #suppress-warning, #no-pmd, #check-style, #no-sonar,
-     * #no-sonar-python, #no-sonar-php retires. */
+    /**
+     * MODIF 2026-05-06 : Le bloc info n'affiche plus que le Total agrégé. La repartition par
+     * sous-category à étè déplacée dans la modale (#js-*-modale). Anciens selectors #suppress-warning,
+     * #no-pmd, #check-style, #no-sonar, #no-sonar-python, #no-sonar-php retires. */
     $('#js-no-sonar-total').html(displayNumber(t.total));
 
-    /* MODIF 2026-05-15 : on stocke
-     * sur le dataset de #no-sonar-total (élément stable) les valeurs que
-     * enregistrement.js lisait auparavant sur #suppress-warning et #no-sonar
-     * (ids retirés par MODIF 2026-05-06). Pattern data-attribute → lecture
-     * propre côté enregistrement.js, pas de parsing fragile sur innerHTML. */
+    /**
+     * MODIF 2026-05-15 : on stocke sur le dataset de #no-sonar-total (élément stable) les valeurs que
+     * enregistrement.js lisait auparavant sur #suppress-warning et #no-sonar (ids retirés par MODIF
+     * 2026-05-06). Pattern data-attribute → lecture propre côté enregistrement.js */
     const noSonarTotalEl = document.getElementById('js-no-sonar-total');
     if (noSonarTotalEl) {
       noSonarTotalEl.dataset.s1309 = String(t.suppress_warning ?? 0);
@@ -251,10 +250,10 @@ export const remplissage = async function (maven_key) {
         + (Number(t.python_no_sonar ?? 0) || 0)
         + (Number(t.php_no_sonar ?? 0) || 0)
       );
-      /* MODIF 2026-05-15 : 5 sous-catégories supplémentaires nécessaires
-       * pour l'enregistrement (colonnes historique.no_pmd, check_style,
-       * java_no_sonar, python_no_sonar, php_no_sonar). Sans ces datasets,
-       * le payload JS ne les envoie pas et le controller persiste null. */
+      /**
+       * MODIF 2026-05-15 : 5 sous-catégories supplémentaires nécessaires pour l'enregistrement
+       * (colonnes historique.no_pmd, check_style, java_no_sonar, python_no_sonar, php_no_sonar).
+       * Sans ces datasets, le payload JS ne les envoie pas et le controller persiste null. */
       noSonarTotalEl.dataset.noPmd = String(t.no_pmd ?? 0);
       noSonarTotalEl.dataset.checkStyle = String(t.check_style ?? 0);
       noSonarTotalEl.dataset.javaNoSonar = String(t.java_no_sonar ?? 0);
@@ -262,8 +261,9 @@ export const remplissage = async function (maven_key) {
       noSonarTotalEl.dataset.phpNoSonar = String(t.php_no_sonar ?? 0);
     }
 
-    /* MODIF 2026-05-06 : remplissage modale Detail NoSonar
-     * (6 sous-categories + 10 premieres occurrences fichier/ligne). */
+    /**
+     * MODIF 2026-05-06 : remplissage modale Detail NoSonar (6 sous-categories + 10 premieres
+     * occurrences fichier/ligne). */
     $('#js-suppress-warning-modale').html(displayNumber(t.suppress_warning));
     $('#js-no-pmd-modale').html(displayNumber(t.no_pmd));
     $('#js-check-style-modale').html(displayNumber(t.check_style));
@@ -332,8 +332,9 @@ export const remplissage = async function (maven_key) {
       return;
     }
 
-    /** On injecte dans la fenêtre modale les résultats */
-    /* MODIF 2026-05-06 : ajout php / python / ruby. */
+    /**
+     * On injecte dans la fenêtre modale les résultats
+     * MODIF 2026-05-06 : ajout php / python / ruby. */
     $('#js-todo-liste').html(displayNumber(t.todo));
     $('#js-java').html(displayNumber(t.java));
     $('#js-javascript').html(displayNumber(t.javascript));
@@ -439,10 +440,11 @@ export const remplissage = async function (maven_key) {
     const logger3 = document.getElementById('js-logger-error');
     const logger4 = document.getElementById('js-logger-debug');
 
-    /* MODIF 2026-05-04 : le backend renvoie maintenant null
-      * (au lieu de -1) quand la table logger est vide (plugin SonarQube inactif).
-      * Pour le dataset HTML, on coalesce vers 0 (l'historique enregistre une valeur numérique).
-      * Pour l'affichage (plus bas via displayNumber), null → '-' (distingue "pas de plugin" de "0 logger"). */
+    /**
+     * MODIF 2026-05-04 : le backend renvoie maintenant null (au lieu de -1) quand la table logger
+     * est vide (plugin SonarQube inactif). Pour le dataset HTML, on se replie sur 0 (l'historique
+     * enregistre une valeur numérique). Pour l'affichage (plus bas via displayNumber), null → '-'
+     * (distingue "pas de plugin" de "0 logger"). */
     logger1.dataset.loggerInfo = String(t.logger_info ?? 0);
     logger2.dataset.loggerWarn = String(t.logger_warn ?? 0);
     logger3.dataset.loggerError = String(t.logger_error ?? 0);
@@ -478,7 +480,9 @@ export const remplissage = async function (maven_key) {
     return;
   }
 
-  /** On récupère les détails des loggers pour alimenter le tableau et les données pour la table historique */
+  /**
+   * On récupère les détails des loggers pour alimenter le tableau et les données pour la table
+   * historique */
   const optionsLoggerDetails = {
     url: `${serveur()}/api/secure/peinture/projet/logger-details`,
     type: 'POST',
@@ -538,12 +542,10 @@ export const remplissage = async function (maven_key) {
 
   /**
    * Actuator : pastille + modale.
-   * MODIF 2026-07-23 : contrairement aux autres blocs, Actuator n'a pas de
-   * table "état courant" dédiée — on privilégie donc les données fraîches
-   * d'une collecte tout juste lancée dans CETTE page (même maven_key, posées
-   * en data-attribute par projetActuator() dans index-projet.js) ; sinon on
-   * relit le dernier JSON connu (historique.actuator_info) côté serveur.
-   */
+   * MODIF 2026-07-23 : contrairement aux autres blocs, Actuator n'a pas de table "état courant" dédiée
+   * — on privilégie donc les données fraîches d'une collecte tout juste lancée dans CETTE page (même
+   * maven_key, posées en data-attribute par projetActuator() dans index-projet.js) ; sinon on relit
+   * le dernier JSON connu (historique.actuator_info) côté serveur. */
   const $actuatorPastille = $('#js-actuator-pastille');
   let actuatorJson = null;
   let actuatorStatut = 'grise';
@@ -553,6 +555,10 @@ export const remplissage = async function (maven_key) {
       actuatorJson = JSON.parse($actuatorPastille.attr('data-actuator-json'));
       actuatorStatut = (actuatorJson && actuatorJson.code === 200) ? 'verte' : 'rouge';
     } catch (e) {
+      // JSON invalide : l'erreur est volontairement ignorée, car le bloc suivant relit les données côté serveur.
+      sessionStorage.setItem('ma_moulinette_peinture', 'Erreur - récupération des informations Actuator.');
+      console.error(e);
+      log(' - ❌ [Peinture] Affichage des informations Actuator en échec (JSON invalide).');
       actuatorJson = null;
     }
   }
@@ -689,8 +695,8 @@ export const remplissage = async function (maven_key) {
     rci_mesures.dataset.rciMesuresJson = JSON.stringify(t.rci_mesures_json || []);
 
     /**
-     * Tableau détaillé de la modale (#modal-affiche-mesures-rci) : RCI, taux
-     * de dette (100 - RCI) et note, pour le global et chaque module.
+     * Tableau détaillé de la modale (#modal-affiche-mesures-rci) : RCI, taux de dette (100 - RCI) et
+     * note, pour le global et chaque module.
      */
     const rciMesures = t.rci_mesures_json ?? {};
     const remplitColonneRci = (suffixe, prefixe) => {
@@ -722,9 +728,8 @@ export const remplissage = async function (maven_key) {
   }
 
   /**
-   * On récupère l'Empreinte Écologique (plugins SonarQube Creedengo,
-   * activable via CREEDENGO_ENABLED) : null si désactivé ou jamais
-   * collectée, affiché "-" via displayNumber() (convention standard).
+   * On récupère l'Empreinte Écologique (plugins SonarQube Creedengo, activable via CREEDENGO_ENABLED) :
+   * null si désactivé ou jamais collectée, affiché "-" via displayNumber() (convention standard).
    */
   const optionsEcoConception = {
     url: `${serveur()}/api/secure/peinture/projet/eco-conception`,
@@ -781,11 +786,10 @@ export const remplissage = async function (maven_key) {
   }
 
   /**
-   * On récupère l'Accessibilité (tag SonarQube `accessibility`) : null si
-   * jamais collectée, affiché "-" via displayNumber().
-   * On pose le détail complet (réponse API) sur le dataset de #js-accessibility-anomalies pour qu'enregistrement.js puisse le relire et alimenter
-   * historique.accessibility_* via le pipeline interactif (Collecte → Peinture → Enregistrer).
-   */
+   * On récupère l'Accessibilité (tag SonarQube `accessibility`) : null si jamais collectée, affiché "-"
+   * via displayNumber(). On pose le détail complet (réponse API) sur le dataset de
+   * #js-accessibility-anomalies pour qu'enregistrement.js puisse le relire et alimenter
+   * historique.accessibility_* via le pipeline interactif (Collecte → Peinture → Enregistrer).*/
   const optionsAccessibility = {
     url: `${serveur()}/api/secure/peinture/projet/accessibility`,
     type: 'POST',
@@ -853,9 +857,8 @@ export const remplissage = async function (maven_key) {
   }
 
   /**
-   * On récupère les mesures :
-   * lignes, coverage fonctionnelle, ration de dette technique, duplication, tests unitaires et le nombre de défaut.
-   */
+   * On récupère les mesures : lignes, coverage fonctionnelle, ration de dette technique, duplication,
+   * tests unitaires et le nombre de défaut.*/
   const optionsMesures = {
     url: `${serveur()}/api/secure/peinture/projet/mesures`,
     type: 'POST',
@@ -885,10 +888,10 @@ export const remplissage = async function (maven_key) {
       return;
     }
 
-    /* MODIF 2026-05-06 : on expose la totalité du payload
-     * (~80 champs renvoyés par ApiPeintureController::peintureProjetMesures) dans un
-     * objet global pour que enregistrement.js puisse l'envoyer en INSERT sans avoir
-     * a poser un dataset DOM par valeur. */
+    /**
+     * MODIF 2026-05-06 : on expose la totalité du payload (~80 champs renvoyés par
+     * ApiPeintureController::peintureProjetMesures) dans un objet global pour que enregistrement.js
+     * puisse l'envoyer en INSERT sans avoir à poser un dataset DOM par valeur. */
     window.peintureData = t;
 
     /** On affiche les langages supportés */
@@ -899,7 +902,7 @@ export const remplissage = async function (maven_key) {
     /** Calcule la somme des valeurs */
     for (const key in jsonObject) {
       if (jsonObject.hasOwnProperty(key)) {
-        total += parseFloat(jsonObject[key]);
+        total += Number.parseFloat(jsonObject[key]);
       }
     }
 
@@ -910,7 +913,7 @@ export const remplissage = async function (maven_key) {
     for (const key in jsonObject) {
       if (jsonObject.hasOwnProperty(key)) {
         i++;
-        const value = parseFloat(jsonObject[key]);
+        const value = Number.parseFloat(jsonObject[key]);
         const percentage = (value / total) * 100;
         const ligne = new Intl.NumberFormat('fr-FR', { style: 'decimal' }).format(jsonObject[key])
         const item = `<span tabindex="${i}" class="nasa label-langage tool-tip-langage">
@@ -970,9 +973,9 @@ export const remplissage = async function (maven_key) {
 
     /**
      * Notes SonarQube pour la version courante.
-     * Les ratings (reliability/security/sqale) viennent de la réponse mesures
-     * sous forme de lettres 'A'..'E' (déjà converties par BuildMapHistoryService).
-     * Si null/absent : affichage "-" sans classe couleur.
+     * Les ratings (reliability/security/sqale) viennent de la réponse mesures sous forme de lettres
+     * 'A'..'E' (déjà converties par BuildMapHistoryService). Si null/absent : affichage "-" sans classe
+     * couleur.
      */
     const colorByRating = {
       'A': 'note-vert1',
@@ -1097,14 +1100,13 @@ export const remplissage = async function (maven_key) {
     $('#js-dette-vulnerability').html(t.detteVulnerability);
     $('#js-dette-code-smell').html(t.detteCodeSmell);
 
-    /* MODIF 2026-10-11 : pose un data-attribute, ou le SUPPRIME si value est
-     * null/undefined (frontend/backend/autre/inconnu + scope désormais
-     * nullables, cf. ApiPeintureController). Un dataset JS ne peut pas
-     * stocker `null` : `element.dataset.x = null` le convertit en la chaîne
-     * littérale "null", qu'enregistrement.js relirait tel quel et enverrait
-     * au backend — cassant l'INSERT sur une colonne INT. Supprimer
-     * l'attribut fait lire `undefined` par enregistrement.js, omis du JSON
-     * envoyé, donc traité comme absent côté backend (`?? null`). */
+    /**
+     * MODIF 2026-10-11 : pose un data-attribute, ou le SUPPRIME si value est null/undefined
+     * (frontend/backend/autre/inconnu + scope désormais nullables, cf. ApiPeintureController). Un
+     * dataset JS ne peut pas stocker `null` : `element.dataset.x = null` le convertit en la chaîne
+     * littérale "null", qu'enregistrement.js relirait tel quel et enverrait au backend — cassant
+     * l'INSERT sur une colonne INT. Supprimer l'attribut fait lire `undefined` par enregistrement.js,
+     * omis du JSON envoyé, donc traité comme absent côté backend (`?? null`). */
     const setDataOrOmit = (element, key, value) => {
       if (value === null || value === undefined) {
         delete element.dataset[key];
@@ -1116,16 +1118,17 @@ export const remplissage = async function (maven_key) {
     /** Historique */
     const t13 = document.getElementById('js-dette');
     t13.dataset.detteMinute = t.detteMinute;
-    /* MODIF 2026-10-06 : répartition par portée SonarQube (MAIN/TEST) globale,
-     * relue par enregistrement.js — même pattern que detteMinute ci-dessus. */
+    /**
+     * MODIF 2026-10-06 : répartition par portée SonarQube (MAIN/TEST) globale, relue par enregistrement.
+     * js — même pattern que detteMinute ci-dessus. */
     setDataOrOmit(t13, 'scopeMain', t.scope_main);
     setDataOrOmit(t13, 'scopeTest', t.scope_test);
 
-    /* MODIF 2026-10-08 : résumé "Scope Main/Test" affiché sur la page Projet —
-     * part respective du code source (MAIN) et du code de test (TEST) parmi
-     * les anomalies. Les deux pourcentages sont affichés côte à côte pour
-     * éviter qu'un "0 %" isolé ne soit lu comme une erreur plutôt qu'une
-     * vraie absence d'anomalie côté test. */
+    /**
+     * MODIF 2026-10-08 : résumé "Scope Main/Test" affiché sur la page Projet — part respective du code
+     * source (MAIN) et du code de test (TEST) parmi les anomalies. Les deux pourcentages sont affichés
+     * côte à côte pour éviter qu'un "0 %" isolé ne soit lu comme une erreur plutôt qu'une vraie absence
+     * d'anomalie côté test. */
     const scopeTotal = Number(t.scope_main) + Number(t.scope_test);
     const scopeMainPercent = scopeTotal > 0 ? (Number(t.scope_main) / scopeTotal) * cent : null;
     const scopeTestPercent = scopeTotal > 0 ? (Number(t.scope_test) / scopeTotal) * cent : null;
@@ -1133,9 +1136,9 @@ export const remplissage = async function (maven_key) {
     $('#js-scope-separator').html('/');
     $('#js-scope-test-percent').html(displayPercent(scopeTestPercent));
 
-    /* MODIF 2026-10-08 : tableau détaillé de la modale (#modal-affiche-scope) —
-     * nombre d'anomalies MAIN/TEST et part du scope TEST, global et par
-     * catégorie. Même pattern que remplitColonneRci (lignes ~701 plus haut). */
+    /**
+     * MODIF 2026-10-08 : tableau détaillé de la modale (#modal-affiche-scope) — nombre d'anomalies
+     * MAIN/TEST et part du scope TEST, global et par catégorie. Même pattern que remplitColonneRci. */
     const remplitColonneScope = (suffixe, main, test) => {
       const total = Number(main) + Number(test);
       const testPercent = total > 0 ? (Number(test) / total) * cent : null;
@@ -1148,8 +1151,9 @@ export const remplissage = async function (maven_key) {
     remplitColonneScope('vulnerability', t.vulnerability_scope_main, t.vulnerability_scope_test);
     remplitColonneScope('code-smell', t.code_smell_scope_main, t.code_smell_scope_test);
 
-    /* MODIF 2026-10-08 : JSON brut relu par index-projet.js pour construire
-     * le graphique de la modale (même pattern que dataset.rciMesuresJson). */
+    /**
+     * MODIF 2026-10-08 : JSON brut relu par index-projet.js pour construire le graphique de la modale
+     * (même pattern que dataset.rciMesuresJson). */
     t13.dataset.scopeMesuresJson = JSON.stringify({
       global_main: t.scope_main, global_test: t.scope_test,
       bug_main: t.bug_scope_main, bug_test: t.bug_scope_test,
@@ -1162,6 +1166,7 @@ export const remplissage = async function (maven_key) {
     $('#js-separator-bug').html('|');
 
     $('#js-nombre-vulnerability').html(displayNumber(t.vulnerability));
+    $('#js-separator-vulnerability').html('|');
     $('#js-nombre-mauvaise-pratique').html(displayNumber(t.code_smell_total));
     /** 10000 = le nombre max des retours possibles */
     if (Number(t.code_smell_total) === dixMille) {
@@ -1183,11 +1188,11 @@ export const remplissage = async function (maven_key) {
     setDataOrOmit(t16, 'codeSmellScopeMain', t.code_smell_scope_main);
     setDataOrOmit(t16, 'codeSmellScopeTest', t.code_smell_scope_test);
 
-    /* Répartition modules */
-    /* MODIF 2026-10-11 : frontend/backend/autre/inconnu peuvent désormais être
-     * null (aucune collecte d'anomalies pour ce projet) — à distinguer de
-     * "collecté, zéro anomalie par module". Les 4 champs viennent de la même
-     * ligne en base, donc soit tous numériques, soit tous null ensemble. */
+    /**
+     * Répartition modules
+     * MODIF 2026-10-11 : frontend/backend/autre/inconnu peuvent désormais être null (aucune collecte
+     * d'anomalies pour ce projet) — à distinguer de "collecté, zéro anomalie par module". Les 4 champs
+     * viennent de la même ligne en base, donc soit tous numériques, soit tous null ensemble. */
     const categories = [
       { key: 'frontend', elCount: '#js-nombre-frontend', elPercent: '#js-nombre-frontend-percent', dataAttr: 'nombreFrontend' },
       { key: 'backend', elCount: '#js-nombre-backend', elPercent: '#js-nombre-backend-percent', dataAttr: 'nombreBackend' },
@@ -1205,8 +1210,7 @@ export const remplissage = async function (maven_key) {
     const htmlPad2 = '<span style="color:#fff;">00</span>';
 
     /**
-     * Retourne le padding invisible pour aligner les pourcentages
-     * (<10% → "00", 10-99% → "0", 100% → "")
+     * Retourne le padding invisible pour aligner les pourcentages (<10% → "00", 10-99% → "0", 100% → "")
      */
     const percentPadding = function (ratio) {
       const pct = ratio * 100;
@@ -1354,16 +1358,15 @@ export const remplissage = async function (maven_key) {
       return;
     }
 
-
     $('#js-bug-blocker').html(displayNumber(t.bugBlocker));
     $('#js-bug-critical').html(displayNumber(t.bugCritical));
     $('#js-bug-major').html(displayNumber(t.bugMajor));
     $('#js-bug-minor').html(displayNumber(t.bugMinor));
     $('#js-bug-info').html(displayNumber(t.bugInfo));
 
-    if (t.bug_real > 0) {
-      //bug_real = bug_total - bug_info
-      $('#js-nombre-bug-real').html(`( ${displayNumber(t.bug_real)})`);
+    if (t.BugRealTotal > 0) {
+      //BugRealTotal = bug_total - bug_info
+      $('#js-nombre-bug-real').html(`${displayNumber(t.BugRealTotal)}`);
     }
     else {
       $('#js-nombre-bug-real').html('-');
@@ -1397,6 +1400,14 @@ export const remplissage = async function (maven_key) {
     t36.dataset.vulnerabilityMinor = t.vulnerabilityMinor;
     t37.dataset.vulnerabilityInfo = t.vulnerabilityInfo;
 
+    if (t.VulnerabilityRealTotal > 0) {
+      //VulnerabilityRealTotal = vulnerability_total - vulnerability_info
+      $('#js-nombre-vulnerability-real').html(`${displayNumber(t.VulnerabilityRealTotal)}`);
+    }
+    else {
+      $('#js-nombre-vulnerability-real').html('-');
+    }
+
     $('#js-code-smell-blocker').html(displayNumber(t.codeSmellBlocker));
     $('#js-code-smell-critical').html(displayNumber(t.codeSmellCritical));
     $('#js-code-smell-major').html(displayNumber(t.codeSmellMajor));
@@ -1420,6 +1431,21 @@ export const remplissage = async function (maven_key) {
     t40.dataset.codeSmellMajor = t.codeSmellMajor;
     t41.dataset.codeSmellMinor = t.codeSmellMinor;
     t42.dataset.codeSmellInfo = t.codeSmellInfo;
+
+    /**
+     * MODIF 2026-12-01 : total "réel" des violations (bug+vulnerability+code_smell, hors INFO), affiché
+     * à côté du total brut SonarQube (t.violations, rempli par peintureProjetMesures - endpoint
+     * distinct, cf. plus haut) - même principe que les 3 lignes "Type" ci-dessus, à garder visible
+     * (valeur brute ET valeur corrigée).
+     */
+    const violationsReal = Number(t.BugRealTotal) + Number(t.VulnerabilityRealTotal) + Number(t.CodeSmellRealTotal);
+    $('#js-separator-violations').html('|');
+    if (violationsReal > 0) {
+      $('#js-violations-real').html(`${displayNumber(violationsReal)}`);
+    }
+    else {
+      $('#js-violations-real').html('-');
+    }
 
     log(' - 🎨 [Peinture] Affichage des informations sur le détail des anomalies.');
   } catch (error) {

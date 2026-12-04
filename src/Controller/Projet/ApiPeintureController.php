@@ -122,8 +122,8 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for peintureProjetVersion]
-     * Récupère les informations sur le projet : type de version, dernière version,
-     * date de l'audit
+     *
+     * Récupère les informations sur le projet : type de version, dernière version, date de l'audit
      *
      * @param Request $request
      *
@@ -220,6 +220,7 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for peintureProjetRci]
+     *
      * Récupère les mesures RCi de la table.
      *
      * @param Request $request
@@ -292,11 +293,10 @@ class ApiPeintureController extends AbstractController
         }
 
         /**
-         * MODIF 2026-09-29 : selectMesuresRci() utilise fetchAssociative() —
-         * 'liste' vaut soit la ligne (array), soit false si le projet n'a
-         * jamais eu de collecte RCI. Lecture via '??' (silencieuse si la clé
-         * est absente) puis normalisation en [] pour éviter tout accès à un
-         * offset sur un booléen. */
+         * MODIF 2026-09-29 : selectMesuresRci() utilise fetchAssociative() — 'liste' vaut soit la ligne
+         * (array), soit false si le projet n'a jamais eu de collecte RCI. Lecture via '??' (silencieuse
+         * si la clé est absente) puis normalisation en [] pour éviter tout accès à un offset sur un
+         * booléen. */
         $mesuresRciListe = $mesures_RCI['liste'] ?? false;
         $l = is_array($mesuresRciListe) ? $mesuresRciListe : [];
         $rci_mesures_json = [
@@ -334,6 +334,7 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for peintureProjetEcoConception]
+     *
      * Récupère l'Empreinte Écologique (plugins SonarQube Creedengo) de la table.
      *
      * @param Request $request
@@ -406,9 +407,9 @@ class ApiPeintureController extends AbstractController
         }
 
         /**
-         * selectEcoConception() utilise fetchAssociative() — 'liste' vaut soit
-         * la ligne (array), soit false si le projet n'a jamais eu de collecte
-         * Empreinte Écologique. Même pattern que peintureProjetRci. */
+         * selectEcoConception() utilise fetchAssociative() — 'liste' vaut soit la ligne (array), soit
+         * false si le projet n'a jamais eu de collecte Empreinte Écologique. Même pattern que
+         * peintureProjetRci. */
         $ecoConceptionListe = $ecoConception['liste'] ?? false;
         $l = is_array($ecoConceptionListe) ? $ecoConceptionListe : [];
 
@@ -437,6 +438,7 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for peintureProjetAccessibility]
+     *
      * Récupère l'Accessibilité (tag SonarQube `accessibility`) de la table.
      *
      * @param Request $request
@@ -540,6 +542,7 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for peintureProjetMesures]
+     *
      * Récupère les informations sur le projet : type de version, dernière version,
      * date de l'audit
      *
@@ -640,10 +643,10 @@ class ApiPeintureController extends AbstractController
 
         /**
          * MODIF 2026-05-06 : Comptes NoSonar et To do par langage : la table mesures ne les stocke pas,
-         * il faut interroger les tables de detail (no_sonar, to do) qui ont 1 ligne
-         * par occurrence. Les repos exposent deja un GROUP BY rule, on mappe ensuite
-         * vers les noms de colonnes attendus par historique. Ces valeurs partent
-         * via window.peintureData -> spread payload -> insert historique. */
+         * il faut interroger les tables de detail (no_sonar, to do) qui ont 1 ligne par occurrence.
+         * Les repos exposent deja un GROUP BY rule, on mappe ensuite vers les noms de colonnes attendus
+         * par historique. Ces valeurs partent via window.peintureData -> spread payload -> insert
+         * historique. */
         $noSonarRepos = $this->em->getRepository(NoSonar::class);
         $todoRepos = $this->em->getRepository(Todo::class);
         $noSonarRaw = $noSonarRepos->selectNoSonarRuleGroupByRule(['maven_key' => $maven_key]);
@@ -759,6 +762,7 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for aggregateNoSonarByRule]
+     *
      * Mappe le résultat de selectNoSonarRuleGroupByRule (liste de [rule, total])
      * vers l'array attendu par window.peintureData -> historique.
      *
@@ -860,6 +864,7 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for peintureProjetAnomalie]
+     *
      * Récupère les informations sur la dette technique et les anomalies
      *
      * @param Request $request
@@ -956,11 +961,10 @@ class ApiPeintureController extends AbstractController
         $severityMinor = $anomalie['liste'][0]['minor'];
 
         /**
-         * MODIF 2026-10-11 : ?? 0 -> ?? null (frontend/backend/autre/inconnu + scope) —
-         * une mesure jamais collectée (aucune ligne anomalie pour ce projet) doit
-         * déclencher l'affichage "-" côté UI, pas laisser croire à "zéro anomalie
-         * mesurée". Colonnes NOT NULL en base, seule la ligne elle-même peut être
-         * absente (pas de collecte d'anomalies pour ce projet). */
+         * MODIF 2026-10-11 : ?? 0 -> ?? null (frontend/backend/autre/inconnu + scope) — une mesure
+         * jamais collectée (aucune ligne anomalie pour ce projet) doit déclencher l'affichage "-" côté
+         * UI, pas laisser croire à "zéro anomalie mesurée". Colonnes NOT NULL en base, seule la ligne
+         * elle-même peut être absente (pas de collecte d'anomalies pour ce projet). */
         /** Module */
         $frontend = $anomalie['liste'][0]['frontend'] ?? null;
         $backend = $anomalie['liste'][0]['backend'] ?? null;
@@ -968,8 +972,7 @@ class ApiPeintureController extends AbstractController
         $inconnu = $anomalie['liste'][0]['inconnu'] ?? null;
 
         /**
-         * MODIF 2026-10-06 : répartition par portée SonarQube (MAIN/TEST),
-         * globale et par catégorie. */
+         * MODIF 2026-10-06 : répartition par portée SonarQube (MAIN/TEST), globale et par catégorie. */
         $scopeMain = $anomalie['liste'][0]['scope_main'] ?? null;
         $scopeTest = $anomalie['liste'][0]['scope_test'] ?? null;
         $bugScopeMain = $anomalie['liste'][0]['bug_scope_main'] ?? null;
@@ -1013,7 +1016,10 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
+     * [Description for computeDeltas]
+     *
      * MODIF 2026-05-15 : endpoint drill-down loggers.
+     *
      * Retourne 4 datasets pour la page projet et sa modale :
      *   - breakdown_level     : nb par niveau (info/warn/error/debug)
      *   - breakdown_framework : nb par framework (SLF4J / Commons Logging / "—")
@@ -1090,6 +1096,7 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for peintureProjetAnomalieDetails]
+     *
      * Récupère le détails des anomalies pour chaque type
      *
      * @param Request $request
@@ -1187,8 +1194,35 @@ class ApiPeintureController extends AbstractController
             + (int) ($row['code_smell_major'] ?? 0)
             + (int) ($row['code_smell_minor'] ?? 0)
             + (int) ($row['code_smell_info'] ?? 0);
-        // on considère que les code smell de sévérité "info" ne sont pas des vrais code smell (pas de dette technique associée)
+        /**
+         * MODIF 2026-12-01 : reformulé - on exclut les code smell de sévérité "info" du DÉCOMPTE
+         * affiché (choix métier : une info est souvent liée à une règle d'entreprise et non pas un vrai
+         * défaut). Attention, ceci ne présuppose rien sur la dette technique (sqale_index) elle-même :
+         * ma-moulinette ne collecte jamais l'effort de remédiation ventilé par sévérité (seulement un
+         * total par type, INFO inclus), donc on ne peut ni confirmer ni infirmer depuis ce code qu'une
+         * issue "info" a ou non un coût réel chez SonarQube (l'effort dépend de la règle, pas de la
+         * sévérité). */
         $codeSmellRealTotal = (int) ($codeSmellTotal - (int) ($row['code_smell_info'] ?? 0));
+
+        /**
+         * MODIF 2026-12-01 : même raisonnement pour les bugs et les vulnérabilités (une anomalie de
+         * sévérité "info" ne représente pas une vraie dette/un vrai risque, souvent liée à une règle
+         * d'entreprise plutôt qu'à un vrai défaut) - calcul "réel" (hors INFO) ajouté sur le même
+         * modèle que CodeSmellRealTotal ci-dessus, pour les 2 autres types.
+         */
+        $bugTotal = (int) ($row['bug_blocker'] ?? 0)
+            + (int) ($row['bug_critical'] ?? 0)
+            + (int) ($row['bug_major'] ?? 0)
+            + (int) ($row['bug_minor'] ?? 0)
+            + (int) ($row['bug_info'] ?? 0);
+        $bugRealTotal = (int) ($bugTotal - (int) ($row['bug_info'] ?? 0));
+
+        $vulnerabilityTotal = (int) ($row['vulnerability_blocker'] ?? 0)
+            + (int) ($row['vulnerability_critical'] ?? 0)
+            + (int) ($row['vulnerability_major'] ?? 0)
+            + (int) ($row['vulnerability_minor'] ?? 0)
+            + (int) ($row['vulnerability_info'] ?? 0);
+        $vulnerabilityRealTotal = (int) ($vulnerabilityTotal - (int) ($row['vulnerability_info'] ?? 0));
 
         return new JsonResponse([
             "code" => 200,
@@ -1197,11 +1231,13 @@ class ApiPeintureController extends AbstractController
             "bugMajor" => $bugMajor,
             "bugMinor" => $bugMinor,
             "bugInfo" => $bugInfo,
+            "BugRealTotal" => $bugRealTotal,
             "vulnerabilityBlocker" => $vulnerabilityBlocker,
             "vulnerabilityCritical" => $vulnerabilityCritical,
             "vulnerabilityMajor" => $vulnerabilityMajor,
             "vulnerabilityMinor" => $vulnerabilityMinor,
             "vulnerabilityInfo" => $vulnerabilityInfo,
+            "VulnerabilityRealTotal" => $vulnerabilityRealTotal,
             "CodeSmellRealTotal" => $codeSmellRealTotal,
             "codeSmellBlocker" => $codeSmellBlocker,
             "codeSmellCritical" => $codeSmellCritical,
@@ -1213,6 +1249,7 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for peintureProjetHotspots]
+     *
      * Récupère les hotspots du projet
      *
      * @param Request $request
@@ -1303,10 +1340,11 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On calcul la note sonar
-         *  La requête countHotspotsStatus retourne le COUNT(*) sous l'alias 'nombre'.
-         *  La note suit la convention SonarQube security_review_rating :
-         *  ratio reviewed / (reviewed + toReview) * 100 -> A:>=80 B:>=70 C:>=50 D:>=30 E:<30.
+        /**
+         * On calcul la note sonar
+         * La requête countHotspotsStatus retourne le COUNT(*) sous l'alias 'nombre'.
+         * La note suit la convention SonarQube security_review_rating :
+         * ratio reviewed / (reviewed + toReview) * 100 -> A:>=80 B:>=70 C:>=50 D:>=30 E:<30.
          */
         $nbToReview = (int) ($toReview['nombre'][0]['nombre'] ?? 0);
         $nbReviewed = (int) ($reviewed['nombre'][0]['nombre'] ?? 0);
@@ -1320,6 +1358,7 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for peintureProjetHotspotsDetails]
+     *
      * Récupère le détails des hotspots du projet
      *
      * @param Request $request
@@ -1430,13 +1469,14 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for peintureProjetNoSonar]
+     *
      * Récupère les exclusions noSonar et suppressWarning pour Java
      *
      * @param Request $request
      *
      * @return JsonResponse
      *
-     * @author    Laurent HADJADJ <laurent_h@me.com>
+     * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     #[Route('/api/secure/peinture/projet/nosonar', name: 'peinture_projet_nosonar', methods: ['POST'])]
@@ -1533,9 +1573,8 @@ class ApiPeintureController extends AbstractController
         $total = $suppressWarning + $noPmd + $checkStyle + $totalNoSonar;
 
         /**
-         * MODIF 2026-05-06 : ajout de la liste détaillée
-         * (rule + component + line) pour alimenter le tableau "Liste des fichiers"
-         * de la modale Detail NoSonar. */
+         * MODIF 2026-05-06 : ajout de la liste détaillée (rule + component + line) pour alimenter
+         * le tableau "Liste des fichiers" de la modale Detail NoSonar. */
         $details = $noSonarRepos->selectNoSonarComponentOrderByRule($map);
         if ($details['code'] !== 200) {
             $this->logger->error('[Collecte-Peinture] ❌ Échec de la requête selectNoSonarComponentOrderByRule.', [
@@ -1572,13 +1611,14 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for peintureProjetTodo]
+     *
      * Récupère les tags to do pour : java, js, ts, html et xml
      *
      * @param Request $request
      *
      * @return JsonResponse
      *
-     * @author    Laurent HADJADJ <laurent_h@me.com>
+     * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     #[Route('/api/secure/peinture/projet/todo', name: 'peinture_projet_todo', methods: ['POST'])]
@@ -1641,9 +1681,8 @@ class ApiPeintureController extends AbstractController
         }
 
         /**
-         * MODIF 2026-05-06 : ajout python, php, ruby
-         * (l'API renvoyait 5 langages, modale incomplete cote front).
-         * `web` correspond au scope HTML/JSP/templates SonarQube (rule Web:S1135). */
+         * MODIF 2026-05-06 : ajout python, php, ruby (l'API renvoyait 5 langages, modale incomplète
+         * côté front). `web` correspond au scope HTML/JSP/templates SonarQube (rule Web:S1135). */
         $todo = $java = $javascript = $typescript = $html = $xml = 0;
         $python = $php = $ruby = 0;
 
@@ -1793,9 +1832,8 @@ class ApiPeintureController extends AbstractController
         }
 
         /**
-         * MODIF 2026-05-04 : sentinel -1 → null.
-         * `null` signifie "pas de données" (plugin SonarQube logger inactif sur ce projet),
-         * différent de `0` qui signifie "0 logger collecté".
+         * MODIF 2026-05-04 : sentinel -1 → null. `null` signifie "pas de données" (plugin SonarQube
+         * logger inactif sur ce projet), différent de `0` qui signifie "0 logger collecté".
          * Le frontend (displayHelper.displayNumber) affiche '-' pour null et '0' pour 0. */
         $loggerInfo = $loggerWarn = $loggerError = $loggerDebug = $total = null;
         $loggerInfoPct = $loggerWarnPct = $loggerErrorPct = $loggerDebugPct = null;
@@ -1831,6 +1869,8 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
+     * [Description for peintureProjetActuator]
+     *
      * Lit le dernier JSON actuator_info connu (colonne historique.actuator_info)
      * pour peindre la pastille + la modale Actuator de la page Projet.
      *
@@ -1917,6 +1957,7 @@ class ApiPeintureController extends AbstractController
 
     /**
      * [Description for parseLanguageDistribution]
+     *
      * Parse la valeur de ncloc_language_distribution de SonarQube.
      * Formats acceptes :
      *   - SonarQube 2026 :  "java=1234;ruby=56;xml=12"  (equal + semicolon)
