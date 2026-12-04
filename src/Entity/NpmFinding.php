@@ -20,11 +20,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description NpmFinding]
- * Jointure ternaire scan x dependency x vulnerability. Snapshot
- * severity/cvss au moment du scan, plus 3 dimensions sans équivalent DC :
- * isDirect (dépendance directe ou transitive), fixAvailable (source fiable
- * côté npm, contrairement au fixedVersion DC retiré faute de fiabilité),
- * isProd (nullable — voir commentaire sur la colonne).
+ *
+ * Jointure ternaire scan x dependency x vulnerability. Snapshot severity/cvss au moment du scan,
+ * plus 3 dimensions sans équivalent DC : isDirect (dépendance directe ou transitive), fixAvailable
+ * (source fiable côté npm, contrairement au fixedVersion DC retiré faute de fiabilité), isProd
+ * (nullable — voir commentaire sur la colonne).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -86,10 +86,10 @@ class NpmFinding
     )]
     private ?string $cvssAtScan = null;
 
-    /* MODIF 2026-11-20 : plage de version vulnérable constatée à ce scan
-     * (vulnerabilities[name].range du JSON) — PAS une version installée
-     * exacte, npm audit --json ne la restitue pas de façon fiable. Affichée
-     * telle quelle, sans fausse précision. */
+    /**
+     * MODIF 2026-11-20 : plage de version vulnérable constatée à ce scan (vulnerabilities[name].range
+     * du JSON) — PAS une version installée exacte, npm audit --json ne la restitue pas de façon fiable.
+     * Affichée telle quelle, sans fausse précision. */
     #[ORM\Column(
         name: 'range',
         type: Types::STRING,
@@ -98,14 +98,12 @@ class NpmFinding
     )]
     private ?string $range = null;
 
-    /* MODIF 2026-11-20 : version réellement installée, quand on peut la
-     * connaître — npm audit --json seul ne la restitue jamais (voir le
-     * commentaire sur $range). Alimentée uniquement si la CI a aussi
-     * envoyé un rapport "installed" (npm ls --all --json) dans l'enveloppe
-     * d'upload ; reste null sinon. Si l'arbre installed contient plusieurs
-     * versions distinctes du même paquet (conflit de résolution npm), les
-     * deux sont conservées, jointes par ", " plutôt que d'en choisir une
-     * arbitrairement. */
+    /**
+     * MODIF 2026-11-20 : version réellement installée, quand on peut la connaître — npm audit --json
+     * seul ne la restitue jamais (voir le commentaire sur $range). Alimentée uniquement si la CI a aussi
+     * envoyé un rapport "installed" (npm ls --all --json) dans l'enveloppe d'upload ; reste null sinon.
+     * Si l'arbre installed contient plusieurs versions distinctes du même paquet (conflit de résolution
+     * npm), les deux sont conservées, jointes par ", " plutôt que d'en choisir une arbitrairement. */
     #[ORM\Column(
         name: 'installed_version',
         type: Types::STRING,
@@ -145,13 +143,12 @@ class NpmFinding
     )]
     private ?bool $fixIsSemVerMajor = null;
 
-    /* MODIF 2026-11-20 : npm audit --json seul ne dit pas si CE paquet
-     * vulnérable est en prod ou en dev. null = un seul rapport reçu pour
-     * l'instant (croisement avec le rapport "prod-only" pas encore fait) ;
-     * true/false = déterminé après croisement des 2 rapports (voir
-     * NpmProcessingQueue::SCOPE_*). Volontairement PAS un bool avec défaut
-     * false : ne jamais sous-estimer silencieusement le risque prod avant
-     * d'avoir la vraie réponse. */
+    /**
+     * MODIF 2026-11-20 : npm audit --json seul ne dit pas si CE paquet vulnérable est en prod ou en
+     * dev. null = un seul rapport reçu pour l'instant ;
+     * true/false = déterminé après croisement des 2 rapports (voir NpmProcessingQueue::SCOPE_*).
+     * Volontairement PAS un bool avec défaut
+     * false : ne jamais sous-estimer silencieusement le risque prod avant d'avoir la vraie réponse. */
     #[ORM\Column(
         name: 'is_prod',
         type: Types::BOOLEAN,

@@ -20,11 +20,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description EcoConception]
- * MODIF 2026-10-08 : entité pour l'Empreinte Écologique (plugins SonarQube
- * Creedengo creedengo-java/javascript/php/python, activable via la propriété
- * CREEDENGO_ENABLED). Snapshot courant, une ligne par maven_key.
- * Ajout de la note A-E (seuils SQALE 5/10/20/50%, identiques au RCI)
- * et du détail par langage.
+ *
+ * MODIF 2026-10-08 : entité pour l'Empreinte Écologique (plugins SonarQube Creedengo
+ * creedengo-java/javascript/php/python, activable via la propriété CREEDENGO_ENABLED).
+ * Snapshot courant, une ligne par maven_key. Ajout de la note A-E (seuils SQALE 5/10/20/50%,
+ * identiques au RCI) et du détail par langage.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

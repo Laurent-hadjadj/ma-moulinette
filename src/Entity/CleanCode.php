@@ -21,9 +21,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description CleanCode]
- * MODIF 2026-05-15 : entité pour les indicateurs
- * SonarQube 10+ collectés via facettes cleanCodeAttributeCategories,
- * impactSeverities, impactSoftwareQualities + standards OWASP/SANS/CWE.
+ *
+ * MODIF 2026-05-15 : entité pour les indicateursSonarQube 10+ collectés via facettes
+ * cleanCodeAttributeCategories, impactSeverities, impactSoftwareQualities + standards OWASP/SANS/CWE.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

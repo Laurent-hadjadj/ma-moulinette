@@ -20,9 +20,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description NpmScan]
- * Un scan = un rapport `npm audit --json` pour (projet, version, date).
- * Compteurs pré-calculés, repris directement de metadata.vulnerabilities
- * et metadata.dependencies du rapport (pas de recalcul applicatif).
+ *
+ * Un scan = un rapport `npm audit --json` pour (projet, version, date). Compteurs pré-calculés,
+ * repris directement de metadata.vulnerabilities et metadata.dependencies du rapport.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -90,10 +90,10 @@ class NpmScan
     )]
     private ?string $auditReportVersion = null;
 
-    /* MODIF 2026-11-20 : compteurs de vulnérabilités, repris de
-     * metadata.vulnerabilities du rapport npm audit. npm utilise "moderate",
-     * pas "medium" comme DependencyCheck — terminologie npm native conservée
-     * plutôt que forcée dans le vocabulaire DC. */
+    /**
+     * MODIF 2026-11-20 : compteurs de vulnérabilités, repris de metadata.vulnerabilities du rapport
+     * npm audit. npm utilise "moderate", pas "medium" comme DependencyCheck — terminologie npm native
+     * conservée plutôt que forcée dans le vocabulaire DC. */
     #[ORM\Column(name: 'vuln_count_critical', type: Types::INTEGER, nullable: false)]
     #[Assert\PositiveOrZero]
     private int $vulnCountCritical = 0;
@@ -118,9 +118,9 @@ class NpmScan
     #[Assert\PositiveOrZero]
     private int $vulnCountTotal = 0;
 
-    /* MODIF 2026-11-20 : ventilation des dépendances, reprise de
-     * metadata.dependencies — sans équivalent DC (pas de notion
-     * prod/dev/optional/peer pour un .jar Maven). */
+    /**
+     * MODIF 2026-11-20 : ventilation des dépendances, reprise de metadata.dependencies — sans
+     * équivalent DC (pas de notion prod/dev/optional/peer pour un .jar Maven). */
     #[ORM\Column(name: 'dep_count_prod', type: Types::INTEGER, nullable: false)]
     #[Assert\PositiveOrZero]
     private int $depCountProd = 0;

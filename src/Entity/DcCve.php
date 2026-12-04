@@ -20,8 +20,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description DcCve]
- * MODIF 2026-05-08 : référentiel global des CVE.
- * Une row = une CVE unique (deduplication par cve_id).
+ *
+ * MODIF 2026-05-08 : référentiel global des CVE. Une row = une CVE unique (deduplication par cve_id).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -45,13 +45,12 @@ class DcCve
     )]
     private int|string|null $id = null;
 
-    /* MODIF 2026-11-15 : BUG CORRIGÉ — longueur portée de 64 à 255. Le champ
-     * `name` d'une vulnerability DependencyCheck n'est pas toujours un
-     * identifiant court (CVE-YYYY-NNNNN/GHSA-...) : l'analyseur Retire.js
-     * (dépendances JS, ex. fichiers .js imbriqués dans un .war) y met un
-     * titre libre (confirmé en conditions réelles, jusqu'à 74 caractères :
-     * "ReDoS vulnerability in Autolink plugin and Advanced Tab for Dialogs
-     * plugin") — violation `value too long for type character varying(64)`
+    /**
+     * MODIF 2026-11-15 : BUG CORRIGÉ — longueur portée de 64 à 255. Le champ `name` d'une vulnerability
+     * DependencyCheck n'est pas toujours un identifiant court (CVE-YYYY-NNNNN/GHSA-...) : l'analyseur
+     * Retire.js (dépendances JS, ex. fichiers .js imbriqués dans un .war) y met un titre libre
+     * (confirmé en conditions réelles, jusqu'à 74 caractères : "ReDoS vulnerability in Autolink plugin
+     * and Advanced Tab for Dialogs plugin") — violation `value too long for type character varying(64)`
      * à l'ingestion. */
     #[ORM\Column(
         name: 'cve_id',
@@ -130,12 +129,11 @@ class DcCve
     )]
     private ?string $cvssV3Vector = null;
 
-    /* MODIF 2026-05-16 : columnDefinition explicite JSONB.
-     * Types::JSON sans definition map vers JSON simple en PostgreSQL.
-     * Les requêtes du repo utilisent jsonb_array_elements_text(c.cwes) qui
-     * exige le type JSONB (cf countProjectsByCwe, listTopCriticalCves...).
-     * Avec une colonne JSON, la fonction échoue ou retourne vide. Le DDL
-     * d'origine (migrations/POSTGRESQL/20_tables/dc_cve.sql)
+    /**
+     * MODIF 2026-05-16 : columnDefinition explicite JSONB. Types::JSON sans definition map vers JSON
+     * simple en PostgreSQL. Les requêtes du repo utilisent jsonb_array_elements_text(c.cwes) qui
+     * exige le type JSONB (cf countProjectsByCwe, listTopCriticalCves...). Avec une colonne JSON, la
+     * fonction échoue ou retourne vide. Le DDL d'origine (migrations/POSTGRESQL/20_tables/dc_cve.sql)
      * declare bien JSONB ; on aligne le mapping ORM. */
     /** @var array<int, string> */
     #[ORM\Column(

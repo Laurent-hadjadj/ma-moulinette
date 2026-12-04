@@ -11,11 +11,6 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
-/**
- * MODIF 2026-05-05 : entité créée pour aligner sur le
- * DDL portefeuille_historique.sql et les indexes idx_portefeuille_historique_action / _date.
- * Schéma identique à ProfilesHistorique (mêmes colonnes, sémantique côté portefeuille). */
-
 namespace App\Entity;
 
 use App\Repository\PortefeuilleHistoriqueRepository;
@@ -23,6 +18,13 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
+/**
+ * [Description PortefeuilleHistorique
+ *
+ * MODIF 2026-05-05 : entité créée pour aligner sur le DDL portefeuille_historique.sql et les indexes
+ * idx_portefeuille_historique_action / _date. Schéma identique à ProfilesHistorique (mêmes colonnes,
+ * sémantique côté portefeuille).
+ */
 #[ORM\Entity(repositoryClass: PortefeuilleHistoriqueRepository::class)]
 #[ORM\Table(name: "portefeuille_historique", schema: "ma_moulinette")]
 #[ORM\Index(name: 'idx_portefeuille_historique_action', columns: ['action'])]

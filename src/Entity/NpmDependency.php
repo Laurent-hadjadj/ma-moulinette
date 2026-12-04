@@ -20,10 +20,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description NpmDependency]
- * Référentiel dédupliqué des paquets npm analysés. Clé naturelle : name
- * seul — contrairement à DcDependency (sha1 d'un fichier .jar), un paquet
- * npm n'a pas de fichier binaire unique à hasher, et la version exacte
- * installée n'est pas restituée de façon fiable par npm audit --json
+ *
+ * Référentiel dé-dupliqué des paquets npm analysés. Clé naturelle : name seul — contrairement à
+ * DcDependency (sha1 d'un fichier .jar), un paquet npm n'a pas de fichier binaire unique à hasher,
+ * et la version exacte installée n'est pas restituée de façon fiable par npm audit --json
  * (seulement une plage de version vulnérable, stockée sur NpmFinding).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>

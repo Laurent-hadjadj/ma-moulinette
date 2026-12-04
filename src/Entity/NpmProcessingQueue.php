@@ -20,8 +20,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description NpmProcessingQueue]
- * File d'ingestion des rapports npm audit — même pattern que
- * DcProcessingQueue/ZapProcessingQueue.
+ *
+ * File d'ingestion des rapports npm audit — même pattern que DcProcessingQueue/ZapProcessingQueue.
  *
  * Cycle de vie d'une ligne :
  *   queued     -> insère par l'endpoint /api/secure/npm-audit/upload
@@ -114,9 +114,10 @@ class NpmProcessingQueue
     #[Assert\Choice(choices: [self::CONTENT_JSON, self::CONTENT_GZIP, self::CONTENT_ZIP, self::CONTENT_TGZ])]
     private string $contentType;
 
-    /* MODIF 2026-11-20 : contrairement a DC (projectInfo.* dans le JSON),
-     * npm audit --json ne porte aucune information projet - ces 3 champs
-     * sont donc REQUIS en header HTTP a l'upload, pas optionnels. */
+    /**
+     * MODIF 2026-11-20 : contrairement à DC (projectInfo.* dans le JSON), npm audit --json ne porte
+     * aucune information projet - ces 3 champs sont donc REQUIS en header HTTP à l'upload, non
+     * optionnels. */
     #[ORM\Column(
         name: 'project_group',
         type: Types::STRING,

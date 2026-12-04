@@ -21,8 +21,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * [Description Owasp]
  *
- * MODIF 2026-05-07 : remplacement Assert\NotNull → PositiveOrZero
- *  sur les 61 champs INTEGER (effortTotal + a1..a10 + 50 sous-niveaux Blocker/Critical/Major/Minor/Info).
+ * MODIF 2026-05-07 : remplacement Assert\NotNull → PositiveOrZero sur les 61 champs INTEGER
+ * (effortTotal + a1..a10 + 50 sous-niveaux Blocker/Critical/Major/Minor/Info).
  * MODIF 27/10/2026 : les 60 colonnes a1..a10/aN_blocker..minor + source sont remplacées
  *  par une seule colonne JSONB `categories` (classification désormais faite localement
  *  par OwaspRuleClassifierService, cf. BatchCollecteOwaspController et

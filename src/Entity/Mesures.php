@@ -222,9 +222,10 @@ class Mesures
     #[Assert\PositiveOrZero]
     private ?int $uncoveredConditions = null;
 
-    /* MODIF 2026-05-05 : ajout de coverage_rating
-     * (présent en DDL mesures.sql mais absent de l'entité, utilisé par MesuresRepository,
-     * ApiPeintureController, BuildMapHistoryService et le JS index-suivi). */
+    /**
+     * MODIF 2026-05-05 : ajout de coverage_rating (présent en DDL mesures.sql mais absent de l'entité,
+     * utilisé par MesuresRepository, ApiPeintureController, BuildMapHistoryService et le JS
+     * index-suivi). */
     #[ORM\Column(
         name: 'coverage_rating',
         type: Types::STRING,
@@ -333,8 +334,9 @@ class Mesures
     #[Assert\Range(min: 0, max: 100)]
     private ?float $duplicatedLinesDensity = null;
 
-    /* MODIF 2026-05-05 : ajout de duplicated_lines_rating
-     * (présent en DDL mesures.sql:57 mais absent de l'entité). */
+    /**
+     * MODIF 2026-05-05 : ajout de duplicated_lines_rating (présent en DDL mesures.sql:57 mais
+     * absent de l'entité). */
     #[ORM\Column(
         name: 'duplicated_lines_rating',
         type: Types::STRING,
@@ -579,13 +581,11 @@ class Mesures
     #[Assert\PositiveOrZero]
     private ?int $codeSmells = null;
 
-    /* MODIF 2026-05-05 : suppression des 5 colonnes
-     * codeSmellBlocker/Critical/Major/Minor/Info — retirées du DDL le 2026-03-30
-     * (cf. mesures.sql:11) car non utilisées dans les traitements. */
-
-    /* MODIF 2026-05-05 : DDL stocke en VARCHAR(255)
-     * (chaîne d'indicateurs SonarQube 10, ex. "TOTAL=10;HIGH=2;..."). On aligne le type
-     * de Types::INTEGER vers Types::STRING(255). */
+    /**
+     * MODIF 2026-05-05 : suppression des 5 colonnes codeSmellBlocker/Critical/Major/Minor/Info —
+     * retirées du DDL le 2026-03-30 (cf. mesures.sql:11) car non utilisées dans les traitements.
+     * MODIF 2026-05-05 : DDL stocke en VARCHAR(255) (chaîne d'indicateurs SonarQube 10, ex.
+     * "TOTAL=10;HIGH=2;..."). On aligne le type de Types::INTEGER vers Types::STRING(255). */
     #[ORM\Column(
         name: 'maintainability_issues',
         type: Types::STRING,
@@ -691,8 +691,10 @@ class Mesures
     #[Assert\PositiveOrZero]
     private ?int $bugs = null;
 
-    /* MODIF 2026-05-05 : suppression des 5 colonnes
-     * bugBlocker/Critical/Major/Minor/Info — retirées du DDL le 2026-03-30. */
+    /**
+     * MODIF 2026-05-05 : suppression des 5 colonnes bugBlocker/Critical/Major/Minor/Info —
+     * retirées du DDL le 2026-03-30.
+     */
 
     #[ORM\Column(
         name: 'reliability_issues',
@@ -763,8 +765,9 @@ class Mesures
     #[Assert\PositiveOrZero]
     private ?int $vulnerabilities = null;
 
-    /* MODIF 2026-05-05 : suppression des 5 colonnes
-     * vulnerabilityBlocker/Critical/Major/Minor/Info — retirées du DDL le 2026-03-30. */
+    /**
+     * MODIF 2026-05-05 : suppression des 5 colonnes vulnerabilityBlocker/Critical/Major/Minor/Info —
+     * retirées du DDL le 2026-03-30. */
     #[ORM\Column(
         name: 'security_issues',
         type: Types::STRING,
@@ -852,14 +855,12 @@ class Mesures
     #[Assert\PositiveOrZero]
     private ?float $securityHotspotsReviewed = null;
 
-    /* MODIF 2026-05-05  : suppression des 7 colonnes
-     * menacePotentielleToReview{High/Medium/Low} + Reviewed{High/Medium/Low} + Totale —
-     * absentes du DDL mesures.sql et non utilisées dans le code. */
-
-    /* MODIF 2026-10-11 : métriques "optionnelles" apparues entre SonarQube 26.3.0
-     * et 26.9.0, pas encore documentées/LTS par SonarSource — valeur brute,
-     * pas de note A-E. Collectées via un appel séparé non bloquant (cf.
-     * BatchCollecteMesureController), donc toujours nullable. */
+    /**
+     * MODIF 2026-05-05  : suppression des 7 colonnes menacePotentielleToReview{High/Medium/Low} +
+     * Reviewed{High/Medium/Low} + Totale — absentes du DDL mesures.sql et non utilisées dans le code.
+     * MODIF 2026-10-11 : métriques "optionnelles" apparues entre SonarQube 26.3.0 et 26.9.0, pas encore
+     * documentées/LTS par SonarSource — valeur brute, pas de note A-E. Collectées via un appel séparé
+     * non bloquant (cf. BatchCollecteMesureController), donc toujours nullable. */
     #[ORM\Column(
         name: 'maintainability_issue_severity',
         type: Types::INTEGER,

@@ -21,12 +21,10 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * [Description OwaspDetails]
  *
- * Détail individuel de chaque vulnérabilité OWASP classée (table snapshot,
- * réécrite en entier à chaque collecte comme `owasp`/`hotspot_details`) —
- * une ligne par (maven_key, referential_owasp, issue). Alimentée par
- * OwaspRuleClassifierService::classify() (clé `details`), construite à
- * partir du même appel paginé /api/issues/search que la table `owasp`
- * agrégée, sans appel SonarQube supplémentaire.
+ * Détail individuel de chaque vulnérabilité OWASP classée (table snapshot, réécrite en entier à chaque
+ * collecte comme `owasp`/`hotspot_details`) — une ligne par (maven_key, referential_owasp, issue).
+ * Alimentée par OwaspRuleClassifierService::classify() (clé `details`), construite à partir du même
+ * appel paginé /api/issues/search que la table `owasp` agrégée, sans appel SonarQube supplémentaire.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

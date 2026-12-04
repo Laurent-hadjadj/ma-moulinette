@@ -42,9 +42,9 @@ class GroupeFonctionnel
     )]
     private ?int $id = null;
 
-    /* MODIF alignement length 128 -> 32
-     * Attention la valeur dans SonarQube peut être supérieur a 32 caractères
-     * Cohérent avec Portefeuille.portefeuille qui est aussi en 32. */
+    /**
+     * MODIF alignement length 128 -> 32 Attention la valeur dans SonarQube peut être supérieur
+     * à 32 caractères. Cohérent avec Portefeuille.portefeuille qui est aussi en 32. */
     #[ORM\Column(
         name: 'groupe_fonctionnel',
         type: Types::STRING,
