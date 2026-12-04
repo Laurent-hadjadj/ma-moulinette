@@ -122,12 +122,11 @@ class DcScanRepository extends ServiceEntityRepository
     /**
      * [Description for findLatestByMavenKey]
      *
-     * MODIF 2026-05-11 : dernier scan tous-versions
-     * confondues pour un maven_key. Utilise par OwaspController pour afficher
-     * le bouton "Dependency-Check" sur la page OWASP du projet sans dépendre
-     * du breadcrumb OWASP Sonar (qui peut être absent si pas d'analyse OWASP
-     * récente). On expose les coordonnées (group, artifact, version) du
-     * scan DC trouve pour construire l'URL `dc_projet`.
+     * MODIF 2026-05-11 : dernier scan tous-versions confondues pour un maven_key. Utilisé par
+     * OwaspController pour afficher le bouton "Dependency-Check" sur la page OWASP du projet
+     * sans dépendre du breadcrumb OWASP Sonar (qui peut être absent si pas d'analyse OWASP
+     * récente). On expose les coordonnées (group, artifact, version) du scan DC trouve pour
+     * construire l'URL `dc_projet`.
      *
      * @param string $mavenKey format "group:artifact"
      * @return DcScan|null
@@ -146,18 +145,90 @@ class DcScanRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
+    /**
+     * [Description for findAllWithColonInParentLabel]
+     *
+     * MODIF 2026-12-02 : lignes dont parent_label contient encore "groupId:artifactId" (ancien
+     * défaut de parsing côté CI, cf. SocleVersionParser). Utilisé par la commande de correction
+     * app:dc:normalize-parent-label ; les nouveaux scans sont déjà normalisés à l'injection
+     * (ApiDependencyCheckUploadController), cette méthode ne sert qu'au rattrapage des lignes
+     * existantes.
+     *
+     * @return array<int, DcScan>
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    public function findAllWithColonInParentLabel(): array
+    {
+        return $this->createQueryBuilder('s')
+            ->where('s.parentLabel LIKE :pattern')
+            ->setParameter('pattern', '%:%')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * [Description for findLatestSocleByMavenKeys]
+     *
+     * MODIF 2026-12-03 : dernier socle connu (tous-versions confondues) pour un lot de maven_key —
+     * colonne "Socle" de /statistiques/projet. Un seul scan par maven_key (le plus récent), les
+     * projets sans socle déclaré (standalone) ou sans aucun scan sont absents du résultat.
+     *
+     * @param array<int, string> $mavenKeys
+     *
+     * @return array<string, array{parent_label: string, parent_version: string}>
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    public function findLatestSocleByMavenKeys(array $mavenKeys): array
+    {
+        if ($mavenKeys === []) {
+            return [];
+        }
+
+        $sql = <<<SQL
+            SELECT DISTINCT ON (s.maven_key)
+                s.maven_key,
+                s.parent_label,
+                s.parent_version
+            FROM ma_moulinette.dc_scan s
+            WHERE s.maven_key IN (:keys)
+                AND s.parent_label IS NOT NULL
+                AND s.parent_version IS NOT NULL
+            ORDER BY s.maven_key, s.scan_date DESC
+        SQL;
+
+        try {
+            $rows = $this->getEntityManager()->getConnection()
+                ->executeQuery($sql, ['keys' => $mavenKeys], ['keys' => \Doctrine\DBAL\ArrayParameterType::STRING])
+                ->fetchAllAssociative();
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $parMavenKey = [];
+        foreach ($rows as $r) {
+            $parMavenKey[$r['maven_key']] = [
+                'parent_label'   => $r['parent_label'],
+                'parent_version' => $r['parent_version'],
+            ];
+        }
+
+        return $parMavenKey;
+    }
 
     /**
      * [Description for findArchetypeScan]
      *
-     * MODIF 2026-05-12 : retrouve le scan
-     * archetype/parent-POM correspondant a un (parent_label, parent_version)
-     * declare par une app. Permet d'offrir un lien cliquable vers la page
-     * executive du BOM depuis la page executive d'une app qui en hérite.
+     * MODIF 2026-05-12 : retrouve le scan archetype/parent-POM correspondant à un
+     * (parent_label, parent_version) déclaré par une app. Permet d'offrir un lien cliquable
+     * vers la page executive du BOM depuis la page exécutive d'une app qui en hérite.
      *
      * Logique de match :
      *  - Si parent_label contient ':', on l’interprète comme "groupId:artifactId"
-     *    et on cherhe un scan correspondant strictement.
+     *    et on cherche un scan correspondant strictement.
      *  - Sinon (label simple type "springboot-socle-config"), on cherche par
      *    project_artifact seul + project_version.
      *
@@ -220,12 +291,11 @@ class DcScanRepository extends ServiceEntityRepository
         $seen = [];
         $valid = [];
         foreach ($triplets as $t) {
-            // MODIF 2026-05-15 : `?? ''` réintroduit. Bien que le
-            // @param annonce des clés obligatoires, le test
-            // testFindArchetypeScansBatchSkipsInvalidPairsWhenAllInvalid envoie
-            // explicitement des entrées partielles pour valider le filtrage
-            // défensif. PHPStan signalait `nullCoalesce.offset` mais c'est un
-            // faux positif au regard du contrat réel.
+            /**
+             * MODIF 2026-05-15 : `?? ''` réintroduit. Bien que le param annonce des clés obligatoires,
+             * le test testFindArchetypeScansBatchSkipsInvalidPairsWhenAllInvalid envoie explicitement
+             * des entrées partielles pour valider le filtrage défensif. PHPStan signalait
+             * `nullCoalesce.offset` mais c'est un faux positif au regard du contrat réel.*/
             $g = (string) ($t['group']    ?? '');
             $a = (string) ($t['artifact'] ?? '');
             $v = (string) ($t['version']  ?? '');
@@ -503,23 +573,22 @@ class DcScanRepository extends ServiceEntityRepository
      * ce passage de version améliore-t-il la posture sécu par rapport à la version précédente ?
      *
      * MODIF 2026-05-12 : tri par numéro de version sémantique (cf. App\Util\MavenVersionComparator)
-     *  au lieu de scan_date.
-     * Détecte en audit qualité : si l'utilisateur ingère v1.2.0 puis v1.1.0, le tri par scan_date faisait
-     * pointer le previous_any de v1.2.0 vers v1.0.0 (parce que v1.1.0 n'existait pas en base au moment de
-     * l'index). Avec le tri semver, peu importe l'ordre d'ingestion : on prend toujours la plus haute
-     * version strictement inférieure a la courante.
+     *  au lieu de scan_date. Détecte en audit qualité : si l'utilisateur ingère v1.2.0 puis v1.1.0,
+     * le tri par scan_date faisait pointer le previous_any de v1.2.0 vers v1.0.0 (parce que v1.1.0
+     * n'existait pas en base au moment de l'index). Avec le tri semver, peu importe l'ordre
+     * d'ingestion : on prend toujours la plus haute version strictement inférieure a la courante.
      *
      * Stratégie :
      *   1. Fetch tous les scans du projet avec une version différente (LOWER pour la comparaison
      *      case-insensitive sur le qualifier)
-     *   2. Dédupliquer par version (1 scan par version unique, le plus récent par scan_date —
+     *   2. Dé-dupliquer par version (1 scan par version unique, le plus récent par scan_date —
      *      utile si re-scans multiples d'une même version antérieure)
      *   3. Filtrer cote PHP les versions strictement inférieures à current via MavenVersionComparator::compare
      *   4. Trier semver DESC et retourner le 1er
      *
      * Limitation résiduelle : versions hors schema Maven (build hash, dates, etc.) tombent en fallback
-     * strcmp dans le comparateur, ce qui peut produire un ordre alphabétique trompeur. Acceptable pour un parc
-     * Java standard.
+     * strcmp dans le comparateur, ce qui peut produire un ordre alphabétique trompeur. Acceptable pour
+     * un parc Java standard.
      *
      * @param DcScan $current
      *
@@ -545,7 +614,7 @@ class DcScanRepository extends ServiceEntityRepository
             return null;
         }
 
-        // Dédup par version : on garde le scan le plus recent par version unique
+        // Dé-dup par version : on garde le scan le plus recent par version unique
         // (utile si la version antérieure a ete re-scannée plusieurs fois).
         $byVersion = [];
         foreach ($candidates as $scan) {
@@ -579,7 +648,8 @@ class DcScanRepository extends ServiceEntityRepository
     /**
      * [Description for listLatestPerCoupleForView]
      *
-     * MODIF 2026-05-14 : variante de listLatestPerProject qui ne retourne qu'1 ligne par couple (project_group, project_artifact) selon le mode de vue :
+     * MODIF 2026-05-14 : variante de listLatestPerProject qui ne retourne qu'1 ligne par couple
+     * (project_group, project_artifact) selon le mode de vue :
      *   - mode DEV  : dernière version ingérée (is_latest_overall = TRUE)
      *   - mode PROD : dernière version release stable (is_latest_release = TRUE)
      *
@@ -592,7 +662,7 @@ class DcScanRepository extends ServiceEntityRepository
      *
      * En mode DEV : has_release n'est pas significatif (toujours TRUE).
      *
-     * @param string                    $mode            ScanViewMode::PROD ou ScanViewMode::DEV
+     * @param string                    $mode            "ScanViewMode::PROD" ou "ScanViewMode::DEV"
      * @param array<int, string>|null   $allowedMavenKeys
      * @param bool                      $permissive       (cf. doc)
      *

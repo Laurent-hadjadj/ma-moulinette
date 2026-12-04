@@ -15,7 +15,7 @@ namespace App\Controller\DependencyCheck;
 
 use App\Controller\Traits\AppUserAware;
 use App\Repository\{DcCveRepository, DcDependencyRepository, DcFindingRepository, DcScanRepository};
-use App\Service\DependencyCheck\{DcExecutiveAnalyticsService};
+use App\Service\DependencyCheck\{DcExecutiveAnalyticsService, SocleVersionParser};
 use App\Service\{MesProjets, PdfExportService};
 use App\Service\UserAgent\UserAgentTrackingFacade;
 use App\Util\MavenVersionComparator;
@@ -38,13 +38,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *  - /dependency-check/projet/{group}/{artifact}/{vers} -> detail d'un scan
  *  - /dependency-check/dashboard                        -> vue agrégée cross-projets
  *
- * MODIF 2026-05-10 : ACL ROLE_SECURITY au niveau classe,
- * en complement du filtrage groupe_fonctionnel (cf. isProjectAccessible).
- * Avant : seul le bouton dans templates/owasp/index.html.twig était conditionné
- * par is_granted('ROLE_SECURITY'), mais l'URL /dependency-check/* était
- * accessible directement par tout ROLE_UTILISATEUR (aucun access_control
- * dédié dans security.yaml). Ne touche pas aux endpoints /api/secure/dependency-check/
- * qui restent en PUBLIC_ACCESS pour la CI (token bearer).
+ * MODIF 2026-05-10 : ACL ROLE_SECURITY au niveau classe, en complément du filtrage groupe_fonctionnel
+ * (cf. isProjectAccessible).
+ * Avant : seul le bouton dans templates/owasp/index.html.twig était conditionné par is_granted
+ * ('ROLE_SECURITY'), mais l'URL /dependency-check/* était accessible directement par tout
+ * ROLE_UTILISATEUR (aucun access_control dédié dans security.yaml). Ne touche pas aux endpoints
+ * /api/secure/dependency-check/ qui restent en PUBLIC_ACCESS pour la CI (token bearer).
  */
 #[IsGranted('ROLE_SECURITY')]
 class DependencyCheckPageController extends AbstractController
@@ -106,9 +105,8 @@ class DependencyCheckPageController extends AbstractController
     /**
      * [Description for isAnalyticsMode]
      *
-     * MODIF 2026-05-11 : determine si l'utilisateur
-     * doit voir le dashboard DC en mode "vue globale" (toutes maven_keys) ou
-     * en mode "périmètre filtre" (ses groupes_fonctionnels uniquement).
+     * MODIF 2026-05-11 : determine si l'utilisateur doit voir le dashboard DC en mode "vue globale"
+     * (toutes maven_keys) ou en mode "périmètre filtre" (ses groupes_fonctionnels uniquement).
      * Profils org-wide : RSSI, équipe sécu, chef de projet, top management.
      *
      * @return bool
@@ -124,9 +122,9 @@ class DependencyCheckPageController extends AbstractController
     /**
      * [Description for currentScopeLabel]
      *
-     * MODIF 2026-05-11 : libellé court pour le badge
-     * "périmètre" affiche en tête de dashboard. En analytics : "Vue globale".
-     * Sinon : "Périmètre : groupe1, groupe2" (liste des groupes_fonctionnels).
+     * MODIF 2026-05-11 : libellé court pour le badge "périmètre" affiche en tête de dashboard.
+     * En analytics : "Vue globale". Sinon : "Périmètre : groupe1, groupe2"
+     * (liste des groupes_fonctionnels).
      *
      * @return string
      *
@@ -148,16 +146,14 @@ class DependencyCheckPageController extends AbstractController
     /**
      * [Description for allowedMavenKeys]
      *
-     * Construit l'ensemble des maven_keys "{group}:{artifact}" accessibles
-     * à l'utilisateur connecté selon ses groupes_fonctionnels.
+     * Construit l'ensemble des maven_keys "{group}:{artifact}" accessibles à l'utilisateur connecté
+     * selon ses groupes_fonctionnels.
      *
-     * MODIF 2026-05-11 : factorisation pour mutualiser le
-     * lookup entre isProjectAccessible() (ACL strict 403 sur project-scoped)
-     * et index() (filtrage de la liste multi-projets).
+     * MODIF 2026-05-11 : factorisation pour mutualiser le lookup entre isProjectAccessible() (ACL
+     * strict 403 sur project-scoped) et index() (filtrage de la liste multi-projets).
      *
-     * Retour : array associatif ['group:artifact' => true] pour lookup O(1),
-     * ou null si l'utilisateur n'a aucun périmètre valide (groupes vides,
-     * erreur MesProjets ou liste vide).
+     * Retour : array associatif ['group:artifact' => true] pour lookup O(1), ou null si l'utilisateur
+     * n'a aucun périmètre valide (groupes vides, erreur MesProjets ou liste vide).
      *
      * @return array<string, true>|null
      *
@@ -174,6 +170,8 @@ class DependencyCheckPageController extends AbstractController
     }
 
     /**
+     * [Description for allowedMavenKeysForGroupes]
+     *
      * MODIF 2026-05-13 : variante de allowedMavenKeys() qui prend une liste de groupes
      * en argument au lieu de prendre TOUS les groupes du user. Permet de restreindre le périmètre
      * du dashboard à 1 seul groupe via la combo box "Filtrer par groupe".
@@ -227,9 +225,8 @@ class DependencyCheckPageController extends AbstractController
     private function isProjectAccessible(string $group, string $artifact): bool
     {
         /**
-         * MODIF 2026-05-16 : en mode analytics
-         * (ROLE_SECURITY_ANALYTICS) allowedMavenKeys() retourne null car l'user
-         * n'a pas de groupes. null != accès interdit = accès global. */
+         * MODIF 2026-05-16 : en mode analytics (ROLE_SECURITY_ANALYTICS) allowedMavenKeys() retourne
+         * null car l'user n'a pas de groupes. null != accès interdit = accès global. */
         if ($this->isAnalyticsMode()) {
             return true;
         }
@@ -258,12 +255,11 @@ class DependencyCheckPageController extends AbstractController
         $render = $this->genericRender();
 
         /**
-         * MODIF 2026-05-14 : lecture du mode
-         * de vue depuis le query param ?vue=prod|dev (default = prod).
-         * En mode PROD on est permissif : un couple sans release ingérée
-         * apparaît quand même avec un flag has_release=false que le template
-         * affichera bleu + badge. En mode DEV on n'affiche que les couples
-         * ayant un scan marqué is_latest_overall (cas standard). */
+         * MODIF 2026-05-14 : lecture du mode de vue depuis le query param ?vue=prod|dev
+         * (default = prod). En mode PROD on est permissif : un couple sans release ingérée
+         * apparaît quand même avec un flag has_release=false que le template affichera
+         * bleu + badge. En mode DEV on n'affiche que les couples ayant un scan marqué
+         * is_latest_overall (cas standard). */
         $vue = ScanViewMode::normalize($request->query->get('vue'));
         $render['vue'] = $vue;
 
@@ -323,7 +319,7 @@ class DependencyCheckPageController extends AbstractController
         methods: ['GET'],
         requirements: ['group' => self::REGEX, 'artifact' => self::REGEX]
     )]
-    public function history(string $group, string $artifact): Response
+    public function history(string $group, string $artifact, Request $request): Response
     {
         /**
          *
@@ -336,7 +332,7 @@ class DependencyCheckPageController extends AbstractController
          * ACL : ROLE_SECURITY (classe) + isProjectAccessible (anti-IDOR).
          *
          * MODIF 2026-05-16 : déplacée AVANT dc_projet.
-         * Why: la route `/projet/{g}/{a}/{v}` (REGEX `[A-Za-z0-9._-]+` sur version)
+         * Pourquoi: la route `/projet/{g}/{a}/{v}` (REGEX `[A-Za-z0-9._-]+` sur version)
          * matche /projet/x/y/history avec version="history", masquant cette route.
          * Symfony route dans l'ordre de déclaration → on déclare la plus spécifique
          * en premier. Bouton "Historique" du template projet désormais fonctionnel.
@@ -360,27 +356,64 @@ class DependencyCheckPageController extends AbstractController
         );
 
         /**
-         * Calcul des deltas vs scan précédent (côté PHP).
-         * Pour chaque scan (à partir du 2e), on ajoute delta_critical, delta_high,
-         * delta_medium, delta_low. Premier scan : tous null (= "1ère analyse"). */
-        $previous = null;
-        foreach ($history as &$s) {
-            if ($previous === null) {
-                $s['delta_critical'] = null;
-                $s['delta_high']     = null;
-                $s['delta_medium']   = null;
-                $s['delta_low']      = null;
-            } else {
-                $s['delta_critical'] = $s['cve_count_critical'] - $previous['cve_count_critical'];
-                $s['delta_high']     = $s['cve_count_high']     - $previous['cve_count_high'];
-                $s['delta_medium']   = $s['cve_count_medium']   - $previous['cve_count_medium'];
-                $s['delta_low']      = $s['cve_count_low']      - $previous['cve_count_low'];
-            }
-            $previous = $s;
+         * MODIF 2026-11-30 : regroupement par jour calendaire (une appli scannée plusieurs fois par
+         * jour par la CI peut accumuler 15 scans "identiques" de la même version dans la même journée,
+         * rendant le tableau illisible). On ne garde que le DERNIER scan de chaque jour (Europe/Paris)
+         * comme représentant affiché dans le tableau, avec un compteur du nombre de scans réels ce
+         * jour-là ($history est trié ASC par scan_date : le dernier $s rencontré pour une journée
+         * donnée est forcément le plus récent de cette journée).
+         *
+         * Les deltas affichés sont calculés entre représentants consécutifs (pas entre scans bruts
+         * caché), pour rester cohérents avec les 2 valeurs effectivement visibles de part et d'autre.
+         * Le graphique ci-dessous reste lui sur l'historique BRUT (tous les scans), qui a sa propre
+         * valeur (évolution NVD intra-journée), indépendamment du regroupement du tableau.
+         */
+        $dailyByKey = [];
+        foreach ($history as $s) {
+            $dayKey = $s['scan_date']->format('Y-m-d');
+            $nbScansJour = ($dailyByKey[$dayKey]['nb_scans_jour'] ?? 0) + 1;
+            $dailyByKey[$dayKey] = $s;
+            $dailyByKey[$dayKey]['nb_scans_jour'] = $nbScansJour;
         }
-        unset($s);
+        $daily = array_values($dailyByKey);
 
-        /* Datasets Chart.js (4 lignes par sévérité, axe X = scan_date ISO). */
+        /**
+         * Calcul des deltas vs jour représentatif précédent (côté PHP).
+         * Pour chaque jour (à partir du 2e), on ajoute delta_critical, delta_high,
+         * delta_medium, delta_low + no_change (true si aucun compteur n'a bougé, y compris
+         * dep_count_total/dep_count_vulnerable). Premier jour : tous null (= "1ère analyse"), jamais masqué. */
+        $daily = $this->computeDeltas($daily);
+
+        /**
+         * MODIF 2026-11-30 : masquage par défaut (toggle ?show_no_change=1 pour tout revoir) des jours
+         * sans aucun changement vs le jour représentatif précédent — même convention que
+         * hide_via_socle sur la page mutualisables (checkbox qui soumet le formulaire).
+         *
+         * MODIF 2026-12-02 : le regroupement par jour ci-dessus est inconditionnel, donc la case ne
+         * portait jusqu'ici que sur des JOURS entiers identiques au jour précédent — les scans répétés
+         * à l'intérieur d'une même journée (CI scannant plusieurs fois/jour) restaient invisibles même
+         * cochée. Sur un projet avec jusqu'à 10 scans le même jour.
+         * Coché : on bascule sur l'historique BRUT (1 ligne par scan réel, deltas recalculés entre
+         * scans consécutifs plutôt qu'entre jours) pour que ces doublons intra-journée deviennent
+         * enfin visibles. Décoché : comportement inchangé (1 ligne par jour). */
+        $showNoChange = in_array(
+            (string) $request->query->get('show_no_change', ''),
+            ['1', 'true', 'on'],
+            true
+        );
+        $render['show_no_change']  = $showNoChange;
+        $render['nb_hidden_days']  = count(array_filter($daily, static fn(array $d): bool => $d['no_change']));
+
+        if ($showNoChange) {
+            $rows = $this->computeDeltas(array_map(static function (array $s): array {
+                $s['nb_scans_jour'] = 1;
+                return $s;
+            }, $history));
+        } else {
+            $rows = $daily;
+        }
+
+        /* Datasets Chart.js (4 lignes par sévérité, axe X = scan_date ISO) — historique BRUT, pas le regroupement journalier. */
         $chartData = [
             'labels' => array_map(
                 static fn(array $s): string => $s['scan_date']->format('Y-m-d H:i'),
@@ -396,9 +429,11 @@ class DependencyCheckPageController extends AbstractController
             'low'      => array_map(static fn(array $s): int => $s['cve_count_low'],      $history),
         ];
 
-        $render['history']    = array_reverse($history); // affichage tableau : récent en haut
-        $render['chart_data'] = $chartData;
+        $render['history']    = array_reverse($rows); // affichage tableau (1 ligne/jour, ou 1 ligne/scan si show_no_change) : récent en haut
+        $render['chart_data'] = $chartData; // graphique : historique brut, pas le regroupement journalier
         $render['nb_scans']   = count($history);
+        $render['nb_days']    = count($daily);
+        $render['nb_rows_displayed'] = count($rows);
 
         /* Périmètre temporel + nb versions distinctes (synthèse haut de page). */
         if (!empty($history)) {
@@ -441,9 +476,8 @@ class DependencyCheckPageController extends AbstractController
         $render = $this->genericRender();
 
         /**
-         * MODIF 2026-05-10 : ACL stricte HTTP 403
-         * si le projet n'est pas dans le périmètre groupe_fonctionnel de
-         * l'utilisateur connecte (faille IDOR sur URL trafiquée). */
+         * MODIF 2026-05-10 : ACL stricte HTTP 403 si le projet n'est pas dans le périmètre
+         * groupe_fonctionnel de l'utilisateur connecte (faille IDOR sur URL trafiquée). */
         if (!$this->isProjectAccessible($group, $artifact)) {
             throw $this->createAccessDeniedException(
                 sprintf('Projet %s:%s hors du périmètre du groupe_fonctionnel.', $group, $artifact)
@@ -452,9 +486,8 @@ class DependencyCheckPageController extends AbstractController
         $scan = $this->scanRepository->findLatestForProject($group, $artifact, $version);
         if ($scan === null) {
             /**
-             * MODIF 2026-05-10 : flash enrichi qui
-             * remplace le callout doublon supprime du template. Inclut
-             * le rappel de verifier la CI (ancien texte du callout). */
+             * MODIF 2026-05-10 : flash enrichi qui remplace le callout doublon supprimé du template.
+             * Inclut le rappel de verifier la CI (ancien texte du callout). */
             $this->addFlash('notice', [
                 'type'    => 'warning',
                 'message' => sprintf(
@@ -520,8 +553,7 @@ class DependencyCheckPageController extends AbstractController
     public function projetPdf(string $group, string $artifact, string $version, Request $request): Response
     {
         /**
-         * MODIF 2026-05-10 : ACL stricte HTTP 403
-         * même pour l'export PDF (anti-IDOR). */
+         * MODIF 2026-05-10 : ACL stricte HTTP 403 même pour l'export PDF (anti-IDOR). */
         if (!$this->isProjectAccessible($group, $artifact)) {
             throw $this->createAccessDeniedException(
                 sprintf('Projet %s:%s hors du périmètre du groupe_fonctionnel.', $group, $artifact)
@@ -530,10 +562,9 @@ class DependencyCheckPageController extends AbstractController
         $scan = $this->scanRepository->findLatestForProject($group, $artifact, $version);
 
         /**
-         * MODIF 2026-07-22 : un scan absent ne doit pas produire un PDF
-         * silencieux (garde + glossaire seuls, sans le moindre signal). On
-         * redirige vers la page Détail scan, qui affiche déjà le flash
-         * "Aucun scan trouvé..." dans ce cas. */
+         * MODIF 2026-07-22 : un scan absent ne doit pas produire un PDF silencieux
+         * (garde + glossaire seuls, sans le moindre signal). On redirige vers la page
+         * Détail scan, qui affiche déjà le flash "Aucun scan trouvé..." dans ce cas. */
         if ($scan === null) {
             $this->addFlash('notice', [
                 'type'    => 'warning',
@@ -570,9 +601,8 @@ class DependencyCheckPageController extends AbstractController
         $topFamilies = $this->dcAnalytics->computeFamilyDepsBreakdown($findings, 10);
 
         /**
-         * alignement avec generateSuiviPdf.
-         * "?type=... pilote la mention bas-de-page + texte du filigrane.
-         * "?watermark=on|off prime sur RAPPORT_PDF_WATERMARK_MODE (env). */
+         * alignement avec generateSuiviPdf."?type=... pilote la mention bas-de-page
+         * + texte du filigrane. "?watermark=on|off prime sur RAPPORT_PDF_WATERMARK_MODE (env). */
         $documentType = (string) $request->query->get('type', 'Document confidentiel');
         $wmParam = strtolower((string) $request->query->get('watermark', ''));
         $watermarkOverride = match ($wmParam) {
@@ -653,21 +683,20 @@ class DependencyCheckPageController extends AbstractController
 
         $render = $this->genericRender();
 
-        /* MODIF 2026-05-11 : expose le mode et le
-         * libelle de périmètre au template. */
+        /**
+         * MODIF 2026-05-11 : expose le mode et le libellé de périmètre au template. */
         $render['analytics_mode'] = $this->isAnalyticsMode();
         $render['scope_label']    = $this->currentScopeLabel();
 
         /**
-         * MODIF 2026-05-11 : calcule la liste des maven_keys autorisées. null si
-         * analytics_mode (= org-wide), sinon  liste plate des clés autorisées pour
-         * les 4 requêtes filtrées.
-         * Si l'utilisateur n'a aucun périmètre valide (helper retourne null),
-         * on force [] pour que les requêtes retournent des listes vides.
+         * MODIF 2026-05-11 : calcule la liste des maven_keys autorisées. null si analytics_mode
+         * (= org-wide), sinon  liste plate des clés autorisées pour les 4 requêtes filtrées.
+         * Si l'utilisateur n'a aucun périmètre valide (helper retourne null), on force []
+         * pour que les requêtes retournent des listes vides.
          *
-         * MODIF 2026-05-13 : filtre optionnel sur 1 groupe fonctionnel via
-         * query string ?groupe=<nom>. Restreint encore plus le périmètre déjà filtré
-         * par groupes du user. Désactivé en mode analytics (vue globale = pas de notion de groupe). */
+         * MODIF 2026-05-13 : filtre optionnel sur 1 groupe fonctionnel via query string
+         * "?groupe=<nom>". Restreint encore plus le périmètre déjà filtré par groupes de l'utilisateur.
+         * Désactivé en mode analytics (vue globale = pas de notion de groupe). */
         $userGroupes        = $this->appUser()->getListeGroupeFonctionnel();
         $groupeFilter       = trim((string) $request->query->get('groupe', ''));
         $isGroupeFilterValid = $groupeFilter !== ''
@@ -689,15 +718,13 @@ class DependencyCheckPageController extends AbstractController
         $render['current_groupe_filter'] = $isGroupeFilterValid ? $groupeFilter : null;
 
         /**
-         * MODIF 2026-05-14 : mode de vue
-         * prod/dev. Strict ici (pas de fallback permissif comme dc_index) :
+         * MODIF 2026-05-14 : mode de vue prod/dev. Strict ici (pas de fallback permissif) :
          *   - vue=prod : ne montre que les couples avec une release ingérée
          *   - vue=dev  : ne montre que les couples avec un scan latest_overall
-         * scans_resume est donc réduit a 1 ligne par couple, ce qui propage
-         * automatiquement le filtre aux sections dérivées : cartographie,
-         * mes_projets_exposes, synthèse par socle, distribution archetype x
-         * socle, et (via $allowedScanIds plus bas) cwes_breakdown, top_deps,
-         * critical_cves, mutualisables. */
+         * scans_resume est donc réduit a 1 ligne par couple, ce qui propage automatiquement le
+         * filtre aux sections dérivées : cartographie, mes_projets_exposes, synthèse par socle,
+         * distribution archetype x socle, et (via $allowedScanIds plus bas) cwes_breakdown,
+         * top_deps, critical_cves, mutualisables. */
         $vue = ScanViewMode::normalize($request->query->get('vue'));
         $render['vue'] = $vue;
 
@@ -705,8 +732,8 @@ class DependencyCheckPageController extends AbstractController
          * MODIF 2026-05-12 : chargement de scans_resume EN PREMIER pour pouvoir en dériver
          * la liste des archétypes disponibles + appliquer le filtre éventuel AVANT les
          * autres requêtes repo (cwes_breakdown, top_deps, critical_cves).
-         * Avec un filtre archétype actif, on restreint scans_resume et on
-         * recalcule $allowedKeysList sur les maven_keys du sous-ensemble. */
+         * Avec un filtre archétype actif, on restreint scans_resume et on recalcule
+         * $allowedKeysList sur les maven_keys du sous-ensemble. */
         $scansResume = $this->extractListeOrFlash(
             $this->scanRepository->listLatestPerCoupleForView($vue, $allowedKeysList),
             'listLatestPerCoupleForView'
@@ -718,17 +745,11 @@ class DependencyCheckPageController extends AbstractController
          * (module deps + logique technique/sécurité, ex: springboot-socle-config) — distinct
          * de l'ARCHETYPE qui est le template de génération du projet (= `archetype_version`).
          * Le query param reste `?archetype=...` pour les URLs deja partagées, mais le label UI parle
-         * de socle. Côté code SQL/repo, on garde les noms `parent_label`. */
-        $availableSocles = [];
-        foreach ($scansResume as $s) {
-            $label   = $s['parent_label']   ?? null;
-            $version = $s['parent_version'] ?? null;
-            if ($label !== null && $label !== '' && $version !== null && $version !== '') {
-                $availableSocles[$label . '@' . $version] = true;
-            }
-        }
-        $availableSocles = array_keys($availableSocles);
-        sort($availableSocles);
+         * de socle. Côté code SQL/repo, on garde les noms `parent_label`.
+         * MODIF 2026-12-02 : construction déléguée à buildAvailableSocles() (partagée avec
+         * mutualisables()) — enrichit chaque socle de sa version simplifiée + conformité RELEASE
+         * pour l'affichage (cf. SocleVersionParser). */
+        $availableSocles = $this->buildAvailableSocles($scansResume);
 
         // Lecture du filtre depuis la query string (param historique 'archetype'
         // conserve pour ne pas casser les URLs partagées, alias 'socle' accepte).
@@ -738,7 +759,7 @@ class DependencyCheckPageController extends AbstractController
         ));
         $isSocleFilterValid = $socleFilter !== ''
             && $socleFilter !== 'all'
-            && in_array($socleFilter, $availableSocles, true);
+            && in_array($socleFilter, array_column($availableSocles, 'value'), true);
 
         if ($isSocleFilterValid) {
             $scansResume = array_values(array_filter(
@@ -756,12 +777,12 @@ class DependencyCheckPageController extends AbstractController
         $render['current_socle_filter'] = $isSocleFilterValid ? $socleFilter : null;
 
         /**
-         * Le dashboard agrège 4 sources : on log + addFlash chaque échec individuellement, le rendu continue avec les listes vides correspondantes.
+         * Le dashboard agrège 4 sources : on log + addFlash chaque échec individuellement,
+         * le rendu continue avec les listes vides correspondantes.
          *
-         * MODIF 2026-05-14 : passe $allowedScanIds
-         * (extrait de scans_resume filtre par vue) à chaque
-         * requête d’agrégation pour éviter le double-comptage sur les couples
-         * scannés en plusieurs versions. */
+         * MODIF 2026-05-14 : passe $allowedScanIds (extrait de scans_resume filtre par vue) à chaque
+         * requête d’agrégation pour éviter le double-comptage sur les couples scannés en plusieurs
+         * versions. */
         $allowedScanIds = array_map(static fn(array $s): int => (int) $s['id'], $scansResume);
 
         $render['cwes_breakdown'] = $this->extractListeOrFlash(
@@ -784,9 +805,8 @@ class DependencyCheckPageController extends AbstractController
         );
 
         /**
-         * MODIF 2026-05-11 :
-         * mes_projets_exposes = top 5 trie par cve_count_critical desc, dérivé
-         * de scans_resume déjà chargé (pas de requête SQL en plus).
+         * MODIF 2026-05-11 : mes_projets_exposes = top 5 trie par cve_count_critical desc,
+         * dérivé de scans_resume déjà chargé (pas de requête SQL en plus).
          * mes_critical_cves  = top 10 CVE CRITICAL du périmètre, par CVSS desc. */
         $scansSorted = $render['scans_resume'];
         usort(
@@ -801,11 +821,9 @@ class DependencyCheckPageController extends AbstractController
         );
 
         /**
-         * MODIF 2026-05-11 :
-         * Top 10 dépendances mutualisables (>= 2 projets) classées par "Gain
-         * mutualisation" = JH unitaire * (nb_projets - 1). On récupère toutes
-         * les deps éligibles (hardLimit 200), on calcule JH par dep, on trie
-         * en PHP puis on slice à 10. */
+         * MODIF 2026-05-11 : Top 10 dépendances mutualisables (>= 2 projets) classées par "Gain
+         * mutualisation" = JH unitaire * (nb_projets - 1). On récupère toutes les deps éligibles
+         * (hardLimit 200), on calcule JH par dep, on trie en PHP puis on slice à 10. */
         $mutualisables = $this->extractListeOrFlash(
             $this->depRepository->topMutualisableDependencies(2, 200, $allowedKeysList, $allowedScanIds),
             'topMutualisableDependencies'
@@ -817,7 +835,7 @@ class DependencyCheckPageController extends AbstractController
         unset($m);
         /**
          * MODIF 2026-05-12 : tri enrichi.
-         * À gain égal (cas frequent avec la formule paramétrable), tie-breakers :
+         * À gain égal (cas fréquent avec la formule paramétrable), tie-breakers :
          *   1. sévérité max (CRITICAL en tête -> rank ASC)
          *   2. nb_projets DESC (impact plus large)
          *   3. product ASC (stabilité)
@@ -841,28 +859,23 @@ class DependencyCheckPageController extends AbstractController
         $render['mes_mutualisables'] = array_slice($mutualisables, 0, 10);
 
         /**
-         * MODIF 2026-05-12 :
-         * Vraie diff scan précédent : CVE CRITICAL apparues dans le dernier
-         * scan d'un projet et absentes de son scan immédiatement antérieur.
-         * Si pas de scan antérieur (premier passage), is_first_scan=true et
-         * tout est marqué "1ère analyse" coté template (badge dédié).
+         * MODIF 2026-05-12 : CVE CRITICAL apparues dans le dernier scan d'un projet et absentes
+         * de son scan immédiatement antérieur. Si pas de scan antérieur (premier passage),
+         * is_first_scan=true et tout est marqué "1ère analyse" coté template (badge dédié).
          *
-         * MODIF 2026-05-14 : passage de la version "1 ligne par scan" à la version
-         * "1 ligne par CVE distincte" avec sous-tableau impacted_apps. Evite le panneau
-         * sature par les repetitions de la même CVE sur plusieurs versions du même socle.
-         * Hard limit 25 sur les CVE distinctes (vs 50 lignes scan-par-scan avant). Le
-         * détail des apps impactées est dans une modale Foundation 6 dédiée, ouverte
-         * par bouton dans chaque ligne. */
+         * MODIF 2026-05-14 : passage de la version "1 ligne par scan" à la version "1 ligne par
+         * CVE distincte" avec sous-tableau impacted_apps. Evite le panneau saturé par les
+         * repetitions de la même CVE sur plusieurs versions du même socle.
+         * Hard limit 25 sur les CVE distinctes (vs 50 lignes scan-par-scan avant). Le détail des
+         * apps impactées est dans une modale Foundation 6 dédiée, ouverte par bouton dans chaque ligne. */
         $render['mes_critical_recentes'] = $this->extractListeOrFlash(
             $this->cveRepository->listNewCriticalCvesGroupedByCve(25, $allowedKeysList),
             'listNewCriticalCvesGroupedByCve'
         );
 
         /**
-         * MODIF 2026-05-11 :
-         * Cartographie complete : projets du périmètre tries par sévérité max
-         * desc (CRITICAL > HIGH > MEDIUM > LOW > NONE) puis cve_count_total desc.
-         * Dérivé de scans_resume, pas de SQL en plus. */
+         * MODIF 2026-05-11 : Cartographie complète : projets du périmètre triés par sévérité max desc
+         * (CRITICAL > HIGH > MEDIUM > LOW > NONE) puis cve_count_total desc.*/
         $cartographie = $render['scans_resume'];
         usort($cartographie, function (array $a, array $b): int {
             $rankA = $this->severityRank($a);
@@ -877,13 +890,12 @@ class DependencyCheckPageController extends AbstractController
         /**
          * MODIF 2026-05-12 : synthèse par archétype. 1 ligne = 1 (parent_label, parent_version)
          * référencé par >=1 app du périmètre. Compteurs = SOMME des CVE des apps qui en héritent
-         * (pas le scan du BOM lui-même, qui sur compterait).
-         * Tri sévérité max DESC puis nb apps DESC.
-         * Standalone (parent_label NULL) exclues — visibles dans Fragment B.
+         * (pas le scan du BOM lui-même, qui sur compterait). Tri sévérité max DESC puis nb apps DESC.
+         * Standalone (parent_label NULL) exclues.
          *
-         * MODIF 2026-05-13 : 1 requête bulk
-         * findArchetypeScansBatch au lieu de N appels findArchetypeScan dans la boucle. Sur un parc
-         * à 5 socles : 1 SQL au lieu de 5 (-200 ms typiques avec un round-trip réseau de ~40 ms).
+         * MODIF 2026-05-13 : 1 requête bulk findArchetypeScansBatch au lieu de N appels
+         * findArchetypeScan dans la boucle. Sur un parc à 5 socles : 1 SQL au lieu de 5 (-200 ms
+         * typiques avec un round-trip réseau de ~40 ms).
          * Sémantique identique : la map est lookup-only, scan absent -> null comme avant. */
         $archetypeKeyPairs = [];
         foreach ($render['scans_resume'] as $s) {
@@ -961,8 +973,8 @@ class DependencyCheckPageController extends AbstractController
          *    (= <artifactId>) + parent_version.
          *  - apps standalone (sans parent_label) exclues.
          *
-         * Tri : socle_label ASC, socle_version DESC (semver), archetype_version
-         * DESC (semver, null en dernier), nb_apps DESC. */
+         * Tri : socle_label ASC, socle_version DESC (semver), archetype_version DESC
+         * (semver, null en dernier), nb_apps DESC. */
         $distribution = [];
         $socleArchetypeCount = [];
         foreach ($render['scans_resume'] as $s) {
@@ -1025,9 +1037,8 @@ class DependencyCheckPageController extends AbstractController
         $render['mes_socle_archetype_distribution'] = $distribution;
 
         /**
-         * MODIF 2026-05-11 : 4 datasets pour les charts JS
-         * (line timeseries + scatter projets + stacked bar top 15
-         * + donut global). Bundle en une seule var charts_data, sérialisée
+         * MODIF 2026-05-11 : 4 datasets pour les charts JS (line timeseries + scatter projets +
+         * stacked bar top 15 + donut global). Bundle en une seule var charts_data, sérialisée
          * en JSON dans le template puis consommée par le JS. */
         $timeseries = $this->extractListeOrFlash(
             $this->scanRepository->aggregateSeverityByDay(30, $allowedKeysList),
@@ -1129,13 +1140,10 @@ class DependencyCheckPageController extends AbstractController
         $render['scope_label']    = $this->currentScopeLabel();
 
         /**
-         * MODIF 2026-05-14 : mode de vue
-         * prod/dev strict. En prod : 1 ligne par app = dernière release.
-         * En dev : 1 ligne par app en mouvement.
-         * Le score sécu et les top 5 risque/sain sont calcules sur cette
-         * cohorte filtrée. La tendance 90j en bas reste sur tous les
-         * scans historiques (le filtre vue n'a pas de sens sur une série
-         * temporelle). */
+         * MODIF 2026-05-14 : mode de vue prod/dev strict. En prod : 1 ligne par app = dernière release.
+         * En dev : 1 ligne par app en mouvement. Le score sécu et les top 5 risque/sain sont calculés
+         * sur cette liste filtrée. La tendance 90j en bas reste sur tous les scans historiques (le
+         * filtre vue n'a pas de sens sur une série temporelle). */
         $vue = ScanViewMode::normalize($request->query->get('vue'));
         $render['vue'] = $vue;
 
@@ -1165,8 +1173,8 @@ class DependencyCheckPageController extends AbstractController
             $med  = (int) ($s['cve_count_medium']   ?? 0);
             $low  = (int) ($s['cve_count_low']      ?? 0);
 
-            /* MODIF 2026-05-14 : formule
-             * déplacée dans DcExecutiveAnalyticsService (paramétrée via
+            /**
+             * MODIF 2026-05-14 : formule déplacée dans DcExecutiveAnalyticsService (paramétrée via
              * config/packages/dc_remediation.yaml). */
             $score = $this->dcAnalytics->computeScoreSecu($crit, $high, $med, $low);
 
@@ -1227,6 +1235,50 @@ class DependencyCheckPageController extends AbstractController
             'low'      => array_map(static fn(array $r): int => (int) ($r['low']      ?? 0), $timeseries),
         ];
 
+        /**
+         * MODIF 2026-12-02 : répartition des socles par version (adoption/conformité release),
+         * doublons repéré de socle dans le sélecteur dus à un mauvais parsing du groupId côté
+         * CI (corrigé par SocleVersionParser::normalizeParentLabel(), cf.
+         * ApiDependencyCheckUploadController). Dénominateur = nb de scans ayant un socle
+         * déclaré (les apps standalone n'ont pas de "version de socle" à comptabiliser ici).
+         */
+        $soclesCount      = [];
+        $nbScansAvecSocle = 0;
+        foreach ($scans as $s) {
+            $label   = $s['parent_label']   ?? null;
+            $version = $s['parent_version'] ?? null;
+            if ($label === null || $label === '' || $version === null || $version === '') {
+                continue;
+            }
+            $nbScansAvecSocle++;
+            $key = $label . '@' . $version;
+            if (!isset($soclesCount[$key])) {
+                $parsed = SocleVersionParser::parseVersion($version);
+                $soclesCount[$key] = [
+                    'label'          => $label,
+                    'version_simple' => $parsed['simple'],
+                    'is_release_ok'  => $parsed['is_release_ok'],
+                    'nb'             => 0,
+                ];
+            }
+            $soclesCount[$key]['nb']++;
+        }
+        $soclesDistribution = array_values($soclesCount);
+        foreach ($soclesDistribution as &$row) {
+            $row['pct'] = $nbScansAvecSocle > 0 ? round(100 * $row['nb'] / $nbScansAvecSocle, 1) : 0;
+        }
+        unset($row);
+        usort($soclesDistribution, static fn(array $a, array $b): int => $b['nb'] <=> $a['nb']);
+
+        $render['socles_distribution'] = $soclesDistribution;
+        $render['nb_scans_avec_socle'] = $nbScansAvecSocle;
+        $render['chart_data']['socles_labels']     = array_map(
+            static fn(array $r): string => $r['label'] . '@' . $r['version_simple'],
+            $soclesDistribution
+        );
+        $render['chart_data']['socles_counts']     = array_map(static fn(array $r): int => $r['nb'], $soclesDistribution);
+        $render['chart_data']['socles_release_ok'] = array_map(static fn(array $r): bool => $r['is_release_ok'], $soclesDistribution);
+
         return $this->render('dependency_check/kpi.html.twig', $render);
     }
 
@@ -1246,9 +1298,8 @@ class DependencyCheckPageController extends AbstractController
     public function comparer(Request $request): Response
     {
         /**
-         * MODIF 2026-05-13 : page de comparaison
-         * side-by-side de 2 à 4 applications. Pensée pour piloter une décision
-         * d'alignement (« doit-on migrer ces 3 apps sur le même socle ? ») ou
+         * MODIF 2026-05-13 : page de comparaison side-by-side de 2 à 4 applications. Pensée pour
+         * piloter une décision d'alignement (« doit-on migrer ces 3 apps sur le même socle ? ») ou
          * comparer la posture sécu de 2 versions d'une même app.
          *
          * Affiche :
@@ -1270,11 +1321,10 @@ class DependencyCheckPageController extends AbstractController
         $render['scope_label']    = $this->currentScopeLabel();
 
         /**
-         * MODIF 2026-05-14 : mode prod/dev strict.
-         * Le sélecteur d'apps est restreint a la cohorte vue : mode prod ->
-         * uniquement les releases stables, mode dev -> apps en mouvement.
-         * La comparaison side-by-side elle-meme reste libre (l'user choisit
-         * explicitement ses triplets, on ne filtre pas ses choix). */
+         * MODIF 2026-05-14 : mode prod/dev strict. Le sélecteur d'apps est restreint à la liste vue :
+         * mode prod -> uniquement les releases stables, mode dev -> apps en mouvement.
+         * La comparaison side-by-side elle-meme reste libre (l'user choisit explicitement ses triplets,
+         * on ne filtre pas ses choix). */
         $vue = ScanViewMode::normalize($request->query->get('vue'));
         $render['vue'] = $vue;
 
@@ -1408,10 +1458,9 @@ class DependencyCheckPageController extends AbstractController
     public function mutualisables(Request $request): Response
     {
         /**
-         * MODIF 2026-05-13 : liste complète des
-         * dépendances mutualisables — version intégrale du dashboard, sans cap top 10.
-         * Pensée comme une vue "exploration" pour le lead dev/RSSI qui veut piloter
-         * l'effort de mutualisation au-delà des 10 premiers gains.
+         * MODIF 2026-05-13 : liste complète des dépendances mutualisables — version intégrale du
+         * dashboard, sans cap top 10. Pensée comme une vue "exploration" pour le lead dev/RSSI
+         * qui veut piloter l'effort de mutualisation au-delà des 10 premiers gains.
          *
          * Fonctionnalités :
          *  - Périmètre identique au dashboard (analytics_mode ou groupes_fonctionnels).
@@ -1432,11 +1481,10 @@ class DependencyCheckPageController extends AbstractController
         $render['scope_label']    = $this->currentScopeLabel();
 
         /**
-         * MODIF 2026-05-14 : mode prod/dev strict.
-         * scans_resume = 1 ligne par couple (release stable en prod, app en
-         * mouvement en dev). Les scan_ids extraits sont passes au repo qui
-         * restreint l’agrégation des dépendances aux versions latest, évitant
-         * le double-comptage (10 versions du meme JAR -> 10x la meme CVE). */
+         * MODIF 2026-05-14 : mode prod/dev strict. scans_resume = 1 ligne par couple (release stable
+         * en prod, app en mouvement en dev). Les scan_ids extraits sont passés au repo qui restreint
+         * l’agrégation des dépendances aux versions latest, évitant le double-comptage (10 versions du
+         * meme JAR -> 10x la meme CVE). */
         $vue = ScanViewMode::normalize($request->query->get('vue'));
         $render['vue'] = $vue;
 
@@ -1452,16 +1500,10 @@ class DependencyCheckPageController extends AbstractController
             'listLatestPerCoupleForView'
         );
 
-        $availableSocles = [];
-        foreach ($scansResume as $s) {
-            $label   = $s['parent_label']   ?? null;
-            $version = $s['parent_version'] ?? null;
-            if ($label !== null && $label !== '' && $version !== null && $version !== '') {
-                $availableSocles[$label . '@' . $version] = true;
-            }
-        }
-        $availableSocles = array_keys($availableSocles);
-        sort($availableSocles);
+        // MODIF 2026-12-02 : construction déléguée à buildAvailableSocles() (partagée avec
+        // dashboard()) — enrichit chaque socle de sa version simplifiée + conformité RELEASE
+        // pour l'affichage (cf. SocleVersionParser).
+        $availableSocles = $this->buildAvailableSocles($scansResume);
 
         $socleFilter = trim((string) (
             $request->query->get('socle')
@@ -1469,7 +1511,7 @@ class DependencyCheckPageController extends AbstractController
         ));
         $isSocleFilterValid = $socleFilter !== ''
             && $socleFilter !== 'all'
-            && in_array($socleFilter, $availableSocles, true);
+            && in_array($socleFilter, array_column($availableSocles, 'value'), true);
 
         if ($isSocleFilterValid) {
             $scansResume = array_values(array_filter(
@@ -1482,6 +1524,11 @@ class DependencyCheckPageController extends AbstractController
         }
         $render['available_socles']     = $availableSocles;
         $render['current_socle_filter'] = $isSocleFilterValid ? $socleFilter : null;
+        // MODIF 2026-12-02 : libellé affichable du filtre actif (label@version_simple), distinct de
+        // current_socle_filter qui reste la valeur brute utilisée pour le filtrage/les URLs.
+        $render['current_socle_display'] = $isSocleFilterValid
+            ? array_values(array_filter($availableSocles, static fn(array $s) => $s['value'] === $socleFilter))[0] ?? null
+            : null;
 
         $hideViaSocle = in_array(
             (string) $request->query->get('hide_via_socle', ''),
@@ -1491,16 +1538,15 @@ class DependencyCheckPageController extends AbstractController
         $render['hide_via_socle'] = $hideViaSocle;
 
         /**
-         * MODIF 2026-05-14 : extraction des scan_ids
-         * latest depuis scans_resume (deja filtre par maven_keys + socle).
-         * Passe au repo qui restreint le JOIN dc_scan a ces ids. */
+         * MODIF 2026-05-14 : extraction des scan_ids latest depuis scans_resume (déjà filtré par
+         * maven_keys + socle). Passe au repo qui restreint le JOIN dc_scan à ces ids. */
         $allowedScanIds = array_map(static fn(array $s): int => (int) $s['id'], $scansResume);
 
         $mutResult = $this->depRepository->topMutualisableDependencies(2, 5000, $allowedKeysList, $allowedScanIds);
         $mutualisables = $this->extractListeOrFlash($mutResult, 'topMutualisableDependencies');
         /**
-         * MODIF 2026-07-22 : signale la troncature au template plutôt que de
-         * la laisser silencieuse (cf. DcDependencyRepository::topMutualisableDependencies()). */
+         * MODIF 2026-07-22 : signale la troncature au template plutôt que de la laisser silencieuse
+         * (cf. DcDependencyRepository::topMutualisableDependencies()). */
         $render['mutualisables_truncated'] = $mutResult['code'] === 200 && ($mutResult['truncated'] ?? false);
 
         foreach ($mutualisables as &$m) {
@@ -1550,9 +1596,9 @@ class DependencyCheckPageController extends AbstractController
         $render['total_count']   = count($mutualisables);
         $render['mutualisables'] = $mutualisables;
 
-        /* MODIF 2026-05-13 : paramètres de la formule
-         * JH expose a la modale "Méthode de calcul JH" partagée. Idem dashboard
-         * + executive. */
+        /**
+         * MODIF 2026-05-13 : paramètres de la formule JH expose à la modale "Méthode de calcul JH"
+         * partagée. Idem dashboard + executive. */
         $render['jh_params'] = [
             'upgrade_overhead'      => $this->dcAnalytics->getUpgradeOverhead(),
             'safety_margin'         => $this->dcAnalytics->getSafetyMargin(),
@@ -1566,9 +1612,8 @@ class DependencyCheckPageController extends AbstractController
     /**
      * [Description for executive]
      *
-     * Page exécutive prise de décision pour un scan donné.
-     * 11 sections : contexte, vue globale, sévérité, familles, top deps,
-     * radar CWE, CVE prioritaires, table CVE→Décision, plan de
+     * Page exécutive prise de décision pour un scan donné. 11 sections : contexte, vue globale,
+     * sévérité, familles, top deps, radar CWE, CVE prioritaires, table CVE→Décision, plan de
      * remédiation chiffré, diff vs scan précédent, top 5 actions.
      *
      * @param string $group
@@ -1630,11 +1675,9 @@ class DependencyCheckPageController extends AbstractController
         $render['findings'] = $findings;
 
         /**
-         * MODIF 2026-05-12 : retrouve le scan
-         * archetype/parent-POM correspondant pour afficher un lien dans la
-         * cellule "Archetype" du bloc Contexte. null si l'app est standalone
-         * (pas de parent_label) ou si le scan archetype n'est pas en base
-         * (cas SCAN MISSING). */
+         * MODIF 2026-05-12 : retrouve le scan archetype/parent-POM correspondant pour afficher
+         * un lien dans la cellule "Archetype" du bloc Contexte. null si l'app est standalone
+         * (pas de parent_label) ou si le scan archetype n'est pas en base (cas SCAN MISSING). */
         $render['archetype_scan'] = $this->scanRepository->findArchetypeScan(
             $scan->getParentLabel(),
             $scan->getParentVersion()
@@ -1728,6 +1771,95 @@ class DependencyCheckPageController extends AbstractController
     }
 
     /**
+     * [Description for buildAvailableSocles]
+     *
+     * MODIF 2026-12-02 : construit la liste des socles disponibles pour le filtre
+     * (mutualisables()/dashboard()), à partir de scans_resume déjà chargé. Partagée entre les 2
+     * méthodes (bloc auparavant dupliqué à l'identique). Chaque entrée est enrichie pour
+     * l'affichage : version simplifiée (sans l'étiquette -RELEASE/.RELEASE) et indicateur
+     * is_release_ok (false = étiquette non autorisée en prod, ex. SNAPSHOT/RC*, à mettre en
+     * évidence côté Twig) — cf. SocleVersionParser::parseVersion(). `value` reste la clé brute
+     * `parent_label@parent_version` (jamais simplifiée) : c'est elle qui sert de filtre
+     * (?socle=...) et doit rester identique à la comparaison faite plus bas sur scans_resume.
+     *
+     * @param array<int, array<string, mixed>> $scansResume
+     *
+     * @return array<int, array{value: string, label: string, version_simple: string, is_release_ok: bool}>
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    private function buildAvailableSocles(array $scansResume): array
+    {
+        $socles = [];
+        foreach ($scansResume as $s) {
+            $label   = $s['parent_label']   ?? null;
+            $version = $s['parent_version'] ?? null;
+            if ($label === null || $label === '' || $version === null || $version === '') {
+                continue;
+            }
+            $value = $label . '@' . $version;
+            if (!isset($socles[$value])) {
+                $parsed = SocleVersionParser::parseVersion($version);
+                $socles[$value] = [
+                    'value'          => $value,
+                    'label'          => $label,
+                    'version_simple' => $parsed['simple'],
+                    'is_release_ok'  => $parsed['is_release_ok'],
+                ];
+            }
+        }
+        $socles = array_values($socles);
+        usort($socles, static fn(array $a, array $b): int => $a['value'] <=> $b['value']);
+        return $socles;
+    }
+
+    /**
+     * [Description for computeDeltas]
+     *
+     * Ajoute delta_critical/delta_high/delta_medium/delta_low + no_change à chaque ligne d'une
+     * séquence déjà triée chronologiquement (jours représentatifs ou scans bruts), en comparant
+     * chaque ligne à la précédente. Première ligne : deltas null (= "1ère analyse"), jamais masquée.
+     * Utilisé par history() sur les 2 granularités (1 ligne/jour par défaut, 1 ligne/scan quand
+     * show_no_change=1) pour garder le même calcul de delta des deux côtés.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     *
+     * @return array<int, array<string, mixed>>
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    private function computeDeltas(array $rows): array
+    {
+        $previous = null;
+        foreach ($rows as &$r) {
+            if ($previous === null) {
+                $r['delta_critical'] = null;
+                $r['delta_high']     = null;
+                $r['delta_medium']   = null;
+                $r['delta_low']      = null;
+                $r['no_change']      = false;
+            } else {
+                $r['delta_critical'] = $r['cve_count_critical'] - $previous['cve_count_critical'];
+                $r['delta_high']     = $r['cve_count_high']     - $previous['cve_count_high'];
+                $r['delta_medium']   = $r['cve_count_medium']   - $previous['cve_count_medium'];
+                $r['delta_low']      = $r['cve_count_low']      - $previous['cve_count_low'];
+                $r['no_change'] = $r['delta_critical'] === 0
+                    && $r['delta_high']   === 0
+                    && $r['delta_medium'] === 0
+                    && $r['delta_low']    === 0
+                    && $r['dep_count_total']      === $previous['dep_count_total']
+                    && $r['dep_count_vulnerable'] === $previous['dep_count_vulnerable'];
+            }
+            $previous = $r;
+        }
+        unset($r);
+
+        return $rows;
+    }
+
+    /**
      * [Description for extractListeOrFlash]
      *
      * helper pour le pattern repository {code/liste/erreur}.
@@ -1763,10 +1895,8 @@ class DependencyCheckPageController extends AbstractController
     /**
      * [Description for severityRank]
      *
-     * MODIF 2026-05-11 : retourne le rang de sévérité max d'un scan.
-     * Mapping décroissant pour usort() :
-     * CRITICAL=4, HIGH=3, MEDIUM=2, LOW=1, NONE=0.
-     * Utilisé par le dashboard.
+     * MODIF 2026-05-11 : retourne le rang de sévérité max d'un scan. Mapping décroissant pour usort() :
+     * CRITICAL=4, HIGH=3, MEDIUM=2, LOW=1, NONE=0. Utilisé par le dashboard.
      *
      * @param array<string, mixed> $scan
      *
@@ -1795,9 +1925,9 @@ class DependencyCheckPageController extends AbstractController
     /**
      * [Description for computeDepJh]
      *
-     * MODIF 2026-05-12 : JH unitaire d'upgrade pour une dépendance.
-     * Délègue à DcExecutiveAnalyticsService pour rester DRY avec la formule
-     * de la page Executive (modif unique à un seul endroit : config/packages/dc_remediation.yaml).
+     * MODIF 2026-05-12 : JH unitaire d'upgrade pour une dépendance. Délègue à
+     *  DcExecutiveAnalyticsService pour rester DRY avec la formule de la page Executive
+     * (modif unique à un seul endroit : config/packages/dc_remediation.yaml).
      *
      * Formule paramétrable :
      *   JH = (test_effort_by_family[famille] + upgrade_overhead) * safety_margin

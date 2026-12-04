@@ -88,7 +88,9 @@ class DependencyCheckPageControllerTest extends WebTestCase
         $this->em->getConnection()->executeStatement(
             "DELETE FROM ma_moulinette.liste_projet WHERE maven_key IN ("
                 . "'fr.ma-moulinette:demo', 'fr.ma-moulinette:bravo', 'fr.ma-moulinette:projet-a', "
-                . "'fr.ma-moulinette:projet-b', 'fr.ma-moulinette:projet-wip', 'fr.hors-perimetre:projet-externe')"
+                . "'fr.ma-moulinette:projet-b', 'fr.ma-moulinette:projet-wip', 'fr.hors-perimetre:projet-externe', "
+                . "'fr.ma-moulinette:socle-app-a', 'fr.ma-moulinette:socle-app-b', 'fr.ma-moulinette:socle-app-c', "
+                . "'fr.ma-moulinette:socle-release', 'fr.ma-moulinette:socle-snapshot')"
         );
     }
 
@@ -443,6 +445,35 @@ class DependencyCheckPageControllerTest extends WebTestCase
         $this->assertStringContainsString('Delta', $body);
     }
 
+    /**
+     * MODIF 2026-12-02 : coché, la vue bascule sur l'historique BRUT (1 ligne/scan) — les scans
+     * répétés à l'intérieur d'une même journée restaient invisibles même ?show_no_change=1, puisque
+     * le regroupement par jour était inconditionnel. Sur un projet avec jusqu'à 10 scans le même jour :
+     * cocher la case ne faisait rien de visible.
+     */
+    public function testHistoryShowNoChangeRevealsIndividualScansOfSameDay(): void
+    {
+        $this->seedMinimalFixture(); // 2026-05-08T08:00, high=1
+        $this->seedAdditionalScan('fr.ma-moulinette', 'demo', '1.0', '2026-05-08T18:00:00+02:00', critical: 1, high: 2);
+
+        // Décoché : les 2 scans du même jour sont fusionnés en 1 seule ligne.
+        $this->client->request('GET', '/dependency-check/projet/fr.ma-moulinette/demo/history');
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $body = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('2 scans ce jour-là', $body);
+
+        // Coché : les 2 scans redeviennent visibles individuellement (plus de regroupement par jour).
+        $this->client->request('GET', '/dependency-check/projet/fr.ma-moulinette/demo/history?show_no_change=1');
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $body = (string) $this->client->getResponse()->getContent();
+        $this->assertStringNotContainsString('scans ce jour-là', $body);
+        $this->assertSame(
+            2,
+            substr_count($body, 'Vue exécutive de ce scan'),
+            'Les 2 scans doivent apparaître comme 2 lignes distinctes du tableau.'
+        );
+    }
+
     public function testExecutiveReturns403ForProjectOutsideAcl(): void
     {
         $this->client->request('GET', '/dependency-check/projet/x.y/unknown/0.0/executive');
@@ -551,6 +582,58 @@ class DependencyCheckPageControllerTest extends WebTestCase
         $this->assertStringContainsString('Aucun projet dans votre périmètre', $body);
     }
 
+    /**
+     * MODIF 2026-12-02 : nouvelle section "Répartition des socles par version" sur la page KPI —
+     * 2 apps sur le même socle (release propre) + 1 app sur un socle en SNAPSHOT (interdit en prod,
+     * doit apparaître signalé en rouge/⚠️).
+     */
+    public function testKpiShowsSoclesDistributionTableAndChartData(): void
+    {
+        $listeProjetA = new ListeProjet(
+            mavenKey: 'fr.ma-moulinette:socle-app-a',
+            name: 'socle-app-a',
+            visibility: 'public',
+            tags: ['fr-test-acl']
+        );
+        $listeProjetB = new ListeProjet(
+            mavenKey: 'fr.ma-moulinette:socle-app-b',
+            name: 'socle-app-b',
+            visibility: 'public',
+            tags: ['fr-test-acl']
+        );
+        $listeProjetC = new ListeProjet(
+            mavenKey: 'fr.ma-moulinette:socle-app-c',
+            name: 'socle-app-c',
+            visibility: 'public',
+            tags: ['fr-test-acl']
+        );
+        $this->em->persist($listeProjetA);
+        $this->em->persist($listeProjetB);
+        $this->em->persist($listeProjetC);
+        $this->em->flush();
+
+        $this->seedScanWithSocle('fr.ma-moulinette', 'socle-app-a', '1.0', '2026-05-10T08:00:00+02:00', 'java-config', '4.2.13-RELEASE');
+        $this->seedScanWithSocle('fr.ma-moulinette', 'socle-app-b', '1.0', '2026-05-10T08:00:00+02:00', 'java-config', '4.2.13-RELEASE');
+        $this->seedScanWithSocle('fr.ma-moulinette', 'socle-app-c', '1.0', '2026-05-10T08:00:00+02:00', 'java-config', '4.3.0-SNAPSHOT');
+
+        $this->client->request('GET', '/dependency-check/kpi');
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $body = (string) $this->client->getResponse()->getContent();
+
+        $this->assertStringContainsString('Répartition des socles par version', $body);
+        $this->assertStringContainsString('java-config', $body);
+        // Version simplifiée (étiquette -RELEASE retirée), jamais le groupId (absent ici).
+        $this->assertStringContainsString('4.2.13', $body);
+        $this->assertStringNotContainsString('4.2.13-RELEASE', $body);
+        // Socle en SNAPSHOT signalé visuellement (classe dédiée + base numérique isolée).
+        $this->assertStringContainsString('dc-socle-version-interdite', $body);
+        $this->assertStringContainsString('4.3.0', $body);
+
+        // Dataset JSON du graphique : 2 entrées (java-config@4.2.13 x2, java-config@4.3.0 x1).
+        $this->assertMatchesRegularExpression('/"socles_labels":\[[^\]]*"java-config@4\.2\.13"/', $body);
+        $this->assertMatchesRegularExpression('/"socles_release_ok":\[[^\]]*false/', $body);
+    }
+
     public function testComparerReturns200WithoutApps(): void
     {
         $this->client->request('GET', '/dependency-check/comparer');
@@ -636,6 +719,39 @@ class DependencyCheckPageControllerTest extends WebTestCase
         // Une seule app => 0 mutualisable (seuil >= 2 apps), mais la page rend OK
     }
 
+    /**
+     * MODIF 2026-12-02 : le badge "socle actif" (filtre appliqué) doit afficher le libellé
+     * simplifié (label@version_simple, groupId retiré, étiquette -RELEASE retirée), pas la valeur
+     * brute du filtre (parent_label@parent_version) utilisée en interne pour le matching.
+     */
+    public function testMutualisablesSocleActifBadgeShowsSimplifiedLabel(): void
+    {
+        $listeProjet1 = new ListeProjet(
+            mavenKey: 'fr.ma-moulinette:projet-a',
+            name: 'alpha',
+            visibility: 'public',
+            tags: ['fr-test-acl']
+        );
+        $listeProjet2 = new ListeProjet(
+            mavenKey: 'fr.ma-moulinette:projet-b',
+            name: 'bravo',
+            visibility: 'public',
+            tags: ['fr-test-acl']
+        );
+        $this->em->persist($listeProjet1);
+        $this->em->persist($listeProjet2);
+        $this->em->flush();
+        $this->seedScanWithSocle('fr.ma-moulinette', 'projet-a', '1.0', '2026-05-10T08:00:00+02:00', 'java-config', '4.2.13-RELEASE');
+        $this->seedScanWithSocle('fr.ma-moulinette', 'projet-b', '1.0', '2026-05-10T08:00:00+02:00', 'java-config', '4.2.13-RELEASE');
+
+        $this->client->request('GET', '/dependency-check/mutualisables?socle=java-config%404.2.13-RELEASE');
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $body = (string) $this->client->getResponse()->getContent();
+        // Le badge affiché (texte) doit être simplifié ; la valeur brute reste légitimement présente
+        // ailleurs dans la page (value des <option>, liens de pagination, input hidden du filtre).
+        $this->assertMatchesRegularExpression('/— socle : <em[^>]*>\s*java-config@4\.2\.13\s*<\/em>/', $body);
+    }
+
     /* MODIF 2026-05-16 : sort/dir/page gérés côté client par
      * DataTables. Le contrôleur les ignore (plus de whitelist server-side).
      * Le test vérifie que ces params ne provoquent pas d'erreur (200 attendu). */
@@ -703,6 +819,41 @@ class DependencyCheckPageControllerTest extends WebTestCase
         $this->assertSame(200, $this->client->getResponse()->getStatusCode());
         $body = (string) $this->client->getResponse()->getContent();
         $this->assertStringContainsString('springboot-socle-config', $body);
+    }
+
+    /**
+     * MODIF 2026-12-02 : le sélecteur de socle doit afficher la version simplifiée (sans étiquette
+     * -RELEASE) et signaler en rouge une version non-RELEASE (SNAPSHOT/RC*, interdite en prod).
+     */
+    public function testDashboardSelectorSimplifiesReleaseVersionAndFlagsSnapshot(): void
+    {
+        $listeProjetClean = new ListeProjet(
+            mavenKey: 'fr.ma-moulinette:socle-release',
+            name: 'socle-release',
+            visibility: 'public',
+            tags: ['fr-test-acl']
+        );
+        $listeProjetSnapshot = new ListeProjet(
+            mavenKey: 'fr.ma-moulinette:socle-snapshot',
+            name: 'socle-snapshot',
+            visibility: 'public',
+            tags: ['fr-test-acl']
+        );
+        $this->em->persist($listeProjetClean);
+        $this->em->persist($listeProjetSnapshot);
+        $this->em->flush();
+        $this->seedScanWithSocle('fr.ma-moulinette', 'socle-release', '1.0', '2026-05-10T08:00:00+02:00', 'java-config', '4.2.13-RELEASE');
+        $this->seedScanWithSocle('fr.ma-moulinette', 'socle-snapshot', '1.0', '2026-05-10T08:00:00+02:00', 'java-config', '4.3.0-SNAPSHOT');
+
+        $this->client->request('GET', '/dependency-check/dashboard');
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $body = (string) $this->client->getResponse()->getContent();
+
+        // Texte affiché dans l'<option> : simplifié (sans -RELEASE), la valeur brute de l'attribut
+        // value="..." (avec -RELEASE) reste légitimement présente ailleurs dans le même tag.
+        $this->assertMatchesRegularExpression('/>\s*java-config@4\.2\.13\s*<\/option>/', $body);
+        $this->assertStringContainsString('dc-socle-version-interdite', $body);
+        $this->assertMatchesRegularExpression('/>\s*java-config@4\.3\.0\s*⚠️\s*<\/option>/', $body);
     }
 
     public function testDashboardIgnoresInvalidSocleFilter(): void

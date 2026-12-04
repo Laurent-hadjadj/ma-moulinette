@@ -290,8 +290,8 @@ class Historique
     #[Assert\PositiveOrZero]
     private ?int $xmlTodo = null;
 
-    /* MODIF 2026-05-06 :
-     * SonarQube remonte aussi des Web:S1135 (HTML/JSP/templates).
+    /**
+     * MODIF 2026-05-06 : SonarQube remonte aussi des Web:S1135 (HTML/JSP/templates).
      * Avant : compte agrège les "web_to.do" côté batch mais pas de persistance. */
     #[ORM\Column(
         name: 'web_todo',
@@ -364,8 +364,9 @@ class Historique
     #[Assert\PositiveOrZero]
     private ?int $ncloc = null;
 
-    /* MODIF 2026-05-05 : ajout de ncloc_language_distribution
-     * (présent en DDL historique.sql:62 mais absent de l'entité). */
+    /**
+     * MODIF 2026-05-05 : ajout de ncloc_language_distribution (présent en DDL historique.sql:62
+     * mais absent de l'entité). */
     #[ORM\Column(
         name: 'ncloc_language_distribution',
         type: Types::TEXT,
@@ -472,12 +473,12 @@ class Historique
     #[Assert\Choice(choices: ['A', 'B', 'C', 'D', 'E'])]
     private ?string $coverageRating = null;
 
-    /* MODIF 2026-05-06 :
-     * SonarQube renvoie line_coverage en pourcentage (ex: 18.2), pas en nombre de
-     * lignes. Bug historique : type INT + commentaire "Nombre total de ligne couverte"
-     * incohérents. Bascule en FLOAT/DOUBLE PRECISION pour aligner avec coverage et
-     * branch_coverage (qui sont aussi des pourcentages). Bug remonte le 2026-05-06
-     * via SQLSTATE[22P02] sur la valeur '18.2'. */
+    /**
+     * MODIF 2026-05-06 : SonarQube renvoie line_coverage en pourcentage (ex: 18.2),
+     * et non pas en nombre de lignes. Bug : type INT + commentaire "Nombre total de
+     * ligne couverte" incohérents. Bascule en FLOAT/DOUBLE PRECISION pour aligner
+     * avec coverage et branch_coverage (qui sont aussi des pourcentages).
+     * Bug remonté le 2026-05-06 via SQLSTATE[22P02] sur la valeur '18.2'. */
     #[ORM\Column(
         name: 'line_coverage',
         type: Types::FLOAT,
@@ -612,11 +613,10 @@ class Historique
     #[Assert\Range(min: 0, max: 100)]
     private ?float $duplicatedLinesDensity = null;
 
-    /* MODIF 2026-05-16 : ajout propriété duplicatedLinesRating,
-     * même bug que coverageRating (cf commentaire).
-     * Colonne présente dans le DDL (historique.sql l.93)
-     * et utilisée dans HistoriqueRepository whitelist + ratingColumns, mais
-     * absente de l'entité. */
+    /**
+     * MODIF 2026-05-16 : ajout propriété duplicatedLinesRating, même bug que coverageRating
+     * (cf commentaire). Colonne présente dans le DDL (historique.sql l.93) et utilisée dans
+     * HistoriqueRepository whitelist + ratingColumns, mais absente de l'entité. */
     #[ORM\Column(
         name: 'duplicated_lines_rating',
         type: Types::STRING,
@@ -940,9 +940,10 @@ class Historique
     #[Assert\PositiveOrZero]
     private ?int $codeSmellInfo = null;
 
-    /* MODIF 2026-05-05 : DDL stocke en VARCHAR(255)
-     * (chaîne d'indicateurs SonarQube 10). Aligné depuis Types::INTEGER vers Types::STRING(255).
-     * Cohérent avec les autres *_issues de l'entité Historique qui sont déjà en STRING(255). */
+    /**
+     * MODIF 2026-05-05 : DDL stocke en VARCHAR(255) (chaîne d'indicateurs SonarQube 10).
+     * Aligné depuis Types::INTEGER vers Types::STRING(255). Cohérent avec les autres *_issues
+     * de l'entité Historique qui sont déjà en STRING(255). */
     #[ORM\Column(
         name: 'maintainability_issues',
         type: Types::STRING,
@@ -1294,10 +1295,10 @@ class Historique
     #[Assert\PositiveOrZero]
     private ?float $securityHotspotsReviewed = null;
 
-    /* MODIF 2026-10-11 : métriques "optionnelles" apparues entre SonarQube 26.3.0
-     * et 26.9.0, pas encore documentées/LTS par SonarSource — valeur brute,
-     * pas de note A-E. Collectées via un appel séparé non bloquant (cf.
-     * BatchCollecteMesureController), donc toujours nullable. */
+    /** MODIF 2026-10-11 : métriques "optionnelles" apparues entre SonarQube 26.3.0 et 26.9.0,
+     * pas encore documentées/LTS par SonarSource — valeur brute, pas de note A-E.
+     * Collectées via un appel séparé non bloquant (cf. BatchCollecteMesureController),
+     * donc toujours nullable. */
     #[ORM\Column(
         name: 'maintainability_issue_severity',
         type: Types::INTEGER,
@@ -1685,10 +1686,10 @@ class Historique
     // -------------------------
     // Mode de collecte et utilisateur
     // -------------------------
-    /* MODIF 2026-05-06 : ajout de REBUILD a la liste
-     * des modes de collecte possibles. REBUILD = version reconstituee depuis l'API
-     * SonarQube search_history (indicateurs partiels) ; COLLECTE = collecte a chaud
-     * (indicateurs complets) ; TRAITEMENT MANUEL/AUTOMATIQUE = batch (indicateurs complets). */
+    /** MODIF 2026-05-06 : ajout de REBUILD à la liste des modes de collecte possibles.
+     * REBUILD = version reconstituée depuis l'API SonarQube search_history (indicateurs partiels) ;
+     * COLLECTE = collecte à chaud (indicateurs complets) ;
+     * TRAITEMENT MANUEL/AUTOMATIQUE = batch (indicateurs complets). */
     #[ORM\Column(
         name: 'mode_collecte',
         type: Types::STRING,

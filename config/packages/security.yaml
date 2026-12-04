@@ -53,6 +53,16 @@ security:
 
         # Firewall principal (web)
         main:
+            # MODIF 2026-12-02 : bloc MFA commenté - nécessite scheb/two-factor-bundle,
+            # pas encore installé. "two_factor" n'est pas une option Symfony native
+            # (cassait tout le conteneur : "Unrecognized option two_factor"). À
+            # réactiver uniquement après avoir installé le bundle et câblé le
+            # véritable flux MFA (étape prévue après la correction du flux de
+            # connexion existant).
+            # two_factor:
+            #     prepare_on_login: true
+            #     prepare_on_access_denied: true
+
             pattern: ^/
             lazy: true
             provider: app_utilisateur_provider

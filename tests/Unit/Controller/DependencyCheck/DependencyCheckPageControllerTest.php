@@ -41,10 +41,9 @@ use Symfony\Component\Routing\RouterInterface;
 use Twig\Environment;
 
 /**
- * MODIF 2026-06-07 : tests des 17 méthodes de route
- * non couvertes de DependencyCheckPageController.
- * Stratégie : analytics mode = true pour la majorité (évite appUser()),
- * user mode uniquement pour index() qui appelle allowedMavenKeys() sans garde.
+ * MODIF 2026-06-07 : tests des 17 méthodes de route non couvertes de DependencyCheckPageController.
+ * Stratégie : analytics mode = true pour la majorité (évite appUser()), user mode uniquement pour
+ * index() qui appelle allowedMavenKeys() sans garde.
  */
 #[AllowMockObjectsWithoutExpectations]
 #[CoversClass(DependencyCheckPageController::class)]
@@ -151,7 +150,7 @@ class DependencyCheckPageControllerTest extends TestCase
         $this->controller->setContainer($container);
     }
 
-    /* =========================================================
+    /** =========================================================
      * Helpers
      * ========================================================= */
 
@@ -295,7 +294,7 @@ class DependencyCheckPageControllerTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
     }
 
-    /* =========================================================
+    /** =========================================================
      * history()
      * ========================================================= */
 
@@ -307,7 +306,7 @@ class DependencyCheckPageControllerTest extends TestCase
             ->willReturn(['code' => 200, 'projets' => []]);
 
         $this->expectException(AccessDeniedException::class);
-        $this->controller->history(self::GROUP, self::ARTIFACT);
+        $this->controller->history(self::GROUP, self::ARTIFACT, Request::create('/'));
     }
 
     public function testHistoryHappyPathWithDeltas(): void
@@ -317,27 +316,207 @@ class DependencyCheckPageControllerTest extends TestCase
             'code' => 200,
             'liste' => [
                 [
-                    'scan_date'          => new \DateTimeImmutable('2026-01-01'),
-                    'project_version'    => '1.0.0',
-                    'cve_count_critical' => 2,
-                    'cve_count_high'     => 3,
-                    'cve_count_medium'   => 1,
-                    'cve_count_low'      => 0,
+                    'scan_date'            => new \DateTimeImmutable('2026-01-01'),
+                    'project_version'      => '1.0.0',
+                    'dep_count_total'      => 10,
+                    'dep_count_vulnerable' => 3,
+                    'cve_count_critical'   => 2,
+                    'cve_count_high'       => 3,
+                    'cve_count_medium'     => 1,
+                    'cve_count_low'        => 0,
                 ],
                 [
-                    'scan_date'          => new \DateTimeImmutable('2026-02-01'),
-                    'project_version'    => '1.1.0',
-                    'cve_count_critical' => 1,
-                    'cve_count_high'     => 2,
-                    'cve_count_medium'   => 3,
-                    'cve_count_low'      => 1,
+                    'scan_date'            => new \DateTimeImmutable('2026-02-01'),
+                    'project_version'      => '1.1.0',
+                    'dep_count_total'      => 12,
+                    'dep_count_vulnerable' => 4,
+                    'cve_count_critical'   => 1,
+                    'cve_count_high'       => 2,
+                    'cve_count_medium'     => 3,
+                    'cve_count_low'        => 1,
                 ],
             ],
         ]);
 
-        $response = $this->controller->history(self::GROUP, self::ARTIFACT);
+        $response = $this->controller->history(self::GROUP, self::ARTIFACT, Request::create('/'));
 
         $this->assertSame(200, $response->getStatusCode());
+    }
+
+    /**
+     * MODIF 2026-11-30 : regroupement par jour calendaire - plusieurs scans le même jour pour la même
+     * version (CI relancée plusieurs fois par jour) ne doivent produire qu'UNE seule ligne (le dernier scan du jour), avec le bon compteur de scans réels.
+     */
+    public function testHistoryGroupsMultipleScansOfSameDayIntoOneRow(): void
+    {
+        $this->analyticsMode();
+        $this->scanRepo->method('listHistoryForProject')->willReturn([
+            'code' => 200,
+            'liste' => [
+                [
+                    'scan_date'            => new \DateTimeImmutable('2026-11-27 10:07'),
+                    'project_version'      => '5.2.36-SNAPSHOT',
+                    'dep_count_total'      => 178,
+                    'dep_count_vulnerable' => 31,
+                    'cve_count_critical'   => 17,
+                    'cve_count_high'       => 37,
+                    'cve_count_medium'     => 99,
+                    'cve_count_low'        => 23,
+                ],
+                [
+                    'scan_date'            => new \DateTimeImmutable('2026-11-27 18:48'),
+                    'project_version'      => '5.2.36-SNAPSHOT',
+                    'dep_count_total'      => 178,
+                    'dep_count_vulnerable' => 31,
+                    'cve_count_critical'   => 17,
+                    'cve_count_high'       => 37,
+                    'cve_count_medium'     => 97,
+                    'cve_count_low'        => 17,
+                ],
+                [
+                    'scan_date'            => new \DateTimeImmutable('2026-11-27 19:00'),
+                    'project_version'      => '5.2.36-SNAPSHOT',
+                    'dep_count_total'      => 178,
+                    'dep_count_vulnerable' => 31,
+                    'cve_count_critical'   => 17,
+                    'cve_count_high'       => 37,
+                    'cve_count_medium'     => 99,
+                    'cve_count_low'        => 23,
+                ],
+            ],
+        ]);
+
+        $render = [];
+        $this->twig->method('render')->willReturnCallback(
+            function ($view, $parameters) use (&$render) {
+                $render = $parameters;
+                return '<html></html>';
+            }
+        );
+
+        $this->controller->history(self::GROUP, self::ARTIFACT, Request::create('/'));
+
+        $this->assertSame(3, $render['nb_scans'], 'nb_scans doit rester le total brut.');
+        $this->assertCount(1, $render['history'], 'Les 3 scans du 27/11 doivent être fusionnés en 1 seule ligne.');
+        $this->assertSame(1, $render['nb_days']);
+        $this->assertSame(3, $render['history'][0]['nb_scans_jour']);
+        // Le dernier scan du jour (19:00) doit être le représentant affiché.
+        $this->assertSame(23, $render['history'][0]['cve_count_low']);
+    }
+
+    /**
+     * MODIF 2026-11-30 : un jour sans AUCUN changement vs le jour précédent
+     * (tous compteurs identiques) est masqué par défaut ; ?show_no_change=1
+     * le fait réapparaître.
+     */
+    public function testHistoryHidesUnchangedDaysByDefault(): void
+    {
+        $this->analyticsMode();
+        $unchangedDay = [
+            'project_version'      => '1.0.0',
+            'dep_count_total'      => 10,
+            'dep_count_vulnerable' => 3,
+            'cve_count_critical'   => 2,
+            'cve_count_high'       => 3,
+            'cve_count_medium'     => 1,
+            'cve_count_low'        => 0,
+        ];
+        $this->scanRepo->method('listHistoryForProject')->willReturn([
+            'code' => 200,
+            'liste' => [
+                ['scan_date' => new \DateTimeImmutable('2026-01-01')] + $unchangedDay,
+                ['scan_date' => new \DateTimeImmutable('2026-01-02')] + $unchangedDay,
+            ],
+        ]);
+
+        $render = [];
+        $this->twig->method('render')->willReturnCallback(
+            function ($view, $parameters) use (&$render) {
+                $render = $parameters;
+                return '<html></html>';
+            }
+        );
+
+        $this->controller->history(self::GROUP, self::ARTIFACT, Request::create('/'));
+
+        $this->assertSame(2, $render['nb_days'], 'Les 2 jours existent bien, même si le 2e est masqué côté template.');
+        $this->assertSame(1, $render['nb_hidden_days']);
+        $this->assertFalse($render['show_no_change']);
+
+        $this->controller->history(self::GROUP, self::ARTIFACT, Request::create('/?show_no_change=1'));
+        $this->assertTrue($render['show_no_change']);
+        $this->assertCount(2, $render['history'], 'Les 2 jours (1 scan chacun) redeviennent visibles.');
+    }
+
+    /**
+     * MODIF 2026-12-02 : le regroupement par jour (testHistoryGroupsMultipleScansOfSameDayIntoOneRow)
+     * est inconditionnel — les scans répétés à l'intérieur d'une même journée restaient invisibles
+     * même ?show_no_change=1, puisque la case ne portait que sur des JOURS entiers. Signalé par
+     * l'utilisateur sur un projet réel avec jusqu'à 10 scans le même jour : cocher la case ne faisait
+     * rien de visible. Coché, la vue doit désormais basculer sur l'historique BRUT (1 ligne/scan).
+     */
+    public function testHistoryShowNoChangeRevealsIndividualScansOfSameDay(): void
+    {
+        $this->analyticsMode();
+        $this->scanRepo->method('listHistoryForProject')->willReturn([
+            'code' => 200,
+            'liste' => [
+                [
+                    'scan_date'            => new \DateTimeImmutable('2026-11-27 10:07'),
+                    'project_version'      => '5.2.36-SNAPSHOT',
+                    'dep_count_total'      => 178,
+                    'dep_count_vulnerable' => 31,
+                    'cve_count_critical'   => 17,
+                    'cve_count_high'       => 37,
+                    'cve_count_medium'     => 99,
+                    'cve_count_low'        => 23,
+                ],
+                [
+                    'scan_date'            => new \DateTimeImmutable('2026-11-27 18:48'),
+                    'project_version'      => '5.2.36-SNAPSHOT',
+                    'dep_count_total'      => 178,
+                    'dep_count_vulnerable' => 31,
+                    'cve_count_critical'   => 17,
+                    'cve_count_high'       => 37,
+                    'cve_count_medium'     => 97,
+                    'cve_count_low'        => 17,
+                ],
+                [
+                    'scan_date'            => new \DateTimeImmutable('2026-11-27 19:00'),
+                    'project_version'      => '5.2.36-SNAPSHOT',
+                    'dep_count_total'      => 178,
+                    'dep_count_vulnerable' => 31,
+                    'cve_count_critical'   => 17,
+                    'cve_count_high'       => 37,
+                    'cve_count_medium'     => 99,
+                    'cve_count_low'        => 23,
+                ],
+            ],
+        ]);
+
+        $render = [];
+        $this->twig->method('render')->willReturnCallback(
+            function ($view, $parameters) use (&$render) {
+                $render = $parameters;
+                return '<html></html>';
+            }
+        );
+
+        // Décoché : regroupement par jour inchangé (1 seule ligne pour les 3 scans du 27/11).
+        $this->controller->history(self::GROUP, self::ARTIFACT, Request::create('/'));
+        $this->assertCount(1, $render['history']);
+        $this->assertSame(1, $render['nb_rows_displayed']);
+
+        // Coché : les 3 scans réels du même jour redeviennent visibles individuellement.
+        $this->controller->history(self::GROUP, self::ARTIFACT, Request::create('/?show_no_change=1'));
+        $this->assertCount(3, $render['history'], 'Les 3 scans du 27/11 doivent apparaître individuellement.');
+        $this->assertSame(3, $render['nb_rows_displayed']);
+        $this->assertSame(1, $render['history'][0]['nb_scans_jour'], 'En vue détaillée, chaque ligne = 1 scan réel.');
+        // Ordre récent -> ancien : 19:00, 18:48, 10:07.
+        $this->assertSame(23, $render['history'][0]['cve_count_low']);
+        $this->assertSame(17, $render['history'][1]['cve_count_low']);
+        $this->assertSame(23, $render['history'][2]['cve_count_low']);
+        $this->assertNull($render['history'][2]['delta_low'], 'Le scan le plus ancien de la journée reste la "1ère analyse" (pas de référence antérieure).');
     }
 
     public function testHistoryWithEmptyHistory(): void
@@ -346,12 +525,12 @@ class DependencyCheckPageControllerTest extends TestCase
         $this->scanRepo->method('listHistoryForProject')
             ->willReturn(['code' => 200, 'liste' => []]);
 
-        $response = $this->controller->history(self::GROUP, self::ARTIFACT);
+        $response = $this->controller->history(self::GROUP, self::ARTIFACT, Request::create('/'));
 
         $this->assertSame(200, $response->getStatusCode());
     }
 
-    /* =========================================================
+    /** =========================================================
      * projet()
      * ========================================================= */
 

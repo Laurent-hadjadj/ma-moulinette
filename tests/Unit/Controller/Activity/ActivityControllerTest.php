@@ -20,6 +20,7 @@ use App\Entity\{Activity, ActivityHistorique};
 use App\Service\UserAgent\UserAgentTrackingFacade;
 use App\Repository\{ActivityHistoriqueRepository, ActivityRepository};
 use App\Service\ClientService;
+use App\Service\CronSupervision\CronSupervisionGuard;
 use App\Service\PdfExportService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -47,6 +48,7 @@ class ActivityControllerTest extends TestCase
     /** @var FlashBag&MockObject */                       private MockObject $flashBag;
 
     /** @var UserAgentTrackingFacade&MockObject */        private MockObject $tracking;
+    /** @var CronSupervisionGuard&MockObject */            private MockObject $cronGuard;
 
     private ActivityController $controller;
 
@@ -62,6 +64,11 @@ class ActivityControllerTest extends TestCase
         $this->twig = $this->createMock(Environment::class);
         $this->flashBag = $this->createMock(FlashBag::class);
         $this->tracking = $this->createMock(UserAgentTrackingFacade::class);
+        $this->cronGuard = $this->createMock(CronSupervisionGuard::class);
+        // Pas de valeur par défaut ici : PHPUnit retient le PREMIER stub
+        // configuré pour `lastRun()` sur tout appel suivant (matchers "any"
+        // non remplaçables) - chaque test qui atteint ce code doit donc
+        // configurer explicitement sa propre valeur.
 
         $this->params->method('get')->willReturnMap([
             ['logo.entreprise', 'logo.png'],
@@ -100,7 +107,8 @@ class ActivityControllerTest extends TestCase
             $this->client,
             $this->pdfExportService,
             $this->logger,
-            $this->tracking
+            $this->tracking,
+            $this->cronGuard
         );
         $this->controller->setContainer($container);
     }
@@ -176,9 +184,15 @@ class ActivityControllerTest extends TestCase
         $this->assertSame('<html>no historique</html>', (string) $response->getContent());
     }
 
-    public function testIndexFlashesUpdateNoticeWhenSonarHasNewerTasks(): void
+    /**
+     * MODIF 2026-11-30 : l'ancien message comparait la base à la dernière tâche SonarQube - toujours
+     * positif par construction (collecte J-1), donc permanent et non informatif (jamais résolu par un
+     * rafraîchissement manuel). Remplacé par un signal basé sur le heartbeat réel de la commande (page
+     * de supervision des traitements planifiés) : heartbeat récent (< 26h) → message "à jour", quel que
+     * soit l'écart de données lui-même.
+     */
+    public function testIndexFlashesInfoNoticeWhenCollecteHeartbeatIsFresh(): void
     {
-        // dateSonar > dateBase → flash informatif « analyses plus récentes »
         $this->client->method('httpActivity')->willReturn([
             'code' => 200,
             'json' => ['tasks' => [['executedAt' => '2026-04-20 10:00:00']]],
@@ -197,6 +211,7 @@ class ActivityControllerTest extends TestCase
                 'date_enregistrement' => '2026-04-10 10:00:00',
             ]],
         ]);
+        $this->cronGuard->method('lastRun')->willReturn(new \DateTimeImmutable('-1 hour'));
 
         $capturedFlashes = [];
         $this->flashBag->method('add')->willReturnCallback(
@@ -210,10 +225,53 @@ class ActivityControllerTest extends TestCase
         $this->controller->index();
 
         $joined = implode(' | ', $capturedFlashes);
-        $this->assertStringContainsString('plus récentes', $joined);
+        $this->assertStringContainsString('collecte automatique est active', $joined);
+        $this->assertStringNotContainsString('ne semble plus', $joined);
     }
 
-    /* ====================================================================
+    /**
+     * MODIF 2026-11-30 : heartbeat ancien (> 26h, cf. EXPECTED_COLLECTE_INTERVAL_SECONDS) → vraie panne
+     * de la commande planifiée, le seul cas qui doit déclencher un avertissement.
+     */
+    public function testIndexFlashesWarningNoticeWhenCollecteHeartbeatIsStale(): void
+    {
+        $this->client->method('httpActivity')->willReturn([
+            'code' => 200,
+            'json' => ['tasks' => [['executedAt' => '2026-04-20 10:00:00']]],
+        ]);
+        $this->activityRepo->method('selectActivity')->willReturn([
+            'code' => 200,
+            'liste' => [['foo' => 'bar']],
+        ]);
+        $this->activityRepo->method('dernierDate')->willReturn([
+            'code' => 200,
+            'liste' => ['date' => '2026-04-10 10:00:00'],
+        ]);
+        $this->historiqueRepo->method('selectActivity')->willReturn([
+            'liste' => [[
+                'max_time' => '2026-04-10 10:00:00',
+                'date_enregistrement' => '2026-04-10 10:00:00',
+            ]],
+        ]);
+        $this->cronGuard->method('lastRun')->willReturn(new \DateTimeImmutable('-3 days'));
+
+        $capturedFlashes = [];
+        $this->flashBag->method('add')->willReturnCallback(
+            function ($type, $value) use (&$capturedFlashes): void {
+                $capturedFlashes[] = $value['message'];
+            }
+        );
+
+        $this->twig->expects($this->once())->method('render')->willReturn('<html>ok</html>');
+
+        $this->controller->index();
+
+        $joined = implode(' | ', $capturedFlashes);
+        $this->assertStringContainsString("ne semble plus s'exécuter", $joined);
+        $this->assertStringContainsString('supervision des traitements planifiés', $joined);
+    }
+
+    /** ====================================================================
      * formatDateLettres (Top 10 des pics d'analyse)
      * ==================================================================== */
 

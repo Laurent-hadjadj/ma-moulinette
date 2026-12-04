@@ -16,7 +16,7 @@ namespace App\Controller\DependencyCheck;
 use App\Entity\DcProcessingQueue;
 use App\Exception\UnexpectedExecutionPathException;
 use App\Repository\DcProcessingQueueRepository;
-use App\Service\DependencyCheck\{PayloadDecodeException, PayloadDecoder};
+use App\Service\DependencyCheck\{PayloadDecodeException, PayloadDecoder, SocleVersionParser};
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -27,6 +27,7 @@ use Symfony\Component\Uid\Ulid;
 
 /**
  * [Description ApiDependencyCheckUploadController]
+ *
  * MODIF 2026-05-08  : endpoint reception rapports OWASP DependencyCheck.
  *
  * Flux :
@@ -48,6 +49,7 @@ class ApiDependencyCheckUploadController extends AbstractController
 
     /**
      * [Description for upload]
+     *
      * Téléchargement des fichiers (json, tgz ou zip)
      *
      * @param Request $request
@@ -111,11 +113,20 @@ class ApiDependencyCheckUploadController extends AbstractController
         }
 
         /**
-         * MODIF 2026-05-12 : lecture des headers
-         * optionnels d'archétype/parent envoyés par la CI. Toute valeur
-         * absente ou vide reste NULL en base. Tronquage défensif aux
-         * longueurs DB pour éviter une erreur SQL en cas de chaîne anormale. */
-        $parentLabel = $this->trimHeader($request->headers->get('X-Parent-Label'), 128);
+         * MODIF 2026-05-12 : lecture des headers optionnels d'archétype/parent envoyés par la CI.
+         * Toute valeur absente ou vide reste NULL en base. Tronquage défensif aux longueurs DB pour
+         * éviter une erreur SQL en cas de chaîne anormale.
+         * MODIF 2026-12-02 : normalisation de parent_label
+         * (SocleVersionParser::normalizeParentLabel()) — certaines CI envoient "groupId:artifactId"
+         * (ex. "fr.acme:java-config") au lieu de l'artifactId seul, un mauvais parsing du pom.xml côté
+         * script CI. Le groupId n'apporte aucune information utile pour identifier le socle, et créait
+         * des doublons dans les sélecteurs (le même socle apparaissant sous 2 libellés différents selon
+         * la CI). Normalisé dès l'injection pour que ça ne se reproduise plus ; voir
+         * app:dc:normalize-parent-label pour corriger les lignes déjà en base.
+         */
+        $parentLabel = SocleVersionParser::normalizeParentLabel(
+            $this->trimHeader($request->headers->get('X-Parent-Label'), 128)
+        );
         $parentVersion = $this->trimHeader($request->headers->get('X-Parent-Version'), 64);
         $archetypeVersion = $this->trimHeader($request->headers->get('X-Archetype-Version'), 64);
 
@@ -143,7 +154,7 @@ class ApiDependencyCheckUploadController extends AbstractController
             $this->em->persist($entry);
             $this->em->flush();
         } catch (UniqueConstraintViolationException) {
-            // Race condition : 2 uploads simultanés du meme sha256.
+            // Race condition : 2 uploads simultanés du même sha256.
             // L'autre a gagne, on renvoie le ulid existant.
             $this->em->clear();
             $existing = $this->queueRepository->findByPayloadSha256($decoded->sha256);
@@ -199,12 +210,13 @@ class ApiDependencyCheckUploadController extends AbstractController
 
     /**
      * [Description for status]
+     *
      * MODIF 2026-05-08 : endpoint polling status.
      *
      * La CI GitLab peut interroger cet endpoint avec l'ulid renvoyé par /upload
      * pour verifier l’état du traitement (queued / processing / done / failed).
      *
-     * Auth : meme bearer token via DependencyCheckTokenSubscriber.
+     * Auth : même bearer token via DependencyCheckTokenSubscriber.
      *
      * Réponses :
      *   - 200 + payload complet (ulid, status, sha256, project, timestamps)
@@ -271,7 +283,9 @@ class ApiDependencyCheckUploadController extends AbstractController
 
     /**
      * [Description for httpStatusToType]
+     *
      * Mapping HTTP status -> type (convention common.css : info/warning/error/critical).
+     *
      * @param int $status
      *
      * @return string
@@ -292,10 +306,10 @@ class ApiDependencyCheckUploadController extends AbstractController
 
     /**
      * [Description for trimHeader]
-     * MODIF 2026-05-12 : nettoie une valeur
-     * d'en-tête HTTP optionnelle. Retourne null si vide apres trim, tronque
-     * défensivement a la longueur cible pour éviter une SQL truncation error
-     * en cas de chaîne anormale envoyée par la CI.
+     *
+     * MODIF 2026-05-12 : nettoie une valeur d'en-tête HTTP optionnelle. Retourne null si vide après
+     * trim, tronque défensivement à la longueur cible pour éviter une SQL truncation error en cas de
+     * chaîne anormale envoyée par la CI.
      *
      * @param string|null $raw
      * @param int $maxLength

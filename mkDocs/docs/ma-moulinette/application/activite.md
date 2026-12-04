@@ -45,13 +45,13 @@ Page Activité
 ├── 📉 Graphique (canvas, dessiné à la demande)
 │
 ├── 🕐 Distribution temporelle (rendu serveur, sans AJAX) — 3 blocs tableau + graphique
-│        ├── Hier, J-1 (par heure, 7h-19h)
-│        ├── Cette semaine (lundi → aujourd'hui, par jour)
+│        ├── Dernier jour avec des données (par heure, 7h-19h)
+│        ├── Semaine (lundi → dernier jour avec des données, jamais aujourd'hui)
 │        └── Ce mois (par semaine)
 │
 └── 🏆 Palmarès (rendu serveur, sans AJAX) — 3 blocs tableau + graphique
          ├── Top 10 des pics d'analyse (toutes périodes)
-         ├── Top 8 projets — semaine en cours (+ ligne « Autres » + total)
+         ├── Top 8 projets — même semaine que le bloc « Semaine » ci-dessus (+ ligne « Autres » + total)
          └── Top 8 projets — mois en cours (+ ligne « Autres » + total)
 ```
 <!-- markdownlint-enable MD046 -->
@@ -87,22 +87,32 @@ Six blocs, tous rendus **côté serveur** (pas d'AJAX, contrairement au reste de
 
 | Bloc | Période | Colonnes du tableau | Graphique |
 | --- | --- | --- | --- |
-| Hier (J-1) | Par heure, 7h → 19h (plage fixe) | Heure · Analyses · Projets · Part des projets | Barres verticales (ordre chronologique) |
-| Cette semaine | Lundi → aujourd'hui, par jour | Jour · Analyses · Projets · Part des projets | Courbe (tendance) |
-| Ce mois | Par semaine | Semaine · Analyses · Projets · Part des projets | Courbe (tendance) |
+| Dernier jour avec des données | Par heure, 7h → 19h (plage fixe) | Heure · Analyses · Projets · Part des projets | Barres verticales (ordre chronologique) |
+| Semaine | Lundi → dimanche de la semaine du dernier jour avec des données (7 jours systématiques ; samedi/dimanche affichés seulement s'ils ont une vraie analyse) | Jour · Analyses · Projets · Part des projets | Courbe (tendance) |
+| Ce mois | Par semaine (bornée au lundi de la 1ʳᵉ semaine ISO du mois, pas au 1ᵉʳ calendaire) | Semaine · Analyses · Projets · Part des projets | Courbe (tendance) |
 
 !!! note "✅ Correction : jours/semaines sans analyse désormais affichés à 0"
-    Les tableaux « Cette semaine »/« Ce mois » ne listaient auparavant que les jours/semaines ayant **au moins une analyse** — contrairement au tableau horaire, qui complétait déjà à 0. Un jour sans aucune analyse (collecte pas encore passée, ou en retard) disparaissait silencieusement du tableau au lieu d'apparaître avec la valeur 0, donnant l'impression trompeuse d'un décalage de plusieurs jours sur les données. Les deux tableaux listent désormais **tous** les jours/semaines de la période, avec la valeur 0 pour ceux sans analyse.
+    Les tableaux « Semaine »/« Ce mois » ne listaient auparavant que les jours/semaines ayant **au moins une analyse** — contrairement au tableau horaire, qui complétait déjà à 0. Un jour sans aucune analyse (collecte pas encore passée, ou en retard) disparaissait silencieusement du tableau au lieu d'apparaître avec la valeur 0, donnant l'impression trompeuse d'un décalage de plusieurs jours sur les données. Les deux tableaux listent désormais **tous** les jours/semaines de la période, avec la valeur 0 pour ceux sans analyse.
 
-!!! note "✅ Correction : le bloc horaire porte sur hier (J-1), plus sur aujourd'hui"
-    `app:activity:collecte` ne collecte **jamais** la journée en cours (ni par le cron, ni via le bouton « Lancer la collecte » — voir section 6️⃣), par choix délibéré de la commande. Un bloc « Aujourd'hui » était donc **toujours vide par construction**, quel que soit l'état réel de la collecte — ce n'était pas un signe de panne, juste une conséquence mécanique de cette règle. Le bloc affiche désormais la distribution horaire d'**hier (J-1)**, la période la plus récente pour laquelle des données peuvent exister.
+!!! note "✅ Correction (30/11/2026) : positionnement sur le dernier jour avec des données, plus sur « hier »/« aujourd'hui »"
+    `app:activity:collecte` ne collecte **jamais** la journée en cours (ni par le cron, ni via le bouton « Lancer la collecte » — voir section 6️⃣), par choix délibéré de la commande. Deux problèmes :
+    <!--markdown-46-disabled-->
+    - Le bloc horaire regardait strictement **hier (J-1)**. Le lundi, hier est **dimanche** : s'il n'y a aucune analyse le week-end (cas courant), le bloc était vide alors que **vendredi** avait des données. Il affiche désormais le **dernier jour réellement collecté** — vendredi dans cet exemple.
+    - Le tableau « Semaine » listait lundi → **aujourd'hui**, or aujourd'hui n'est **jamais** collecté par construction : sa dernière ligne affichait donc systématiquement 0, laissant croire à tort qu'« il n'y a jamais les données du jour ». Pire, le lundi matin, la semaine en cours (lundi → dimanche = hier) n'a souvent **aucune** donnée collectée, rendant le tableau entièrement vide. Le tableau s'arrête désormais à hier au plus tard et **bascule automatiquement sur la semaine précédente** si la semaine en cours n'a encore aucune donnée — son titre (« Semaine du dd/mm au dd/mm ») reflète toujours exactement la période réellement affichée. Le bloc « Top 8 projets » juste en dessous (section suivante) porte sur cette même semaine.
+    <!--markdown-46-enable-->
+
+!!! note "✅ Correction (02/12/2026) : le tableau « Semaine » pouvait se réduire à un seul jour"
+     : la borne haute du tableau « Semaine » était le dernier jour avec des données lui-même — quand ce jour tombait un **lundi**, le tableau n'affichait qu'une seule ligne (« Semaine du 30/11 au 30/11 »), donnant l'impression fausse qu'une semaine ne dure qu'un jour. Une semaine calendaire fait pourtant toujours **7 jours**, qu'elle ait ou non déjà des données sur tous ses jours. Le tableau couvre désormais systématiquement du lundi au dimanche de cette semaine ; lundi à vendredi restent zero-fill (toujours affichés, y compris à 0), tandis que **samedi et dimanche ne sont affichés que s'ils portent une vraie analyse** — une analyse le week-end reste exceptionnelle mais possible, et ne doit jamais être masquée si elle a réellement eu lieu (demande explicite de l'utilisateur).
+
+!!! note "✅ Correction (02/12/2026) : le tableau « Ce mois (par semaine) » affichait 0 pour la semaine à cheval sur 2 mois"
+    Même signalement : la semaine 49 (30/11 → 06/12) affichait 0 dans le tableau « Ce mois (par semaine) » alors que le tableau « Semaine » juste au-dessus montrait de vraies données pour ces mêmes jours. Cause : le regroupement par semaine partait strictement du **1ᵉʳ du mois**, qui ignore les jours de la semaine tombant avant cette date dès que la 1ʳᵉ semaine ISO du mois chevauche le mois précédent. Corrigé par une requête dédiée au regroupement, bornée au **lundi de la 1ʳᵉ semaine ISO du mois** plutôt qu'au 1ᵉʳ calendaire. Le Top 8 projets du mois (section suivante) reste volontairement sur une période calendaire stricte (1ᵉʳ du mois → aujourd'hui) et n'est pas concerné par ce correctif.
 
 **3 blocs de palmarès**, dans l'ordre pics → semaine → mois :
 
 | Bloc | Contenu | Ligne « Autres » + Total |
 | --- | --- | --- |
 | Top 10 des pics d'analyse | Les 10 dates avec le plus d'analyses, toutes périodes confondues, en lettres (`Lundi 24 novembre`) | ❌ Non (nature différente : classement de dates, pas de projets) |
-| Top 8 projets — semaine en cours | Les 8 projets les plus analysés cette semaine | ✅ Oui — part en % du total réel de la période |
+| Top 8 projets — semaine | Les 8 projets les plus analysés sur la même semaine que le bloc « Semaine » ci-dessus | ✅ Oui — part en % du total réel de la période |
 | Top 8 projets — mois en cours | Les 8 projets les plus analysés ce mois | ✅ Oui — part en % du total réel de la période |
 
 Les 3 graphiques de palmarès sont des barres horizontales triées (même pattern que le bloc « Répartition par famille technologique » de `dependency_check/executive.html.twig`), construites à partir des **mêmes données** que leur tableau — pas un second appel serveur.
@@ -153,9 +163,12 @@ Deux canaux distincts (mécanisme commun dans [Gestion des messages](../erreur/g
 | `error` | Échec de l'appel SonarQube `api/ce/activity` | ❌ *{erreur}* / ❌ Une erreur est survenue lors de la récupération des analyses. |
 | `warning` | Aucune analyse en base pour l'année | ⚠️ Aucune analyse en base pour cette année. La collecte automatique (cron « app:activity:collecte ») alimentera la table. |
 | `warning` | Date de dernière analyse indisponible | ⚠️ La date de dernière analyse est indisponible. |
-| `warning` | SonarQube plus récent que la base | ⏳ SonarQube a des analyses plus récentes que la base (*X* jours d'écart). La collecte automatique quotidienne les intégrera. |
-| `info` | Base à jour | 📌 La liste des analyses SonarQube est à jour. |
+| `warning` | Heartbeat de `app:activity:collecte` périmé (> 26h, cf. page de supervision) | ⏳ La collecte automatique « app:activity:collecte » ne semble plus s'exécuter depuis le *date/heure* — vérifiez la page de supervision des traitements planifiés. |
+| `info` | Heartbeat de `app:activity:collecte` récent (≤ 26h) | 📌 La collecte automatique est active (dernière exécution le *date/heure*). Dernière analyse SonarQube enregistrée en base le *date*. |
 | `primary` | Statistiques pas encore générées (`activity_historique` vide) | 📊 Aucune statistique n'a encore été générée. Cliquez sur « Recalculer les statistiques » pour construire le tableau. |
+
+!!! note "✅ Correction (30/11/2026) : le message de fraîcheur comparait la base à SonarQube, pas la santé réelle de la collecte"
+    L'ancien message comparait la base de données à la **dernière tâche SonarQube** : `app:activity:collecte` s'arrêtant toujours à hier (J-1) par conception, dès qu'une analyse tournait aujourd'hui, l'écart était positif en **permanence** — un faux « retard » affiché quasiment tous les jours, jamais résolu en cliquant sur « Recalculer les statistiques » (qui ne rappelle pas SonarQube, voir ci-dessus). Le week-end aggravait l'effet : l'absence d'analyse samedi/dimanche figeait la base sur vendredi, ressemblant à 2-3 jours de retard le lundi alors que la collecte avait bien tourné (rien à collecter). Le message s'appuie désormais sur le **heartbeat réel** de la commande (`var/health/app-activity-collecte.txt`, le même que la [page de supervision des traitements planifiés](../back-office/supervision-cron.md)) : un écart de données dû à une absence réelle d'activité SonarQube n'est plus confondu avec une panne de la collecte elle-même.
 
 ### Messages JS (client, après une action)
 

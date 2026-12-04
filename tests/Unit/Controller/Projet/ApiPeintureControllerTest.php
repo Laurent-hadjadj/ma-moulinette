@@ -426,10 +426,10 @@ class ApiPeintureControllerTest extends TestCase
         $this->assertSame(0, $payload['detteMinute']);
     }
 
-    /* MODIF 2026-10-11 : frontend/backend/autre/inconnu + les 8 champs scope
-     * passent en `?? null` (au lieu de `?? 0`) quand la ligne elle-même manque
-     * (aucune collecte d'anomalies pour ce projet) — "pas encore collecté" ne
-     * doit pas se confondre avec "collecté, zéro anomalie par module". */
+    /**
+     * MODIF 2026-10-11 : frontend/backend/autre/inconnu + les 8 champs scope passent en `?? null`
+     * (au lieu de `?? 0`) quand la ligne elle-même manque (aucune collecte d'anomalies pour ce projet)
+     * — "pas encore collecté" ne doit pas se confondre avec "collecté, zéro anomalie par module". */
     public function testPeintureProjetAnomalieReturnsNullsForModuleAndScopeWhenListIsEmpty(): void
     {
         $this->isValide->method('isValideInformation')->willReturn(['code' => 200]);
@@ -511,6 +511,15 @@ class ApiPeintureControllerTest extends TestCase
         $this->assertSame(200, $payload['code']);
         $this->assertSame(1, $payload['bugBlocker']);
         $this->assertSame(1, $payload['codeSmellInfo']);
+
+        /**
+         * MODIF 2026-12-01 : "réel" (hors INFO) désormais calculé pour les 3 types, pas seulement
+         * code_smell - 1 de chaque sévérité (blocker, critical, major, minor, info) -> total 5,
+         * réel 5-1=4.
+         */
+        $this->assertSame(4, $payload['BugRealTotal']);
+        $this->assertSame(4, $payload['VulnerabilityRealTotal']);
+        $this->assertSame(4, $payload['CodeSmellRealTotal']);
     }
 
     public function testPeintureProjetAnomalieDetailsReturnsNullsWhenListIsEmpty(): void
@@ -529,7 +538,37 @@ class ApiPeintureControllerTest extends TestCase
         $this->assertNull($payload['bugBlocker']);
         $this->assertNull($payload['vulnerabilityBlocker']);
         $this->assertNull($payload['codeSmellBlocker']);
+        $this->assertSame(0, $payload['BugRealTotal']);
+        $this->assertSame(0, $payload['VulnerabilityRealTotal']);
         $this->assertSame(0, $payload['CodeSmellRealTotal']);
+    }
+
+    /**
+     * MODIF 2026-12-01 : valeurs distinctes par sévérité (pas toutes à 1), pour vérifier que la
+     * soustraction "total - info" n'est pas juste coïncidente par symétrie - Sur un projet
+     * (462 violations totales de maintenabilité dont 178 "info", perception faussée si on ne
+     * regarde que le total). */
+    public function testPeintureProjetAnomalieDetailsRealTotalExcludesOnlyInfo(): void
+    {
+        $this->isValide->method('isValideInformation')->willReturn(['code' => 200]);
+
+        $liste = [[
+            'bug_blocker' => 10, 'bug_critical' => 5, 'bug_major' => 3, 'bug_minor' => 2, 'bug_info' => 7,
+            'vulnerability_blocker' => 1, 'vulnerability_critical' => 1, 'vulnerability_major' => 1, 'vulnerability_minor' => 1, 'vulnerability_info' => 1,
+            'code_smell_blocker' => 50, 'code_smell_critical' => 80, 'code_smell_major' => 100, 'code_smell_minor' => 52, 'code_smell_info' => 178,
+        ]];
+
+        $this->anomalieDetailsRepo->expects($this->once())
+            ->method('selectAnomalieDetailsMavenKey')
+            ->willReturn(['code' => 200, 'liste' => $liste]);
+
+        $payload = $this->decode($this->controller->peintureProjetAnomalieDetails($this->jsonRequest([
+            'maven_key' => self::MAVEN_KEY,
+        ])));
+
+        $this->assertSame(20, $payload['BugRealTotal']); // 10+5+3+2+7=27, 27-7=20
+        $this->assertSame(4, $payload['VulnerabilityRealTotal']); // 1+1+1+1+1=5, 5-1=4
+        $this->assertSame(282, $payload['CodeSmellRealTotal']); // 50+80+100+52+178=460, 460-178=282
     }
 
     public function testPeintureProjetAnomalieDetailsPropagatesRepositoryError(): void
@@ -793,7 +832,8 @@ class ApiPeintureControllerTest extends TestCase
     {
         $this->isValide->method('isValideInformation')->willReturn(['code' => 200]);
 
-        /* 2 sur 4 queries en erreur — le controller doit logger mais retourner 200 avec
+        /**
+         * 2 sur 4 queries en erreur — le controller doit logger mais retourner 200 avec
          * listes vides pour les queries en échec (page projet reste affichable). */
         $this->loggerDetailRepo->method('countByMavenKeyGroupedByLevel')
             ->willReturn(['code' => 200, 'liste' => [['level' => 'info', 'nb' => 1]]]);
@@ -1001,7 +1041,8 @@ class ApiPeintureControllerTest extends TestCase
 
     // ═══════════════════ 400 / 404 bulk coverage ═══════════════════════════
 
-    /* MODIF 2026-05-24 : migration terminée — toutes les méthodes
+    /**
+     * MODIF 2026-05-24 : migration terminée — toutes les méthodes
      * retournent désormais 'error' (plus de 'alert'). Colonne expectedType400 unifiée.
      */
     /**
@@ -1044,9 +1085,10 @@ class ApiPeintureControllerTest extends TestCase
         $this->assertJsonStatus($response, 404, 'warning');
     }
 
-    /* MODIF 2026-05-07 : sentinel -1 → null (cf MODIF 2026-05-04 côté controller).
-     * `null` signifie "plugin logger non collecté" — frontend (displayHelper.displayNumber) affiche '-' pour null,
-     * différencie du cas `0` qui signifie "0 logger collecté". */
+    /**
+     * MODIF 2026-05-07 : sentinel -1 → null (cf MODIF 2026-05-04 côté controller).
+     * `null` signifie "plugin logger non collecté" — frontend (displayHelper.displayNumber)
+     * affiche '-' pour null, différencie du cas `0` qui signifie "0 logger collecté". */
     public function testPeintureProjetLoggerReturnsNullWhenEmpty(): void
     {
         $this->isValide->method('isValideInformation')->willReturn(['code' => 200]);

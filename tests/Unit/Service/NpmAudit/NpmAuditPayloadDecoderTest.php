@@ -321,4 +321,45 @@ class NpmAuditPayloadDecoderTest extends TestCase
         self::assertNotFalse($body);
         return $body;
     }
+
+    // ═════════════════════ Régression : tgz réel (> 512 octets décompressés) ═
+
+    /**
+     * Même bug que PayloadDecoder (DC) : probeGzipForTar() utilisait gzdecode($body, 512),
+     * qui échoue en bloc dès que la taille décompressée dépasse 512 octets — systématique
+     * pour un vrai rapport npm audit. Le tgz était alors mal détecté comme simple gzip, le
+     * tar binaire brut atterrissait dans json_decode() : rejet 400 "JSON invalide".
+     */
+    public function testAcceptsRealTgzArchiveLargerThan512BytesDecompressed(): void
+    {
+        $decoder = new NpmAuditPayloadDecoder(maxRawSize: 1024 * 1024, maxDecodedSize: 1024 * 1024);
+        $tgzBody = $this->buildTgzWithSingleFile('report.json', self::VALID_JSON);
+
+        $result = $decoder->decode($tgzBody, null);
+
+        $this->assertSame(NpmProcessingQueue::CONTENT_TGZ, $result->contentType);
+        $this->assertSame(self::VALID_JSON, $result->jsonString);
+    }
+
+    private function buildTgzWithSingleFile(string $name, string $content): string
+    {
+        $tmpDir = tempnam(sys_get_temp_dir(), 'npmaudit-test-tgz-');
+        unlink($tmpDir);
+        mkdir($tmpDir);
+        $tarPath = $tmpDir . '/archive.tar';
+        try {
+            file_put_contents($tmpDir . '/' . $name, $content);
+            $phar = new \PharData($tarPath);
+            $phar->addFile($tmpDir . '/' . $name, $name);
+            $phar->compress(\Phar::GZ);
+            $body = file_get_contents($tarPath . '.gz');
+            self::assertNotFalse($body);
+            return $body;
+        } finally {
+            @unlink($tmpDir . '/' . $name);
+            @unlink($tarPath);
+            @unlink($tarPath . '.gz');
+            @rmdir($tmpDir);
+        }
+    }
 }

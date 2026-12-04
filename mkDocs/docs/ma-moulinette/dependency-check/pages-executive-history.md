@@ -96,12 +96,28 @@ Page Historique (/dependency-check/projet/{group}/{artifact}/history)
        │      1 point par scan, axe X = date, tooltip enrichi avec la version au survol
        │
        └── 📋 Liste des scans (le plus récent en premier)
+              ├── ☑️ case « Voir le détail de tous les scans (y compris sans changement) »
+              │      (coche + soumission GET ?show_no_change=1, même convention que
+              │      hide_via_socle sur la page Mutualisables)
               └── Colonnes : Date scan | Version | Deps total | Deps vuln. | CRITICAL | HIGH
                      | MEDIUM | LOW | Actions (Détail / Exec)
-                     — chaque cellule de sévérité affiche le delta vs le scan précédent
-                       (↓ vert = baisse, ↑ rouge = hausse, "—" pour le premier scan)
+                     — chaque cellule de sévérité affiche le delta vs la ligne précédente
+                       (↓ vert = baisse, ↑ rouge = hausse, "—" pour la 1ère ligne)
 ```
 <!-- markdownlint-enable MD046 -->
+
+!!! note "✅ Regroupement par jour + masquage des jours sans changement (30/11/2026)"
+    Une application scannée plusieurs fois par jour par la CI pouvait accumuler jusqu'à 15 scans
+    « identiques » de la même version SNAPSHOT dans la même journée, noyant le tableau. **Décochée**
+    (par défaut), la case ne montre **qu'une ligne par jour calendaire** (le dernier scan du jour,
+    avec le nombre de scans réels indiqué sous la date) et masque les jours dont aucun compteur n'a
+    bougé par rapport au jour affiché immédiatement antérieur (CRITICAL/HIGH/MEDIUM/LOW **et**
+    deps total/deps vuln.). Le graphique d'évolution reste lui sur l'historique brut (tous les
+    scans), indépendamment de ce regroupement.
+
+!!! note "✅ Vue détaillée par scan (02/12/2026)"
+    Sur un projet scanné jusqu'à 10 fois le même jour, cocher la case ne faisait rien de visible.
+    Cause : le regroupement par jour ci-dessus est **inconditionnel** — les scans répétés à l'intérieur d'une même journée restaient invisibles même case cochée, puisque celle-ci ne portait que sur des jours entiers identiques au jour précédent, jamais sur les scans qui les composent. **Cochée**, le tableau bascule désormais sur l'historique **brut** (1 ligne par scan réel, deltas recalculés entre scans consécutifs plutôt qu'entre jours) pour que ces doublons intra-journée deviennent enfin visibles.
 
 ### ⚠️ Messages remontés par la page  — Historique
 

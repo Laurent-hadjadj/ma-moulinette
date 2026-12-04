@@ -20,13 +20,13 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description OwaspDast]
- * MODIF 2026-10-13 : agrégation OWASP Top 10 (2017/2021) issue d'un scan
- * DAST ZAP — complément de la table `owasp` (SAST SonarQube), même forme
- * (a1..a10 + répartition par niveau), mais échelle de risque ZAP
- * (Informational/Low/Medium/High) au lieu de l'échelle SonarQube
- * (Bloquant/Critique/Majeur/Mineur/Info). Une ligne par (scan, référentiel) —
- * contrairement à `owasp` qui écrase à chaque collecte, ici chaque scan
- * ingéré ajoute ses lignes (historisation native par scan, cf. ZapScan).
+ *
+ * MODIF 2026-10-13 : agrégation OWASP Top 10 (2017/2021) issue d'un scan DAST ZAP — complément de la
+ * table `owasp` (SAST SonarQube), même forme (a1..a10 + répartition par niveau), mais échelle de risque
+ * ZAP (Informational/Low/Medium/High) au lieu de l'échelle SonarQube
+ * (Bloquant/Critique/Majeur/Mineur/Info). Une ligne par (scan, référentiel) — contrairement à `owasp`
+ * qui écrase à chaque collecte, ici chaque scan ingéré ajoute ses lignes
+ * (historisation native par scan, cf. ZapScan).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

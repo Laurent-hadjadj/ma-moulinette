@@ -20,9 +20,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description ZapScan]
- * MODIF 2026-10-13 : un scan = un rapport ZAP (DAST) pour
- * (maven_key, project_version, target_url, generated_at). Compteurs
- * pre-calcules par niveau de risque ZAP (Informational/Low/Medium/High).
+ *
+ * MODIF 2026-10-13 : un scan = un rapport ZAP (DAST) pour (maven_key, project_version, target_url,
+ * generated_at). Compteurs pré-calculés par niveau de risque ZAP (Informational/Low/Medium/High).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

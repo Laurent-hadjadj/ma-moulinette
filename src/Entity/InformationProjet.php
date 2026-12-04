@@ -66,9 +66,9 @@ class InformationProjet
     )]
     private string $analyseKey;
 
-    /* MODIF 2026-05-04 : alignement entité avec la DB.
-     * Colonnes `date` et `type` renommées en `date_analyse` et `type_analyse`
-     * côté DB le 2026-04-26 (cf. comments.sql:17, indexes.sql:15).
+    /**
+     * MODIF 2026-05-04 : alignement entité avec la DB. Colonnes `date` et `type` renommées en
+     * `date_analyse` et `type_analyse` côté DB le 2026-04-26 (cf. comments.sql:17, indexes.sql:15).
      * Renommage propriétés : $date → $dateAnalyse, $type → $typeAnalyse + name: explicite. */
     #[ORM\Column(
         name: 'date_analyse',

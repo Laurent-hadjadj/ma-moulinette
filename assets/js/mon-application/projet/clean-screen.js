@@ -47,12 +47,12 @@
     */
   export const clean_screen = function(type) {
   /**
-   *  MODIF 2026-09-13 : la quasi-totalité des
-   * Les sélecteurs ciblaient les anciens IDs (sans préfixe js-), retirés lors du renommage des IDs du 2026-05-18.
-   * clean_screen() ne nettoyait donc quasiment plus rien à l'écran : chaque $('#...') matchait un ensemble jQuery
-   * vide, sans erreur JS (no-op silencieux).
-   * Réalignement complet sur les IDs réels (templates/projet/*.html.twig) et les data-attributes posés par peinture.js
-   * (remplissage / afficheHotspotDetails). */
+   * MODIF 2026-09-13 : la quasi-totalité des Les sélecteurs ciblaient les anciens IDs
+   * (sans préfixe js-), retirés lors du renommage des IDs du 2026-05-18.
+   * clean_screen() ne nettoyait donc quasiment plus rien à l'écran : chaque $('#...') matchait
+   * un ensemble jQuery vide, sans erreur JS (no-op silencieux).
+   * Réalignement complet sur les IDs réels (templates/projet/*.html.twig) et les data-attributes
+   * posés par peinture.js (remplissage / afficheHotspotDetails). */
   /** Bloc information générale */
   $('#js-nom-projet').text('');
   $('#js-key-analyse').text('').removeAttr('data-analyse-key');
@@ -144,7 +144,10 @@
   $('#js-duplicated-files').text('');
   $('#js-tests').text('').removeAttr('data-tests');
   $('#js-violations').text('').removeAttr('data-violations');
-  /* MODIF 2026-10-06 : data-scope-main/test (répartition MAIN/TEST globale) +
+  $('#js-violations-real').text('');
+  $('#js-separator-violations').text('');
+  /**
+   * MODIF 2026-10-06 : data-scope-main/test (répartition MAIN/TEST globale) +
    * data-scope-mesures-json (JSON brut du graphique de la modale Scope) posés
    * sur ce même élément par peinture.js, à nettoyer comme data-dette-minute. */
   $('#js-dette').text('').removeAttr('data-dette-minute data-scope-main data-scope-test data-scope-mesures-json');
@@ -152,19 +155,23 @@
   $('#js-dette-vulnerability').text('');
   $('#js-dette-code-smell').text('');
 
-  /* MODIF 2026-10-06 : data-bug/vulnerability/code-smell-scope-main/test
+  /**
+   * MODIF 2026-10-06 : data-bug/vulnerability/code-smell-scope-main/test
    * (répartition MAIN/TEST par catégorie) posés sur ces mêmes éléments. */
   $('#js-nombre-bug-total').text('').removeAttr('data-nombre-bug data-bug-scope-main data-bug-scope-test');
   $('#js-nombre-bug-real').text('');
   $('#js-separator-bug').text('');
   $('#js-nombre-vulnerability').text('').removeAttr('data-nombre-vulnerability data-vulnerability-scope-main data-vulnerability-scope-test');
+  $('#js-nombre-vulnerability-real').text('');
+  $('#js-separator-vulnerability').text('');
   $('#js-nombre-mauvaise-pratique').text('')
     .removeClass('couleur-rouge')
     .removeAttr('data-nombre-code-smell data-code-smell-scope-main data-code-smell-scope-test');
   $('#js-separator-code-smell').text('');
   $('#js-nombre-mauvaise-pratique-real').text('');
 
-  /* MODIF 2026-10-08 : résumé Scope Main/Test (page Projet) + tableau détaillé
+  /**
+   * MODIF 2026-10-08 : résumé Scope Main/Test (page Projet) + tableau détaillé
    * de la modale (#modal-affiche-scope). */
   $('#js-scope-main-percent').text('');
   $('#js-scope-separator').text('');
@@ -175,11 +182,13 @@
     $(`#js-scope-${suffixe}-test-percent`).text('--');
   });
 
-  /* MODIF 2026-10-08 : Empreinte Écologique (plugins SonarQube Creedengo). */
+  /**
+   * MODIF 2026-10-08 : Empreinte Écologique (plugins SonarQube Creedengo). */
   $('#js-eco-anomalies').text('');
   $('#js-eco-rating').html('');
 
-  /* MODIF 2026-10-27 : Accessibilité (tag SonarQube `accessibility`, plugins css/web/js/ts). */
+  /**
+   * MODIF 2026-10-27 : Accessibilité (tag SonarQube `accessibility`, plugins css/web/js/ts). */
   $('#js-accessibility-anomalies').text('').removeAttr('data-accessibility-mesures-json');
   $('#js-accessibility-rating').html('');
   ['css', 'web', 'javascript', 'typescript'].forEach((langue) => {
@@ -207,8 +216,8 @@
   $('#js-note-sqale').text('');
   $('#js-note-menace-potentielle').text('');
 
-  /** 6 indicateurs supplémentaires */
-  /* MODIF 2026-09-29 : id renommé js-alert-status -> js-qg-alert-status
+  /** 6 indicateurs supplémentaires
+   * MODIF 2026-09-29 : id renommé js-alert-status -> js-qg-alert-status
    * (ajout de la ligne RCI à côté de Quality Gate dans _bloc_projet.html.twig). */
   $('#js-qg-alert-status').text('');
   $('#js-rci-alert-status').text('').removeAttr('data-rci-mesures-json data-rci-maven-key');
@@ -233,9 +242,9 @@
   $('#js-high-impact-accepted-issues').text('');
   $('#js-false-positive-issues').text('');
 
-  /** Menaces potentielles (hotspots) — le conteneur est vidé/reconstruit par
-   * afficheHotspotDetails(), les cellules to-review/reviewed n'ont donc pas
-   * besoin d'être ciblées individuellement. */
+  /**
+   * Menaces potentielles (hotspots) — le conteneur est vidé/reconstruit par afficheHotspotDetails(),
+   * les cellules to-review/reviewed n'ont donc pas besoin d'être ciblées individuellement. */
   $('#js-tableau-menace-potentielle').html('');
   $('#js-menace-potentielle-totale').text('').removeAttr('data-menace-potentielle-totale');
 

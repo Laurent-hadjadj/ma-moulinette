@@ -21,13 +21,13 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description accessibility]
- * MODIF 26/10/2026 : entité pour l'indicateur Accessibilité, basé sur le tag
- * SonarQube `accessibility` (css/web/javascript/typescript — pas de facette
- * officielle WCAG, cf. mkDocs/docs/ma-moulinette/application/projet.md).
- * Snapshot courant, une ligne par maven_key. Note A-E (seuils SQALE
- * 5/10/20/50%, identiques au RCI et à l'Empreinte Écologique) et détail par
- * langage. Les règles accessibilité sont intégrées aux plugins de
- * langage standards de SonarQube.
+ *
+ * MODIF 26/10/2026 : entité pour l'indicateur Accessibilité, basé sur le tag SonarQube `accessibility`
+ * (css/web/javascript/typescript — pas de facette officielle WCAG, cf.
+ * mkDocs/docs/ma-moulinette/application/projet.md).
+ * Snapshot courant, une ligne par maven_key. Note A-E (seuils SQALE 5/10/20/50%, identiques au RCI
+ * et à l'Empreinte Écologique) et détail par langage. Les règles accessibilité sont intégrées aux
+ * plugins de langage standards de SonarQube.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

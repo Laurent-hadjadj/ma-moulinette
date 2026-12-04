@@ -20,6 +20,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description DcDependency]
+ *
  * MODIF 2026-05-08 : jointure ternaire scan x dependency x cve.
  * Snapshot severity/cvss au moment du scan.
  *
@@ -83,9 +84,9 @@ class DcFinding
     )]
     private ?string $cvssAtScan = null;
 
-    /* MODIF 2026-05-10 : 1re version safe pour ce
-     * couple (CVE, dependency), extraite du JSON DC. NULL si pas de correctif
-     * connu (CVE encore ouvert, projet abandonne) -> minore Upgrade->Mitigation
+    /**
+     * MODIF 2026-05-10 : 1re version safe pour ce couple (CVE, dependency), extraite du JSON DC.
+     * NULL si pas de correctif connu (CVE encore ouvert, projet abandonne) -> minore Upgrade->Mitigation
      * dans DcExecutiveAnalyticsService::computeCveDecisions. */
     #[ORM\Column(
         name: 'fixed_version',

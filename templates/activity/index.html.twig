@@ -174,16 +174,17 @@ https://github.com/Laurent-hadjadj/ma-moulinette
             <div class="chart-empty-message js-chart-empty-message">Aucune donnée à tracer pour l'année en cours.</div>
 
             {# MODIF 2026-11-19 : refonte "tableau à gauche / graphique à droite" (medium-7/medium-5,
-                small-12 empilé), sur le pattern dependency_check/executive.html.twig. 3 blocs de
-                distribution temporelle (heure, jour, semaine) d'abord, puis les 3 blocs Top 10/8. #}
+            small-12 empilé), sur le pattern dependency_check/executive.html.twig. 3 blocs de
+            distribution temporelle (heure, jour, semaine) d'abord, puis les 3 blocs Top 10/8. #}
 
-            {# Hier (par heure) - MODIF 2026-11-27 : la journée en cours n'est
-                jamais collectée (app:activity:collecte s'arrête toujours à
-                J-1), un bloc "Aujourd'hui" serait donc toujours vide. #}
+            {# Dernier jour avec des données (par heure) - MODIF 2026-11-27 : la
+            journée en cours n'est jamais collectée (app:activity:collecte
+            s'arrête toujours à J-1), un bloc "Aujourd'hui" serait donc toujours vide.
+            MODIF 2026-11-30 : positionnée sur le dernier jour réellement collecté. #}
             <div class="grid-x grid-margin-x margin-bottom-4">
                 <div class="cell small-12 medium-7">
                     <div class="stats-card">
-                        <h3 class="h5 claire-hand">Hier (par heure) — {{ heure_date_label|default('') }}</h3>
+                        <h3 class="h5 claire-hand">Activité par heure — {{ heure_date_label|default('') }}</h3>
                         {% if heure_table|default([])|length > 0 %}
                             <table class="stats-table">
                                 <thead>
@@ -204,7 +205,7 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                                 </tbody>
                             </table>
                         {% else %}
-                            <p class="open-sans">Aucune analyse hier.</p>
+                            <p class="open-sans">Aucune analyse pour cette journée.</p>
                         {% endif %}
                     </div>
                 </div>
@@ -215,11 +216,19 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                 </div>
             </div>
 
-            {# Cette semaine (par jour) #}
+            {# Semaine (par jour) - MODIF 2026-11-30 : libellé dynamique, bascule
+            automatiquement sur la semaine précédente si la semaine en cours n'a
+            encore aucune donnée collectée (cf. buildTableauxLocaux()).
+            MODIF 2026-12-02 : couvre toujours les 7 jours de la semaine (lundi à
+            dimanche) - auparavant borné au dernier jour avec des données, ce qui
+            donnait une "semaine" d'un seul jour quand ce dernier jour tombait un
+            lundi. Lundi à vendredi sont zero-fill (toujours affichés même sans
+            donnée) ; samedi/dimanche ne sont affichés que s'ils portent une
+            vraie analyse (exceptionnel mais possible). #}
             <div class="grid-x grid-margin-x margin-bottom-4">
                 <div class="cell small-12 medium-7">
                     <div class="stats-card">
-                        <h3 class="h5 claire-hand">Cette semaine (lundi → aujourd'hui)</h3>
+                        <h3 class="h5 claire-hand">{{ semaine_label|default('Semaine') }}</h3>
                         {% if semaine_table|default([])|length > 0 %}
                             <table class="stats-table">
                                 <thead>
@@ -315,11 +324,11 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                 </div>
             </div>
 
-            {# Top 8 projets — semaine en cours #}
+            {# Top 8 projets — même semaine que le bloc "Semaine" ci-dessus #}
             <div class="grid-x grid-margin-x margin-bottom-4">
                 <div class="cell small-12 medium-7">
                     <div class="stats-card">
-                        <h3 class="h5 claire-hand">Top 8 projets — semaine en cours</h3>
+                        <h3 class="h5 claire-hand">Top 8 projets — {{ semaine_label|default('semaine en cours')|lower }}</h3>
                         {% if top10_projets_semaine.table|default([])|length > 0 %}
                             <table class="stats-table">
                                 <thead>

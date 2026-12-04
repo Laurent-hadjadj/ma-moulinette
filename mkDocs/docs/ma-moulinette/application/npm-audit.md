@@ -11,6 +11,13 @@ Vue de restitution des vulnérabilités de dépendances **npm** (JS/TS), sur le 
 2. `app:npm-audit:process` (worker cron) dépile, décompresse, parse et ingère : scans (`npm_scan`), paquets (`npm_dependency`, dédupliqués par nom), avis de sécurité (`npm_vulnerability`, dédupliqués par GHSA-ID), et les vulnérabilités constatées par paquet (`npm_finding`).
 3. `GET /npm-audit` (liste des paquets scannés) puis `GET /npm-audit/projet/{group}/{artifact}/{version}` (détail d'un scan) et `GET /npm-audit/dashboard/{group}/{artifact}/{version}` (graphiques de ce scan).
 
+!!! note "✅ Upload `.tgz` réel rejeté en 400 (03/12/2026)"
+    Même défaut que sur Dependency-Check : `NpmAuditPayloadDecoder::probeGzipForTar()` utilisait
+    `gzdecode($body, 512)`, qui échoue en bloc dès que la taille décompressée dépasse 512 octets —
+    systématique pour un vrai rapport. Le `.tgz` était alors mal détecté comme simple gzip, le tar
+    binaire brut atterrissait dans le parseur JSON. Corrigé par la même API d'inflation incrémentale
+    (`inflate_init`/`inflate_add`) que `PayloadDecoder` (DC).
+
 ### 📨 Un seul payload, jusqu'à trois rapports possibles (prod/dev, version installée)
 
 `npm audit --json` seul ne dit pas, **par vulnérabilité**, si le paquet concerné est utilisé en production ou seulement en développement — seuls les totaux globaux (`metadata.dependencies`) distinguent prod/dev, pas chaque entrée de `vulnerabilities{}`. La seule méthode fiable est de croiser deux rapports : le rapport complet et un second rapport limité aux dépendances de production (`npm audit --omit=dev --json`).

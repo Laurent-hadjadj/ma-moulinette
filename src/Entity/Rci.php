@@ -19,13 +19,11 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * MODIF 2026-09-25 : entité pour le détail par module (frontend/backend/
- * autre/inconnu) du RCI (Risk Criticality Index, plugin sonar-rci porté en
- * PHP dans BatchCollecteRciController). Snapshot courant, une ligne par
- * maven_key. */
-
-/**
  * [Description Rci]
+ *
+ * MODIF 2026-09-25 : entité pour le détail par module (frontend/backend/autre/inconnu) du RCI
+ * (Risk Criticality Index, plugin sonar-rci porté en PHP dans BatchCollecteRciController).
+ * Snapshot courant, une ligne par maven_key.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

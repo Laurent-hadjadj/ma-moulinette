@@ -1,6 +1,6 @@
 # 🧩 Ma-Moulinette
 
-[![Version](https://img.shields.io/badge/version-2.11.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.12.0-blue)](CHANGELOG.md)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.12-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![Symfony](https://img.shields.io/badge/Symfony-8.1.13-000000?logo=symfony&logoColor=white)](https://symfony.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -15,7 +15,7 @@
 ┃┃┃┃┃┃━━┃┃━━┃┗━┛┃\
 ┃┗┛┗┛┃━━┃┃━━┃┏━━┛\
 ┗┓┏┓┏┛━┏┫┣┓━┃┃\
-━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.11.0 Release on November 2026 !
+━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.12.0 Release on December 2026 !
 
 **Ma-Moulinette** est une application web open-source dont l’objectif est de **simplifier la consultation et le suivi des indicateurs de qualité logicielle** collectés depuis un serveur **SonarQube**.
 
@@ -84,27 +84,27 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 ## 🚀 État actuel
 
-> [!NOTE] Information sur le projet (relevé du 29/11/2026)
+> [!NOTE] Information sur le projet (relevé du 04/12/2026)
 >
 
 | Langage   | Fichiers  | Code   | Commentaires | Vides | Total |
 | --------- | --------: | -----: | -----------: | ----: | ----: |
-|  PHP      |  353      | 61906  | 27092        | 10963 | 99961 |
-|  HTML    |  166      | 30116  | 1175         | 2182  | 33473 |
-|  JS      |  96       | 11612  | 4850         | 1876  | 18338 |
-|  CSS     |  41       | 6931   | 1482         | 1448  | 9861 |
-|  SQL     |  90       | 3513   | 1906         | 820   | 6239 |
-|  MIGRATION |  28     | 1600   | 467          | 302   | 2369 |
+|  PHP      |  353      | 61996  | 27130        | 10972 | 100098 |
+|  HTML    |  166      | 30174  | 1179         | 2183  | 33536 |
+|  JS      |  96       | 11631  | 4858         | 1878  | 18367 |
+|  CSS     |  41       | 6933   | 1482         | 1448  | 9863 |
+|  SQL     |  90       | 3514   | 1907         | 820   | 6241 |
+|  MIGRATION |  29     | 1635   | 479          | 308   | 2422 |
 
-### 📊 Qualité du code (relevé du 29/11/2026)
+### 📊 Qualité du code (relevé du 04/12/2026)
 
 | Indicateur | Valeur |
 | --- | --- |
-| Tests unitaires (`tests/Unit`) | **4 239** tests / 10 969 assertions |
-| Tests d'intégration (`tests/Integration`) | **796** tests / 2 134 assertions |
-| **Total** | **5 035** tests / **13 103** assertions |
+| Tests unitaires (`tests/Unit`) | **4 245** tests / 10 994 assertions |
+| Tests d'intégration (`tests/Integration`) | **800** tests / 2 156 assertions |
+| **Total** | **5 045** tests / **13 150** assertions |
 | Tests End-to-End (`tests/e2e`) | **22** suites Playwright |
-| Couverture — lignes | **82,47 %** |
+| Couverture — lignes | **82,54 %** |
 | Analyse statique | **PHPStan niveau 7** (0 erreur sur tout le périmètre configuré) |
 
 > [!TIP]
@@ -113,7 +113,7 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 Aujourd’hui, **Ma-Moulinette** est une application stable et évolutive, utilisée dans différents contextes (formation, évaluation continue, démonstration).
 
-La **version 2.11.0** ajoute une page de supervision des traitements planifiés (cron), améliore l'UX de la liste Dependency-Check et de son rapport PDF ainsi que de la page Activity, et corrige plusieurs anomalies (voir [CHANGELOG.md](CHANGELOG.md)).
+La **version 2.12.0** corrige plusieurs anomalies signalées après la mise en production de la 2.11.0 : page Activity (message de fraîcheur en faux positif permanent, blocs « par heure »/« Semaine » vides en début de semaine), Dependency-Check (socle perdu sur ingest idempotent, historique illisible) et page Projet (dénombrement des violations faussé par les sévérités INFO) — voir [CHANGELOG.md](CHANGELOG.md).
 
 ### ✅ Fonctionnalités disponibles
 
@@ -138,7 +138,7 @@ La **version 2.11.0** ajoute une page de supervision des traitements planifiés 
 - [x] Publication de rapports d’analyse au format PDF pour les projets suivis, les portefeuilles et les groupes fonctionnels, les rapports incluent les indicateurs SonarQube et OWASP Dependency-Check, ZAP Scan et NPM ;
 - [x] Amélioration des logs (traces plus détaillé, gestion des erreurs, etc.) et consultation des logs via l’interface web ;
 - [x] Nouveau système de **documentation** avec **MkDocs**.
-- [x] Ajout des tests unitaires et des tests d’intégration pour les composants critiques de l’application (5 035 tests, 13 103 assertions — voir le tableau « Qualité du code » ci-dessus) ;
+- [x] Ajout des tests unitaires et des tests d’intégration pour les composants critiques de l’application (5 045 tests, 13 150 assertions — voir le tableau « Qualité du code » ci-dessus) ;
 - [x] Mise sous contrôle de l’**analyse statique** avec PHPStan (niveau 7, 0 erreur sur tout le périmètre).
 - [x] Ajout des tests End-to-End avec Playwright (22 suites, cf. tableau « Qualité du code » ci-dessus) ;
 - [x] Ajout de la collecte des indicateurs SonarQube 2026.14 (LTA) et des versions ultérieures ;

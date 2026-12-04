@@ -35,10 +35,21 @@ Compteurs globaux : utilisateurs, projets, profils, règles actives, entrées d'
 
 ## 📁 Statistiques projet
 
-Un tableau (22 colonnes, tri/recherche/pagination 100% côté navigateur) : une ligne par projet, dernière synthèse connue dans `historique` — version, Quality Gate, les 8 notes A-E, volumétrie, anomalies, couverture.
+Un tableau (23 colonnes, tri/recherche/pagination 100% côté navigateur) : une ligne par projet, dernière synthèse connue dans `historique` — version, socle d'entreprise, Quality Gate, les 8 notes A-E, volumétrie, anomalies, couverture.
 
 !!! note "✅ Couleurs des badges normalisées (30/10/2026)"
     Les badges de note A-E (`.note-A`..`.note-E`/`.note-na`), de Quality Gate (`.qg-ok`/`.qg-ko`/`.qg-na`) et le texte des compteurs de violations dépassant un seuil (`.num-warn`) utilisaient les couleurs **par défaut de Foundation**, jamais alignées sur la palette du reste de l'application — recolorés sur `#077e07`/`#a3c50b`/`#edbf05`/`#ed7d20`/`#d4333f` pour les notes (pairage noir/blanc du texte corrigé au passage sur D, auparavant en blanc sur un fond devenu trop clair), `#e0e0e0`/`#5f5e5e` pour l'état « non disponible » (aligné sur `.note-gris` du reste de l'application) et `#bf0815` pour `.num-warn` (aligné sur `.couleur-rouge`, même rôle texte-sur-fond-clair). La Quality Gate n'a pas d'équivalent « orange » : seulement 3 états réels (OK/ERROR/absent), pas de palier intermédiaire.
+
+!!! note "✅ Colonne « Socle » ajoutée (03/12/2026)"
+    Juste après la colonne Version : version simplifiée du socle d'entreprise (Dependency-Check,
+    `dc_scan.parent_label`/`parent_version` — étiquette `-RELEASE`/`.RELEASE` retirée, cf.
+    `SocleVersionParser`) + une pastille carrée de couleur pastel par type d'archétype (tooltip sur
+    la pastille : version brute, non simplifiée). Couleur assignée par fréquence décroissante du
+    socle parmi les projets affichés (`StatistiqueController::buildSocleAffichage()`) ; une légende
+    (pastille + nom de l'archétype) est affichée au-dessus du tableau, sur 2 colonnes en largeur
+    moyenne (empilées en petit écran), limitée aux **8 socles les plus fréquents** — au-delà, la
+    pastille reste grise neutre, sans entrée de légende dédiée. Un projet sans scan Dependency-Check
+    (ou sans socle déclaré, application standalone) affiche un simple tiret.
 
 ## 👤 Statistiques utilisateur
 

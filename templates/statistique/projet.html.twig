@@ -69,6 +69,20 @@
             <p class="open-sans">Aucune donnée d'historique disponible.</p>
           </div>
         {% else %}
+          {# MODIF 2026-12-03 : légende de la colonne "Socle" (pastille carrée pastel par type de
+             socle/archétype) - 2 colonnes en medium, empilées en small, limitée aux 8 socles les
+             plus fréquents (cf. StatistiqueController::buildSocleAffichage()). #}
+          {% if socle_legend|default([])|length > 0 %}
+          <div class="grid-x grid-margin-x margin-bottom-1" aria-label="Légende des socles">
+            {% for item in socle_legend %}
+            <div class="cell small-12 medium-6">
+              <span class="socle-pastille" style="background-color: {{ item.color }};" aria-hidden="true"></span>
+              <span class="open-sans">{{ item.label }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
           <section>
             {# Macro badge note #}
             {% macro noteBadge(note) %}
@@ -95,6 +109,7 @@
                 <tr>
                   <th class="col-projet" scope="col">Projet</th>
                   <th scope="col">Version</th>
+                  <th scope="col" title="Version du socle d'entreprise (Dependency-Check)">Socle</th>
                   <th scope="col" title="Quality Gate">QG</th>
                   {# Notes — 8 colonnes #}
                   <th scope="col" title="Fiabilité">Fiab.</th>
@@ -146,6 +161,15 @@
                           {{ dv }}
                         {%- endif -%}
                       </span>
+                    </td>
+                    <td>
+                      {% set socle = socle_par_projet[p.maven_key] ?? null %}
+                      {% if socle is null %}
+                        <span class="projet-key">–</span>
+                      {% else %}
+                        <span class="socle-pastille" style="background-color: {{ socle.color }};" title="{{ socle.version_full }}" aria-hidden="true"></span>
+                        {{ socle.version_simple }}
+                      {% endif %}
                     </td>
                     <td>{{ _self.qgBadge(p.alert_status) }}</td>
                     {# Notes #}

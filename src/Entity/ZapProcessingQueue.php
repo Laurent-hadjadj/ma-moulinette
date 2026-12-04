@@ -20,8 +20,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description ZapProcessingQueue]
- * MODIF 2026-10-13 : creation entity queue ZAP (DAST), sur le gabarit
- * DcProcessingQueue.
+ *
+ * MODIF 2026-10-13 : creation entity queue ZAP (DAST), sur le gabarit DcProcessingQueue.
  *
  * Cycle de vie d'une ligne :
  *   queued    -> insère par l'endpoint /api/secure/zap/upload
@@ -29,10 +29,9 @@ use Symfony\Component\Validator\Constraints as Assert;
  *   done      -> traitement OK
  *   failed    -> attempts >= 3 ou erreur fatale
  *
- * Différence avec dc_processing_queue : le rapport ZAP lui-même ne contient
- * aucune info projet Maven (contrairement au JSON DependencyCheck qui
- * embarque projectInfo.groupID/artifactID/version) -> maven_key/project_version
- * sont obligatoires en en-têtes d'upload, pas dans le payload.
+ * Différence avec dc_processing_queue : le rapport ZAP lui-même ne contient aucune info projet Maven
+ * (contrairement au JSON DependencyCheck qui embarque projectInfo.groupID/artifactID/version) ->
+ * maven_key/project_version sont obligatoires en en-têtes d'upload, pas dans le payload.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -75,8 +74,8 @@ class ZapProcessingQueue
 
     /**
      * Payload JSON ZAP (traditional-json) compresse (gzencode niveau 6).
-     * Type non type pour eviter TypeError a l'hydratation : Doctrine retourne
-     * une `resource` pour les BLOB en lecture, pas une string typee.
+     * Type non type pour éviter TypeError a l'hydratation : Doctrine retourne une `resource`
+     *  pour les BLOB en lecture, pas une string typée.
      *
      * @var resource|string
      */
@@ -223,7 +222,7 @@ class ZapProcessingQueue
         return $this;
     }
 
-    /** @return mixed Doctrine renvoie resource a la lecture, string a l'ecriture */
+    /** @return mixed Doctrine renvoie resource a la lecture, string à l’écriture */
     public function getPayloadGz()
     {
         return $this->payloadGz;

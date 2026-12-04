@@ -4,6 +4,51 @@ Toutes les évolutions notables de Ma-Moulinette sont documentées dans ce fichi
 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et ce projet adhère (au mieux, l'historique antérieur à cette convention restant dans son style d'origine) au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.12.0] - 04-12-2026
+
+### Ajouté
+
+- **Dependency-Check — page KPI : nouveau tableau + graphique « Répartition des socles par version »** (nom de l'archétype, version simplifiée, nombre, fréquence), limités aux applications ayant un socle d'entreprise déclaré. Une version dont l'étiquette n'est pas `RELEASE` (`SNAPSHOT`, `RC*`...) est signalée en rouge foncé avec ⚠️, dans le tableau comme sur le graphique — règle de gouvernance : ces étiquettes sont interdites en production, pas un simple indicateur bas. Vue adoption/conformité des releases, distincte des sections CVE existantes du Dashboard (« Synthèse par socle », « Distribution archétype × socle »).
+- **Statistiques (`/statistiques/projet`) — nouvelle colonne « Socle »**, juste après la colonne Version : version simplifiée du socle d'entreprise (Dependency-Check) + pastille carrée de couleur pastel par type d'archétype (tooltip sur la pastille : version brute). Légende au-dessus du tableau (pastille + nom de l'archétype), sur 2 colonnes en largeur moyenne, limitée aux 8 socles les plus fréquents parmi les projets affichés. Un projet sans scan Dependency-Check (ou sans socle déclaré) affiche un simple tiret, sans bloquer le reste de la page.
+- **Connexion — les messages d'erreur précis passent par le système de message flash plutôt que par le bloc d'erreur générique du formulaire** : nouvelle sous-classe `App\Security\PreciseAuthenticationException`, levée par `CustomAuthenticator` pour les messages qui identifient précisément la situation (compte désactivé, compte inexistant, annuaire d'entreprise indisponible, compte créé en attente d'habilitation). `onAuthenticationFailure()` route désormais ces messages vers `addFlash()` (bandeau dismissible `_message.html.twig`, déjà utilisé sur les autres pages de l'application, sans limite pratique de longueur), et laisse les messages volontairement imprécis (« Identifiant ou mot de passe incorrect ») sur le mécanisme `error.messageKey` existant, inchangé.
+
+### Corrigé
+
+- **Connexion — un compte local désactivé était traité exactement comme un compte inexistant** : le lookup local filtrait sur `courriel` ET `actif = true`, si bien qu'un compte désactivé et un compte réellement inexistant produisaient tous les deux une absence de résultat, et tombaient tous les deux dans une tentative de bind LDAP — avec, en pratique, le même message générique « identifiant ou mot de passe incorrect », sans jamais indiquer qu'un compte existait réellement mais était désactivé. Corrigé : le statut du compte est désormais vérifié explicitement avant toute tentative (locale ou LDAP) ; un compte désactivé affiche directement « Votre compte a été désactivé. Merci de contacter un gestionnaire de l'application. » et ne déclenche plus aucun bind LDAP — ce qui limite aussi le risque de verrouillage de compte ou de blocage d'IP côté annuaire d'entreprise en cas de tentatives répétées sur un compte déjà désactivé.
+- **Connexion — une panne de l'annuaire d'entreprise (serveur LDAP injoignable) était confondue avec un rejet explicite d'identifiants** : les deux situations renvoyaient le même message, y compris pour un utilisateur purement local ayant simplement tapé un mauvais mot de passe — l'exposant à tort à un message mentionnant une infrastructure qu'il n'utilise peut-être même pas, et masquant le vrai problème : une panne LDAP ne veut pas dire la même chose selon qu'un compte local existe ou non. Corrigé : la panne réseau (`Symfony\Component\Ldap\Exception\ExceptionInterface`, hors rejet explicite `InvalidCredentialsException`) est désormais traitée comme un cas distinct. Avec un compte local actif existant, le message reste volontairement imprécis (« identifiant ou mot de passe incorrect »), sans jamais mentionner l'annuaire. Sans aucun compte local, un nouveau message reconnaît honnêtement l'impossibilité de vérifier, plutôt que d'affirmer à tort qu'aucun compte n'existe alors que le serveur n'a simplement pas répondu.
+- **Messages d'authentification — plusieurs incohérences de formulation** : un préfixe de debug `[InvalidCredentialsException]` restait visible par l'utilisateur sur une des 3 variantes du message générique « identifiant ou mot de passe incorrect » (retiré, les 3 variantes affichent désormais exactement le même texte) ; le message d'auto-provisioning utilisait des apostrophes typographiques alors que tous les autres messages du fichier utilisent l'apostrophe droite (uniformisé) ; le terme « administrateur local », qui ne correspond à aucun rôle réel de l'application, a été remplacé par « gestionnaire de l'application » dans les 4 messages précis — cohérent avec `ROLE_GESTIONNAIRE`, seul rôle habilité à activer un compte et lui attribuer des rôles (`UtilisateurCrudController`).
+- **Page Activity — message « SonarQube a des analyses plus récentes que la base » affiché en permanence** : ce message comparait la base à la dernière tâche SonarQube, alors que `app:activity:collecte` s'arrête toujours à hier (J-1) par conception — dès qu'une analyse tournait aujourd'hui, l'écart était positif en permanence, un faux « retard » jamais résolu en cliquant sur « Recalculer les statistiques » (qui ne rappelle pas SonarQube). Le message s'appuie désormais sur le heartbeat réel de la commande (`var/health/app-activity-collecte.txt`, le même que la page de supervision des traitements planifiés) : à jour si la commande a tourné dans les dernières 26h, sinon vrai avertissement de panne, invitant à consulter cette page.
+- **Page Activity — le bloc « Hier (par heure) » était vide le lundi, alors que vendredi avait de vraies données** : le bloc regardait strictement hier (J-1) ; le lundi, hier est dimanche, généralement sans aucune analyse SonarQube (pas d'activité le week-end). Le bloc affiche désormais la distribution horaire du **dernier jour réellement collecté** (jamais après hier), vendredi dans cet exemple, au lieu d'un dimanche systématiquement vide.
+- **Page Activity — le tableau « Cette semaine » donnait l'impression de ne jamais avoir les données du jour, et apparaissait entièrement vide le lundi matin** : le tableau listait lundi → aujourd'hui, or aujourd'hui n'est jamais collecté par construction — sa dernière ligne affichait donc systématiquement 0, et le lundi matin, la semaine en cours (lundi → dimanche = hier) n'avait souvent encore aucune donnée du tout, rendant le tableau entièrement vide. Le tableau (renommé « Semaine », titre dynamique reflétant la période réellement affichée) s'arrête désormais à hier au plus tard et bascule automatiquement sur la dernière semaine ayant des données si la semaine en cours n'en a encore aucune. Le bloc « Top 8 projets » associé porte sur cette même semaine, pour rester cohérent.
+- **Page Activity — le tableau « Semaine » pouvait se réduire à une seule journée** (ex. « Semaine du 30/11 au 30/11 ») : la borne haute du tableau était le dernier jour avec des données lui-même, qui peut tomber un lundi — jour où la semaine n'a encore qu'une seule journée collectée. Une semaine calendaire fait pourtant toujours 7 jours, qu'elle ait ou non déjà des données sur tous ses jours. Le tableau couvre désormais systématiquement du lundi au dimanche de cette semaine ; lundi à vendredi restent zero-fill (affichés même à 0), tandis que samedi et dimanche ne sont affichés que s'ils portent une vraie analyse — une analyse le week-end reste exceptionnelle mais possible, et ne doit jamais être masquée si elle a réellement eu lieu (demande explicite de l'utilisateur).
+- **Page Activity — le tableau « Ce mois (par semaine) » affichait 0 pour la semaine à cheval sur le mois précédent**, alors que le tableau « Semaine » juste au-dessus montrait de vraies données pour les mêmes jours (ex. semaine 49 = 30/11 → 06/12 : seul le 1er décembre tombe dans le mois calendaire, mais la semaine ISO démarre le 30 novembre). Cause : le regroupement par semaine partait du 1er du mois, qui ignore les jours de la semaine tombant avant cette date. Corrigé par une requête dédiée, bornée au lundi de la 1re semaine ISO du mois plutôt qu'au 1er du mois lui-même — le Top 8 projets du mois (période calendaire stricte) n'est pas concerné, et reste inchangé.
+- **`ActivityRepositoryTest::testDistributionHoraireJourGroupeParHeure()` ne nettoyait jamais les lignes qu'il insérait** (préfixe `AY_test_horaire_*`, datées du jour de l'exécution), contrairement à toutes les autres suites de tests de ce domaine — trouvé en vérifiant les 3 correctifs ci-dessus (ces lignes orphelines, datées « hier » à l'exécution suivante de la suite, faussaient les tests du bloc horaire/semaine en faisant croire à de vraies analyses récentes). `tearDown()` supprime désormais ces lignes.
+- **Dependency-Check — le socle (`X-Parent-Label`/`X-Parent-Version`/`X-Archetype-Version`) envoyé par la CI pouvait être silencieusement perdu**, page mutualisables : sélecteur de filtre par socle toujours vide malgré un socle bien enregistré dans la queue. Cause : `DependencyCheckIngester::ingest()` calcule l'idempotence sur `(groupe, artefact, version, date de scan interne au rapport)` — si un scan existe déjà pour ce triplet exact (ex. rapport ré-uploadé après ajout du socle à la CI, sans que le rapport DependencyCheck lui-même ait été régénéré), le code retournait l'existant tel quel, sans jamais regarder si la nouvelle entrée de queue apportait un socle différent. Corrigé : le socle de la nouvelle entrée est désormais synchronisé sur le scan existant s'il est renseigné et différent (une entrée sans socle ne peut jamais effacer un socle déjà connu).
+- **Dependency-Check — page Historique d'une application (`/dependency-check/projet/{group}/{artifact}/history`) difficile à lire pour une application scannée plusieurs fois par jour** : jusqu'à 15 scans d'une même version SNAPSHOT pouvaient apparaître le même jour, noyant le tableau. Le tableau n'affiche désormais qu'une ligne par jour calendaire (le dernier scan du jour, avec le nombre de scans réels indiqué sous la date), et masque par défaut les jours sans aucun changement vs le jour précédent affiché (case à cocher pour tout revoir). Le graphique d'évolution reste sur l'historique brut (tous les scans), inchangé.
+- **Dependency-Check — page Historique : cocher « Afficher aussi les jours sans changement » ne faisait rien de visible sur un projet scanné plusieurs fois par jour**, sur un projet réel (20 scans répartis sur 5 jours, certains jours partageant les mêmes compteurs de CVE). Cause : le regroupement par jour calendaire (ci-dessus) est inconditionnel — les scans répétés à l'intérieur d'une même journée ne sont jamais visibles, case cochée ou non, puisque la case ne portait que sur des **jours entiers** identiques au jour précédent, jamais sur les scans qui les composent. Cochée, la page bascule désormais sur l'historique brut (1 ligne par scan réel, deltas recalculés entre scans consécutifs) pour que ces doublons intra-journée deviennent enfin visibles ; décochée, le comportement (1 ligne par jour) est inchangé.
+- **Dependency-Check — un même socle d'entreprise pouvait apparaître sous 2 libellés différents dans les sélecteurs (mutualisables, dashboard)** : un défaut de parsing du `pom.xml` côté script CI faisait parfois envoyer `groupId:artifactId` (ex. `fr.exemple:java-config`) au lieu du seul `artifactId` dans l'en-tête `X-Parent-Label`, créant un doublon selon que la CI envoyait le groupId ou non. Corrigé à l'injection (`SocleVersionParser::normalizeParentLabel()`, groupId retiré systématiquement) + script de rattrapage pour les lignes déjà en base (`php bin/console app:dc:normalize-parent-label [--dry-run]`). À l'affichage, les sélecteurs ne montrent plus que l'archétype et une version simplifiée (étiquette `-RELEASE`/`.RELEASE` retirée) plutôt que le couple brut `parent_label@parent_version`.
+- **npm audit — un rapport `.tgz` réel était rejeté en 400 (« JSON invalide »)** : même défaut que celui déjà corrigé sur Dependency-Check (ci-dessus), jamais reporté sur ce second pipeline d'ingestion. `NpmAuditPayloadDecoder::probeGzipForTar()` utilisait `gzdecode($body, 512)`, qui échoue en bloc dès que la taille décompressée dépasse 512 octets — systématique pour un vrai rapport. Le `.tgz` était alors mal détecté comme simple gzip, et le tar binaire brut atterrissait dans le parseur JSON. Corrigé par la même API d'inflation incrémentale (`inflate_init`/`inflate_add`) que `PayloadDecoder` (DC).
+- **Page Projet — le dénombrement des violations (bloc « Qualité ») faussait la perception réelle d'un projet** en comptant les violations de sévérité INFO comme les autres, alors qu'une INFO ne représente généralement pas un vrai défaut (souvent liée à une règle d'entreprise). Cette distinction « réel (hors INFO) / total SonarQube » existait déjà pour les mauvaises pratiques (code smell) seules : l'emplacement était bien prévu dans le gabarit pour les bugs, mais le calcul backend manquait (valeur figée sur `-`) ; rien n'existait pour les vulnérabilités. Corrigé pour les 3 types ET pour le total général des violations — la valeur brute SonarQube reste affichée en parallèle, jamais masquée. Nouveau code couleur d'origine (🔵 Ma-Moulinette hors INFO / ⚪ SonarQube total) avec légende et infobulles, appliqué aux deux présentations de la page Projet (classique et tuiles). Le commentaire affirmant qu'une sévérité INFO « n'a pas de dette technique associée » a été corrigé : c'est une simplification du décompte affiché, pas une propriété vérifiée de la dette technique SonarQube (`sqale_index`), que Ma-Moulinette ne recalcule jamais par sévérité.
+
+### Tests
+
+- `CustomAuthenticatorTest` : 21 tests (4 nouveaux dans ce lot) couvrant les 3 cas de connexion revus (compte inexistant/désactivé/actif), la distinction panne LDAP/rejet explicite d'identifiants, et le routage flash vs bloc d'erreur générique selon le type d'exception levée (`PreciseAuthenticationException` vs `CustomUserMessageAuthenticationException`).
+- `ActivityControllerTest` : 2 nouveaux tests sur le message de fraîcheur (heartbeat récent → message « à jour », heartbeat périmé → avertissement de panne).
+- `ActivityControllerIndexTest` : test sur le repli du bloc horaire vers le dernier jour avec des données ; 3 tests sur le tableau « Semaine » (couverture systématique des 7 jours lundi-dimanche avec masquage du week-end vide, affichage du week-end quand il porte une vraie analyse, bascule sur la semaine précédente quand la semaine en cours est vide) ; 1 test sur le tableau « Ce mois (par semaine) » (inclusion des jours du mois précédent dans la 1re semaine ISO à cheval sur 2 mois).
+- `CronSupervisionGuardTest` : 2 nouveaux tests sur la nouvelle méthode `lastRun()` (sentinelle si jamais exécutée, lecture du heartbeat réel écrit par `guard()`).
+- `DependencyCheckIngesterIntegrationTest` : 2 nouveaux tests sur la synchronisation du socle lors d'un ingest idempotent (apport d'un nouveau socle, non-effacement d'un socle déjà connu par une entrée sans header).
+- `DependencyCheckPageControllerTest` (Unit) : 3 nouveaux tests sur la page Historique (fusion de plusieurs scans du même jour en 1 ligne, masquage/affichage des jours sans changement, et la vue détaillée 1 ligne/scan révélée par `?show_no_change=1` sur un jour à plusieurs scans). `DependencyCheckPageControllerTest` (Integration) : 1 nouveau test bout-en-bout sur ce même correctif (requête HTTP réelle avec/sans `show_no_change=1`).
+- `ApiPeintureControllerTest` : 1 nouveau test sur le calcul « réel » (hors INFO) des bugs/vulnérabilités/mauvaises pratiques, avec des valeurs distinctes par sévérité reprenant un cas réel.
+- `NpmAuditPayloadDecoderTest` : 1 nouveau test de régression sur un vrai `.tgz` (> 512 octets décompressés), construit via `PharData`, qui échoue sur l'ancien `gzdecode($body, 512)` et passe avec le correctif.
+- `StatistiqueControllerTest` : 3 nouveaux tests sur la colonne « Socle » (légende triée par fréquence avec couleurs distinctes par archétype, absence d'entrée pour un projet sans scan Dependency-Check, limite de la légende à 8 entrées au-delà de 8 archétypes distincts). `DcScanRepositoryTest` : 3 nouveaux tests sur `findLatestSocleByMavenKeys()` (entrée vide, mappage par maven_key, repli sur tableau vide en cas d'erreur base).
+
+### Documentation
+
+- `authentification/authentification.md` : diagramme Mermaid du flux de connexion entièrement revu (3 cas compte inexistant/désactivé/actif, distinction panne LDAP/rejet d'identifiants), nouveau tableau récapitulatif des 14 messages possibles avec leur canal d'affichage (flash/bloc d'erreur générique), notes de correction.
+- `application/activite.md` : chemin de fer, tableaux des 2 blocs et des messages flash mis à jour pour l'ancrage sur le dernier jour avec des données et le message basé sur le heartbeat.
+- `application/projet.md` : nouvelle note sur le dénombrement réel/total des violations (3 types + total), le code couleur d'origine, et la nuance sur la dette technique/complexité.
+- Statistiques régénérées via `app:admin:refresh-stats` et `composer test:coverage` (5 045 tests / 13 150 assertions, 82,54 % de lignes couvertes).
+
 ## [2.11.0] - 29-11-2026
 
 ### Ajouté
@@ -15,7 +60,7 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   - `ROLE_SUPERVISION_CRON` marqué sensible (`RoleManagerService::ROLES_SENSIBLES`, comme `ROLE_BATCH`/`ROLE_ACTUATOR`) : seul un éditeur `ROLE_INTERNAL` peut l'accorder, puisqu'il permet de désactiver des traitements de production.
 - **Page de liste Dependency-Check (`/dependency-check`) et rapport PDF projet — amélioration UX**, demandée une fois le volume réel de production atteint sur ce module.
   - Liste : tri par nom de projet (au lieu du groupe Maven), colonne Projet sur 2 lignes (nom + groupe), nouvelle pastille de version colorée par nature (bleu release, violet RC, marron snapshot, gris autre — remplace le badge « Pas de release ingérée »), colonnes CRITICAL/HIGH/MEDIUM/LOW centrées avec une largeur unique.
-  - Liste, suite à un signalement utilisateur (rapport invisible dans la liste malgré sa page détail accessible) : nouveau badge « 🔧 dev plus récent » sur une ligne release lorsqu'une version SNAPSHOT/RC plus récente a bien été ingérée mais reste masquée par le choix délibéré de la vue Pilotage de toujours préférer la release (comportement existant, pas un bug — la version dev reste consultable via le toggle « Suivi (dev) »). Le badge rend ce masquage visible plutôt que silencieux, avec le numéro de version exact au survol.
+  - Liste, rapport invisible dans la liste malgré sa page détail accessible : nouveau badge « 🔧 dev plus récent » sur une ligne release lorsqu'une version SNAPSHOT/RC plus récente a bien été ingérée mais reste masquée par le choix délibéré de la vue Pilotage de toujours préférer la release (comportement existant, pas un bug — la version dev reste consultable via le toggle « Suivi (dev) »). Le badge rend ce masquage visible plutôt que silencieux, avec le numéro de version exact au survol.
   - Rapport PDF (page de synthèse executive) : Top dépendances vulnérables 5→7 lignes (8 débordait sur la page suivante) avec une nouvelle colonne « Dont critique », Top CWE 5→10, nouveau tableau « Top 10 des familles de dépendances » (Spring Framework, Spring Boot désormais distinct, Jackson, Apache CXF...) avec le détail des dépendances par famille, triées par volume de CVE (pas par CVSS) — la famille « Autres » reste toujours en dernière ligne.
 - **Page Activity (`/activity`) — ajustements** : Top 10 des pics d'analyse avec des dates « en lettres » (`Lundi 24 novembre` au lieu de `24/11/2026`, table et graphique partageant la même donnée) ; Top 8 projets (semaine/mois) avec le nom complet du projet affiché au survol quand il est tronqué par l'ellipsis existante.
 - **Page Activity — nouveau bouton « Lancer la collecte »** : invoque directement `app:activity:collecte` (même pipeline que le cron nocturne, y compris le garde-fou `CronSupervisionGuard`) sans passer par le serveur — pour rattraper un retard sans attendre la nuit suivante. Comme en mode CLI/cron, la fenêtre de collecte s'arrête toujours à hier (J-1) : la journée en cours n'est jamais collectée, même déclenché manuellement — documenté explicitement pour éviter toute confusion.
@@ -25,11 +70,11 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 - **`app:dependency-check:*` — upload d'un rapport `.tgz` réel rejeté en 400 (« JSON invalide »)**, alors que le même rapport fonctionne en `.json` ou `.zip` : `PayloadDecoder::probeGzipForTar()` utilisait `gzdecode($body, 512)` pour sonder uniquement l'en-tête tar, mais ce 2ᵉ paramètre n'est pas une troncature de sortie — c'est une taille de buffer zlib qui fait échouer `gzdecode()` en bloc (retour `false`) dès que la taille décompressée réelle la dépasse, ce qui arrive systématiquement pour un vrai rapport (quelques dizaines de Ko à plusieurs Mo une fois décompressé). Remplacé par l'API d'inflation incrémentale (`inflate_init`/`inflate_add`), qui décompresse le corps en entier avant de vérifier le magic `ustar` (POSIX et GNU, cette dernière variante étant celle produite par `tar czf` sur un serveur Linux) — même pattern déjà appliqué à `ZapPayloadDecoder` pour un bug similaire.
 - **`app:dc:ingest-local` ne pouvait tester que des rapports JSON**, jamais zip/tgz : la commande dupliquait sa propre lecture JSON et ne passait jamais par `PayloadDecoder` — c'est précisément ce qui a laissé le bug ci-dessus invisible en local, aucun test (manuel ou automatisé) n'exerçant le décodage tgz avant la production. La commande délègue désormais entièrement à `PayloadDecoder` (mêmes formats que l'endpoint HTTP : `.json`/`.zip`/`.tgz`/`.tar.gz`).
 - **`app:sonar:update-tags --dry-run` n'appliquait jamais aucun tag métier** depuis `var/liste_code_appli.json`, alors que le fichier était bien trouvé et son JSON valide : `loadBusinessTagMap()` lisait la clé `code_apli` (schéma documenté dans `config/packages/sonar_tags.yaml`), mais le fichier réel fourni par l'export externe utilise `code_appli` (double « p »). Code rendu tolérant aux deux clés (`code_apli` prioritaire si les deux sont présentes).
-- **`ROLE_SUPERVISION_CRON` (et, en réalité, `ROLE_BATCH`/`ROLE_ACTUATOR`/`ROLE_ACTIVITY` depuis toujours) disparaissait silencieusement à la moindre modification de profil par un éditeur `ROLE_GESTIONNAIRE`**, y compris en éditant son propre compte : `RoleManagerService::normalize()` retirait intégralement les rôles sensibles des rôles soumis par un éditeur sans `ROLE_INTERNAL`, même ceux déjà présents — correct pour bloquer une nouvelle demande (anti-élévation de privilège), mais le formulaire restreint de `UtilisateurCrudController` ne montre même pas la case de ces rôles, donc leur absence du formulaire soumis n'est jamais une suppression volontaire. Corrigé à deux niveaux : un rôle sensible déjà présent est désormais restauré après la normalisation ; sa case est affichée (visible mais non interactive) pour un éditeur sans `ROLE_INTERNAL`, plutôt qu'un formulaire qui mentirait sur l'état réel de l'utilisateur édité.
+- **`ROLE_SUPERVISION_CRON` (et, en réalité, `ROLE_BATCH`/`ROLE_ACTUATOR`/`ROLE_ACTIVITY` depuis toujours) disparaissait silencieusement à la moindre modification de profil par un éditeur `ROLE_GESTIONNAIRE`**, y compris en éditant son propre compte : `RoleManagerService::normalize()` retirait intégralement les rôles sensibles des rôles soumis par un éditeur sans `ROLE_INTERNAL`, même ceux déjà présents — correct pour bloquer une nouvelle demande (anti-élévation de privilège), mais le formulaire restreint de `UtilisateurCrudController` ne montre même pas la case de ces rôles, donc leur absence du formulaire soumis n'est jamais une suppression volontaire. Corrigé à deux niveaux : un rôle sensible déjà présent est désormais restauré après la normalisation ; sa case est affichée (visible mais non interactive) pour un éditeur sans `ROLE_INTERNAL`, plutôt qu'un formulaire qui mentirait sur l'état réel de l'utilisateur modifié.
 - **Page Activity — les tableaux « Cette semaine »/« Ce mois » semblaient avoir plusieurs jours de retard sur les données affichées**, alors que les dates étaient correctement calculées : `listeAnalyseProjetPeriode()` ne retourne que les jours ayant au moins une analyse, contrairement au tableau horaire qui complète déjà à 0 — un jour sans aucune analyse (collecte pas encore passée, ou en panne) disparaissait donc silencieusement du tableau au lieu d'apparaître à 0, donnant l'impression trompeuse d'un décalage. Les 2 tableaux listent désormais tous les jours/semaines de la période, avec 0 pour ceux sans analyse. Au passage, `$lundiSemaine` gardait l'heure courante au lieu de minuit, ce qui excluait silencieusement les analyses du lundi matin avant cette heure de la semaine en cours — corrigé à minuit pile.
 - **`.gitlab-ci.yml` — job de déploiement forcé en `chmod -R 777` sur `var/sessions|cache|log|health`** faute de mieux face au problème récurrent de droits entre l'utilisateur SSH de déploiement et l'utilisateur du serveur web : remplacé par des ACL (`setfacl`), qui détectent automatiquement l'utilisateur du serveur web et lui donnent (ainsi qu'à l'utilisateur de déploiement) des droits précis, sans rendre les dossiers modifiables par n'importe quel utilisateur du serveur. Repli sur `chmod 775` (jamais `777`) si `setfacl` reste indisponible.
 - **Page Activity — le bloc « Aujourd'hui (par heure) » était toujours vide par construction** : `app:activity:collecte` ne collecte jamais la journée en cours (cf. correctif ci-dessus), un bloc « Aujourd'hui » ne pouvait donc jamais afficher de données, quel que soit l'état réel de la collecte. Renommé « Hier (par heure) », regarde désormais J-1 — la période la plus récente pour laquelle des données peuvent exister —, avec la date exacte affichée dynamiquement dans le titre.
-- **Liste Dependency-Check et page détail pouvaient afficher des totaux CVE différents pour visiblement la même version**, trouvé suite à un signalement utilisateur : `DcLatestVersionUpdater::recomputeFor()` (qui détermine quel scan la liste affiche) n'avait pas de tri explicite ; quand une même version est scannée plusieurs fois (ex. un SNAPSHOT re-scanné sans changer de version), le scan retenu n'était pas garanti être le plus récent, contrairement à la page détail qui trie déjà par date de scan. Corrigé par l'ajout d'un tri explicite sur la date de scan, pour que les deux pages résolvent systématiquement le même scan.
+- **Liste Dependency-Check et page détail pouvaient afficher des totaux CVE différents pour visiblement la même version**, `DcLatestVersionUpdater::recomputeFor()` (qui détermine quel scan la liste affiche) n'avait pas de tri explicite ; quand une même version est scannée plusieurs fois (ex. un SNAPSHOT re-scanné sans changer de version), le scan retenu n'était pas garanti être le plus récent, contrairement à la page détail qui trie déjà par date de scan. Corrigé par l'ajout d'un tri explicite sur la date de scan, pour que les deux pages résolvent systématiquement le même scan.
 - **`.gitlab-ci.yml` — job `build_ma_moulinette_job` cassé** (`ERROR: unable to select packages - php85-pgsql/php85-pdo_pgsql`) : ces 2 paquets Alpine natifs pour PHP 8.5 n'existent pas dans le dépôt Alpine 3.22 (version trop récente pour y être packagée), et étaient de toute façon inutiles — le PHP de l'image est compilé depuis les sources, et `pdo_pgsql`/`ldap` sont déjà construits juste après via `docker-php-ext-install`/`docker-php-ext-configure`. Retirés de la commande `apk add`.
 - **`.gitlab-ci.yml` — job `build_ma_moulinette_job` cassé (suite)** : une fois le correctif ci-dessus appliqué, `composer install` échouait systématiquement (« Root composer.json requires php >=8.5.0 but your php version (8.4.10) does not satisfy that requirement ») — l'image `composer:lts` embarque encore PHP 8.4, non pas 8.5. Remplacée par `php:8.5.12-cli-alpine` (version exacte alignée sur l'environnement de dev local), avec Composer installé via l'installeur officiel vérifié par signature (non préinstallé sur cette image nue) et `git`/`unzip` ajoutés (fournis par `composer:lts`, absents de l'image PHP nue, nécessaires à Composer pour les paquets VCS et l'extraction des archives Packagist).
 - **Page Activity — scroll horizontal sur toute la page sans aucun élément visible à droite** : le tooltip de la dernière colonne (« Temp Max ») du tableau « Indicateurs clés » s'ouvrait toujours vers la droite (largeur fixe 227px), débordant du viewport — invisible au repos (`visibility: hidden`) mais toujours présent dans la zone défilable de la page. Ce tooltip s'ouvre désormais vers la gauche pour cette dernière colonne uniquement (flèche comprise).
@@ -58,7 +103,7 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 - `dependency-check/pages-index-projet.md` : chemin de fer de la liste et section Export PDF mis à jour (pastille de version, badge « dev plus récent » avec note explicative, Top 7/10/10). `application/activite.md` : cartographie, chemin de fer et alimentation mis à jour pour le nouveau bouton de collecte manuelle ; retrait du bandeau « 🚧 WIP » de la section distribution/palmarès, remplacé par le bilan des correctifs.
 - `templates/footer/plan-du-site.html.twig` : ajout de l'entrée « Supervision des traitements planifiés », qui manquait depuis l'ajout de cette page.
 - `architecture-base-de-donnees.md` : comptage des objets SQL recalculé exhaustivement pour la nouvelle table `cron_supervision` (Tables 59→60, Index 171→172, Commentaires 989→994, Contraintes 60→61) ; au passage, un nombre de tables resté à « 52 » dans le tableau d'organisation des scripts (périmé depuis plusieurs versions) a été corrigé à 60.
-- `commandes/prod.md` (section `app:sonar:update-tags`) : structure attendue du fichier JSON de tags métier précisée (exemple de tableau complet, description des 2 clés, alias `code_appli` toléré, comportement sur entrée invalide) — manquait jusqu'ici, signalé par l'utilisateur en relisant la doc.
+- `commandes/prod.md` (section `app:sonar:update-tags`) : structure attendue du fichier JSON de tags métier précisée (exemple de tableau complet, description des 2 clés, alias `code_appli` toléré, comportement sur entrée invalide) — manquait jusqu'ici.
 - Statistiques (lignes de code, nombre de tests/assertions, couverture) régénérées via `app:admin:refresh-stats` et `composer test:coverage` (5 035 tests / 13 103 assertions, 82,47 % de lignes couvertes).
 
 ## [2.10.1] - 23-11-2026
@@ -163,7 +208,7 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 - **Pile e2e** : Correction de la version pour php_version 8.5.12-fpm-trixie (le service php-fpm utilisait une image cli)"
 - **Pile php-demo** : Correction de la version pour php_version 8.5.12-fpm-trixie (l'image php-fpm utilisait une image 8.5-fpm-bookworm)."
 - **Image PHP de production (`docker/php-custom.dockerfile`)** : `fileinfo` est retirée de `docker-php-ext-install` et de l'activation du `php.ini` : elle est déjà compilée dans l'image `php` officielle. Le second exemplaire provoquait « PHP Warning: Module "fileinfo" is already loaded » à chaque commande PHP (console, tâches). Retirer seulement la ligne `ext-install` aurait donné « Unable to load dynamic library » : les deux retraits vont ensemble. Vérifié sur l'image de base : extension chargée, `finfo` détecte `application/pdf`, aucun avertissement.
-- **Restauration de la démo (`docker/demo/restaurer-demo.sh`)** : sur un hôte Debian/Ubuntu, l'assemblage du schéma échouait avec « Permission denied » sur `/tmp/schema-demo.sql`. Ce fichier est créé par `init-schema.sh` en utilisateur `postgres` ; réécrit par root (`docker compose exec` sans `-u`), il est refusé quand `fs.protected_regular` est actif (`/tmp` collant, fichier d'un autre utilisateur). Le noyau de Docker Desktop n'a pas ce réglage : le défaut n'apparaissait pas en local. L'étape s'exécute désormais avec `exec -T -u postgres`. Les messages `NOTICE` de PostgreSQL (« table … does not exist, skipping » du `DROP … IF EXISTS` sur une base neuve, « truncate cascades ») sont masqués par `PGOPTIONS=-c client_min_messages=warning` : ils sortent sur l'erreur standard, que `>/dev/null` ne retient pas ; avertissements et erreurs restent affichés.
+- **Restauration de la démo (`docker/demo/restaurer-demo.sh`)** : sur un hôte Debian/Ubuntu, l'assemblage du schéma échouait avec « Permission denied » sur `/tmp/schema-demo.sql`. Ce fichier est créé par `init-schema.sh` avec l'utilisateur `postgres` ; réécrit par root (`docker compose exec` sans `-u`), il est refusé quand `fs.protected_regular` est actif (`/tmp` collant, fichier d'un autre utilisateur). Le noyau de Docker Desktop n'a pas ce réglage : le défaut n'apparaissait pas en local. L'étape s'exécute désormais avec `exec -T -u postgres`. Les messages `NOTICE` de PostgreSQL (« table … does not exist, skipping » du `DROP … IF EXISTS` sur une base neuve, « truncate cascades ») sont masqués par `PGOPTIONS=-c client_min_messages=warning` : ils sortent sur l'erreur standard, que `>/dev/null` ne retient pas ; avertissements et erreurs restent affichés.
 - **Mentions légales** : la page indiquait encore « CC BY-NC-SA 4.0 » pour le code. Elle indique désormais le code sous **GNU AGPL 3.0 ou ultérieure** et la documentation sous **CC BY-SA 4.0** (liens et pictogrammes Creative Commons conservés pour la documentation), avec le rappel que les versions jusqu'à la 2.5.0 incluse restent sous CC BY-NC-SA 4.0. L'en-tête HTML de la page est aligné.
 - **Démo — message d'erreur de la page profil** : « mise à jour de la liste » affichait « Erreur technique lors de l'appel à l'API … [object Object] » au lieu d'un message. Le refus du mode démo ignorait la convention de l'application (en-tête `X-Api-Custom-403` : HTTP 200 avec `code`, `type` et `message`, que `showMessage` affiche) et renvoyait un 403 de type `demo`, inconnu de l'interface. Il suit désormais cette convention (`type: warning`). Tests : réponse 200 avec l'en-tête, 403 sans.
 - **Démo — page Clean Code vide** : la table `clean_code` est alimentée par la collecte interactive de la page projet (`ApiCollecteController` → `BatchCollecteCleanCodeController`), pas par la collecte batch `CollecteController` que `app:demo:preparer` utilisait : le jeu de données de la démo n'avait aucune ligne Clean Code. La commande collecte maintenant ces indicateurs pour chaque projet (aussi quand l'analyse est déjà à jour, code 202 ; « NON SUPPORTÉ » sans erreur pour un SonarQube antérieur à la 10), avec une colonne « Clean Code » au compte rendu ; `preparer-donnees.sh` affiche le nombre de lignes Clean Code par projet. Tests : appel pour chaque projet, y compris à jour, pas d'appel si la collecte échoue, comptes rendus OK / NON SUPPORTÉ / échec / exception.
@@ -473,7 +518,7 @@ Ajout de nouvelles fonctionnalités à l'application. Mise à jour des dépendan
 - **Symfony** : Migration 8.0.15 en 8.1.7 ;
 - **README** : Nouveau tableau sur l'état du projet ;
 
-## [2.0.2] - 2026-09-19
+## [2.0.2] - 19-09-2026
 
 Corrections mineures.
 
@@ -489,7 +534,7 @@ Corrections mineures.
 
 - **Avatar** : Correction du contentType du script `details.js` qui bloquait l'appel Ajax sur le choix de l'avatar.
 
-## [2.0.1] - 2026-09-13
+## [2.0.1] - 13-09-2026
 
 Corrections mineures.
 
@@ -499,7 +544,7 @@ Corrections mineures.
 - **code-clean** : Correction des balises fermantes dans les templates Twig (erreurs de parsing) ;
 - **formatage** : Conversion de certains fichiers en UTF-8 BOM (Windows) vers UTF-8 (Linux) pour éviter les erreurs de parsing Twig, remplacement du formateur twig par html dans vscode et reformatage de tous les fichiers Twig ;
 
-## [2.0.0] - 2026-09-06
+## [2.0.0] - 06-09-2026
 
 Reprise complète du projet initial (Symfony 5.4 / SQLite) vers une architecture Symfony 8 / PostgreSQL 18. Périmètre couvert depuis `v1.6.0`.
 
@@ -538,7 +583,7 @@ Reprise complète du projet initial (Symfony 5.4 / SQLite) vers une architecture
 - Filtrage par groupe fonctionnel sur les endpoints Suivi/COSUI (périmètre applicatif, pas seulement l'authentification) ;
 - Limitation de débit (`symfony/rate-limiter`) sur l'endpoint public de healthcheck.
 
-## v1.6.0 - 30/11/2022 - Release
+## [1.6.0] - 30-11-2022
 
 - [CSS] Utilisation du référentiel des couleurs SonarQube pour afficher les notes. Pages concernées : [home], [projet], [owasp], [suivi] et [cosui].
 - [Page_COSUI] Ajout d'une page de synthèse de type Comité de Suivi (i.e COSUI) ;
@@ -554,7 +599,7 @@ Reprise complète du projet initial (Symfony 5.4 / SQLite) vers une architecture
 - [Page_Dashbord] Ajout du contrôle d'intégrité de la base de données ;
 - Mise à jour symfony 6.1.8 ;
 
-## v1.5.0 - 12/10/2022 - RELEASE
+## [1.5.0] - 12-10-2022
 
 - [Page_Home] : Gestion des versions ;
   - On vérifie si la version de l'application est dans la table [ma_moulinette] ;
@@ -594,7 +639,7 @@ Reprise complète du projet initial (Symfony 5.4 / SQLite) vers une architecture
 - [Profil] Correction de l'affichage du statut Actif lors du rechargement de la liste ;
 - [Paramétrage] Choix de la fréquence de mise à jour. Par défaut 1 jour ;
 
-## v1.4.0 - 06/07/2022 - RELEASE
+## [1.4.0] - 06-07-2022
 
 - [Page Projet] : Modification du pictogramme (SVG) pour le bouton répartition ;
 - Modification des appels de web-service Asynchrones (11). Utilisation de la méthode Promise + Callback (await) ;
@@ -608,7 +653,7 @@ Reprise complète du projet initial (Symfony 5.4 / SQLite) vers une architecture
   - [RM] Ouvre la page de suivi de la répartition par module ;
 - [Page Projet] : Ajout de l'attribut "liste" de type boolean à la table "Anomalie" pour gérer l'affichage ou non, du projet, dans la liste des projets déjà analysés.
 
-## v1.3.0 - 03/07/2022 - RELEASE
+## [1.3.0] - 03-07-2022
 
 - [Page Suivi] : Correction de l'affichage du tableau de suivi des anomalies par type et sévérité ;
 - [Page Projet] : Correction - le bouton analyse Owasp est bloqué tant que l'utilisateur n'a pas choisi un projet ;
@@ -624,7 +669,7 @@ Reprise complète du projet initial (Symfony 5.4 / SQLite) vers une architecture
 - [Architecture] : Reworking des requêtes pour la base temp. Suppression des requêtes avec EntityManager (SQL), ajout des requêtes en utilisant le ManagerRegistry (findBy,etc...) ;
 - [Page Répartition] : Amélioration de l'affichage du tableau des sévérités par type de la page "Repartition". Utilisation d'un accordéon pour réduire la taille de la page ;
 
-## v1.2.6 - 02/06/2022 - Release
+## [1.2.6] - 02-06-2022
 
 - [Suivi des indicateurs] : Correction de la méthode de suppression d'une version dans la fenêtre modale "Modifier les paramètres" ;
 
@@ -638,7 +683,7 @@ General error: 1 near "4.1": syntax error"
 - [Suivi des indicateurs] : Correction des labels tronqués en haut du graphique ;
 - [Suivi des indicateurs] : Modification de la méthode d'injection des données pour le graphique ;
 
-## v1.2.5 - 24/05/2022 - Release
+## [1.2.5] - 24-05-2022
 
 - Corrections de l'affichage de la note pour les vulnérabilités et du nombre de mauvaises pratiques, du tableau de la fenêtre modale "ajouter une analyse" (BoardController.php et app-dash.sj) ;
 - Correction de l'enregistrement des données collectées lors de l'ajout d'une analyse historisée. Ajout des attributs obligatoires dans la requête (facultatifs en version 1.2.0).
@@ -648,20 +693,20 @@ General error: 1 near "4.1": syntax error"
 - Correction du problème des valeurs "null" pour les hotsposts (valeurs non calculés sur les anciennes version de SonarQube) ;
 - Correction de la date dans le tableau de suivi quand on ajoute une version depuis l'historique (date du jour au lieu de la date de la version) ;
 
-## v1.2.4 - 17/05/2022 - Release
+## [1.2.4] - 17-05-2022
 
 - Ajout de nouvelles exceptions sur les modules Backend et Autre ;
-- Mise à de la documentation
+- Mise à jour de la documentation
 - Correction du tri sur le tableau des hotspots (page OWASP / Détails).
 - Ajout de l'attribut "niveau" à la table hotpspot_details pour gérer le tri ;
 - Remplacement du mot "Batch" par "Autre" pour prendre en compte les modules de type "Batch" ou les Autres ;
 - Modification des tables : Anomalie, Historique et HotspotDetails pour prendre en compte le changement de l'attribut "batch" par "autre" ;
 
-## v1.2.3 - 12/05/2022 - Release
+## [1.2.3] - 12-05-2022
 
 - Correction du traitement et de l'affichage de failles par module.
 
-## v1.2.2 - 11/05/2022 - Release
+## [1.2.2] - 11-05-2022
 
 - Ajout d'une base vierge pour démarrer ;
 - ApiProjectController : Warning: Undefined array key "date_enregistrement" (ligne 1461) ;
@@ -671,19 +716,19 @@ General error: 1 near "4.1": syntax error"
 - Correction "Warning: Undefined array key [line]", suppression de l'affectation en double ;
 - Correction de la page OWASP (erreurs typographiques lors de refactoring) ;
 
-## v1.2.1 - 08/05/2022 - Release
+## [1.2.1] - 08-05-2022
 
 - Erreur : "Cannot instantiate interface Psr\Log\LoggerInterface". On n'utilise plus l'instanciation (new LoggerInterface) mais l'injection de dépendance ;
 - Erreur de syntaxe dans l'utilisation de littérales dans le contrôleur ApiProjetContrôleur ;
 - Suppression des dépendances inutiles dans HomeControleur et ProfilControleur ;
 - Correction des fautes et erreur de typographie dans le fichier readme.md ;
 
-## v1.2.0 - 05/05/2022 - Release
+## [1.2.0] - 05-05-2022
 
 - Corrections SonarQube ;
 - Ajustement du niveau de log (debug-->info) ;
 
-## v1.1.0 - 24/04/2022 - Release
+## [1.1.0] - 24-04-2022
 
 - Mise à jour du modèle de base de données ;
 - Collecte des sévérités par type lors de la collecte, enregistrement dans la table historique, attention le modèle de la table est changé, il faut ajouter les nouveaux attributs (cf. readme);
@@ -692,23 +737,23 @@ General error: 1 near "4.1": syntax error"
 - Correction du problème d'affichage des favoris et de la valeur de référence ;
 - Ajout de la date de la version pour les tableaux de suivi ;
 
-## v1.0.0 - 10/04/2022 - Release
+## [1.0.0] - 10-04-2022
 
 - Ajout d'un exemple d'édition pour la page suivi des indicateurs ;
 - Amélioration de la page et indication de la sévérité en rouge ou vert en fonction de la tendance.
 
-## v0.0.11 - 07/04/2022
+## [0.0.11] - 07-04-2022
 
 - Mise en place du socle de génération de rapport PDF ;
 - Ajout dans le tableau de suivi des violations par sévérité mineure ;
 - Correction de la couleur pour indiquer la version de référence (rouge) ;
 
-## v0.0.10 - 02/04/2022
+## [0.0.10] - 02-04-2022
 
 - Correction de l'affichage des notes lorsque l'on importe une version manuellement depuis la fenêtre d'ajout de la page de suivi ;
 - Blocage des boutons quand le projet n'est pas choisi dans la page projet ;
 
-## v0.0.9 - 31/03/2022
+## [0.0.9] - 31-03-2022
 
 - Remplacement des favicons et du logo ;
 - Correction de l'affichage de la version de référence et des favoris (problème de Boxing du Boolean initial et favori );
@@ -719,19 +764,19 @@ General error: 1 near "4.1": syntax error"
 - Reworking des favoris dans la page home ;
 - Correction de l'affichage quand le nombre de violations est >20000 (20k) ;
 
-## v0.0.8 - 29/03/2022
+## [0.0.8] - 29-03-2022
 
 - Corrections et amélioration ;
   - Ajout de la note Z pour les applications n'ayant de hotposts ;
   - Correction typographique ;
 
-## v0.0.7 - 28/03/2022
+## [0.0.7] - 28-03-2022
 
 - Version de recette ;
 - Mise à jour de la documentation ;
 - Mise à jour de la procédure de démarrage et d'arrêt ;
 
-## v0.0.6 - 18/03/2022
+## [0.0.6] - 18-03-2022
 
 - Corrections Sonarqube ;
 - Amélioration de la page de suivi des indicateurs (Dash) ;
@@ -742,7 +787,7 @@ General error: 1 near "4.1": syntax error"
 - Refactoring de la méthode d'ajout manuel d'une version ;
 - Corrections des bugs ;
 
-## v0.0.5 - 13/03/2022
+## [0.0.5] - 13-03-2022
 
 - Ajout de la page dash, pour afficher des tableaux de suivi ;
 - Ajout du tableau de suivi des versions analysées ;
@@ -750,19 +795,19 @@ General error: 1 near "4.1": syntax error"
 - Ajout du tableau de suivi des violations par modules (webapp - front, api - back et batch) ;
 - Ajout du tableau de suivi les violations par sévérité (bloquant, critique et majeur) ;
 
-## v0.0.4 - 01/03/2022
+## [0.0.4] - 01-03-2022
 
 - Refactoring de la page projet, création d'une page détails ;
 - Mise en place d'un système de sauvegarde pour les données calculées ;
 - Correction des bugs ;
 
-## v0.0.3: 25/02/2022
+## [0.0.3] - 25-02-2022
 
 - Correction de bug ;
 - Tests de reprise de plusieurs gros projets à plus de 10000 défauts ;
 - Migration de la page security en OWASP ;
 
-## v0.0.2: 24/02/2022
+## [0.0.2] - 24-02-2022
 
 ### Fonctionnalités principales
 
@@ -823,7 +868,7 @@ General error: 1 near "4.1": syntax error"
 5. Ajouter une timeline pour suivre les projets dans le temps et afficher les modifications ;
 6. Ajouter les rapports PDF avec les éléments détaillés nécessaires pour les développeurs ;
 
-## V0.0.1 : 24/01/2022
+## [0.0.1] : 24/01/2022
 
 - Création du projet sous Symfony
 - Reprise du projet développé eb HTML/CSS, Javascript + DexieJS ;

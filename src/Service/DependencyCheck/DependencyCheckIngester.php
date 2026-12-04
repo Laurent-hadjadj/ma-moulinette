@@ -54,9 +54,9 @@ use Psr\Log\LoggerInterface;
 class DependencyCheckIngester
 {
     /**
-     * Cache local par ingestion : evite que la meme CVE/dep apparaissant N fois
-     * dans le même rapport (cas standard avec dépendances transitives) ne génère pas
-     * plusieurs persist() avec le même cveId/sha1 -> UniqueViolation au flush.
+     * Cache local par ingestion : evite que la même CVE/dep apparaissant N fois dans le même rapport
+     * (cas standard avec dépendances transitives) ne génère pas plusieurs persist() avec le même
+     * cveId/sha1 -> UniqueViolation au flush.
      *
      * Reset au debut de chaque appel a ingest().
      *
@@ -71,9 +71,10 @@ class DependencyCheckIngester
      * MODIF 2026-11-15 : BUG CORRIGÉ — un même fichier (même sha1) peut apparaître plusieurs fois
      * dans le rapport DependencyCheck (ex. un .jar présent à la fois seul et imbriqué dans un .war
      * qui le bundle).
-     * findOrCreateDependency()/findOrCreateCve() dé-dupliquent déjà les entités Dependency/CVE elles-mêmes,
-     * mais rien n'empêchait de créer le couple (dependency, cve) une 2e fois quand il provient d'une 2e
-     * occurrence JSON de la même dépendance — violation de la contrainte unique `uq_dc_finding_triplet` (scan_id, dependency_id, cve_id) au flush.
+     * findOrCreateDependency()/findOrCreateCve() dé-dupliquent déjà les entités Dependency/CVE
+     * elles-mêmes, mais rien n'empêchait de créer le couple (dependency, cve) une 2e fois quand il
+     * provient d'une 2e occurrence JSON de la même dépendance — violation de la contrainte unique
+     * `uq_dc_finding_triplet` (scan_id, dependency_id, cve_id) au flush.
      *
      * @var array<string, true>
      */
@@ -128,6 +129,16 @@ class DependencyCheckIngester
         // Idempotence
         $existing = $this->scanRepository->findByProjectVersionDate($group, $artifact, $version, $scanDate);
         if ($existing !== null) {
+            /**
+             * MODIF 2026-11-30 : un nouvel upload idempotent (même groupe/ artefact/version/scan_date —
+             * ex. CI rejouée sur un rapport déjà ingéré) apportait parfois un socle
+             * (X-Parent-Label/-Version, X-Archetype-Version) absent ou différent de celui déjà en
+             * base, et ce socle était silencieusement perdu : on retournait l'existant tel quel, sans
+             * jamais regarder les nouveaux champs de la queue.
+             * Corrigé : si la nouvelle entrée de queue apporte une valeur non vide et différente de
+             * celle déjà enregistrée sur le scan existant, on la synchronise avant de le retourner.
+             */
+            $this->syncParentMetadata($existing, $queue);
             $this->logger->info('[DC-Ingester] Scan deja existant, skip.', [
                 'queue_ulid' => $queue->getUlid(),
                 'scan_id'    => $existing->getId(),
@@ -165,9 +176,9 @@ class DependencyCheckIngester
 
                     $cveEntity = $this->findOrCreateCve($vulnRaw);
 
-                    /**MODIF 2026-11-15 : voir le commentaire de $findingCache — 1 seul finding par couple
-                     * (dépendance, CVE) pour ce scan, même si la même dépendance apparaît plusieurs fois
-                     *  dans le rapport (ex. jar bundelé à la fois seul et dans un .war).*/
+                    /**MODIF 2026-11-15 : voir le commentaire de $findingCache — 1 seul finding par
+                     * couple (dépendance, CVE) pour ce scan, même si la même dépendance apparaît
+                     * plusieurs fois dans le rapport (ex. jar bundelé à la fois seul et dans un .war).*/
                     $findingKey = spl_object_id($depEntity) . '|' . $cveEntity->getCveId();
                     if (isset($this->findingCache[$findingKey])) {
                         continue;
@@ -182,10 +193,11 @@ class DependencyCheckIngester
                         : null;
 
                     /**
-                     * MODIF 2026-05-12 : retrait de setFixedVersion. La source disponible (versionEndExcluding
-                     * du JSON DC) n'est pas la fix recommandée fiable, et,l'heuristique Upgrade vs Mitigation
-                     * qui en dépendait a été simplifiée (cf. DcExecutiveAnalyticsService). Le champ DB
-                     * dc_finding.fixed_version reste en place pour réinjecter une source fiable (GHSA/OSV) plus tard. */
+                     * MODIF 2026-05-12 : retrait de setFixedVersion. La source disponible
+                     * (versionEndExcluding du JSON DC) n'est pas la fix recommandée fiable, et,
+                     * l'heuristique Upgrade vs Mitigation qui en dépendait a été simplifiée (cf.
+                     * DcExecutiveAnalyticsService). Le champ DB dc_finding.fixed_version reste en place
+                     * pour réinjecter une source fiable (GHSA/OSV) plus tard. */
                     $finding = (new DcFinding())
                         ->setScan($scan)
                         ->setDependency($depEntity)
@@ -225,8 +237,7 @@ class DependencyCheckIngester
              * MODIF 2026-05-14 : MAJ des flags is_latest_overall / is_latest_release sur le couple
              * (group, artifact) après ingestion réussie. Place HORS de la transaction principale :
              * un échec ici ne doit pas annuler l'ingestion (le drift sera rattrapé par la commande
-             * filet `php bin/console app:dc:recompute-latest`).
-             * On log en warning pour la traçabilité. */
+             * filet `php bin/console app:dc:recompute-latest`). On log en warning pour la traçabilité. */
             try {
                 $this->latestVersionUpdater->recomputeFor($group, $artifact);
             } catch (\Throwable $e) {
@@ -269,11 +280,10 @@ class DependencyCheckIngester
             $gz = stream_get_contents($gz);
         }
         /**
-         * MODIF 2026-05-12 : exceptions dédiées au lieu de \RuntimeException brut.
-         * Permet au worker / aux tests de discriminer les causes (payload vide vs
-         * gzip corrompu vs JSON invalide vs structure inattendue) sans regex sur le
-         * message. Tous héritent de DcPayloadException (elle-même \RuntimeException) →
-         * catch historiques préservés. */
+         * MODIF 2026-05-12 : exceptions dédiées au lieu de \RuntimeException brut. Permet au worker /
+         * aux tests de discriminer les causes (payload vide vs gzip corrompu vs JSON invalide vs
+         * structure inattendue) sans regex sur le message. Tous héritent de DcPayloadException
+         * (elle-même \RuntimeException) → catch historiques préservés. */
         if (!is_string($gz) || $gz === '') {
             throw new DcEmptyPayloadException('Payload queue vide ou illisible.');
         }
@@ -332,6 +342,53 @@ class DependencyCheckIngester
             return new \DateTimeImmutable($cleaned);
         } catch (\Exception) {
             return new \DateTimeImmutable();
+        }
+    }
+
+    /**
+     * [Description for syncParentMetadata]
+     *
+     * Synchronise le socle (parent_label/parent_version/archetype_version) d'un scan déjà existant
+     * avec celui porté par une nouvelle entrée de queue idempotente — sans quoi un socle ajouté après
+     * coup à la CI (ou corrigé) reste figé sur la toute première ingestion de ce (groupe, artefact,
+     * version, scan_date), potentiellement sans socle du tout. Ne touche que les champs réellement
+     * renseignés par la nouvelle entrée (une entrée sans header ne doit jamais effacer un socle déjà
+     * connu) et seulement s'ils diffèrent, pour ne flusher que si nécessaire.
+     *
+     * @param DcScan $existing
+     * @param DcProcessingQueue $queue
+     *
+     * @return void
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    private function syncParentMetadata(DcScan $existing, DcProcessingQueue $queue): void
+    {
+        $changed = false;
+
+        if ($queue->getParentLabel() !== null && $queue->getParentLabel() !== $existing->getParentLabel()) {
+            $existing->setParentLabel($queue->getParentLabel());
+            $changed = true;
+        }
+        if ($queue->getParentVersion() !== null && $queue->getParentVersion() !== $existing->getParentVersion()) {
+            $existing->setParentVersion($queue->getParentVersion());
+            $changed = true;
+        }
+        if ($queue->getArchetypeVersion() !== null && $queue->getArchetypeVersion() !== $existing->getArchetypeVersion()) {
+            $existing->setArchetypeVersion($queue->getArchetypeVersion());
+            $changed = true;
+        }
+
+        if ($changed) {
+            $this->em->flush();
+            $this->logger->info('[DC-Ingester] Socle synchronise sur un scan deja existant.', [
+                'queue_ulid'        => $queue->getUlid(),
+                'scan_id'           => $existing->getId(),
+                'parent_label'      => $existing->getParentLabel(),
+                'parent_version'    => $existing->getParentVersion(),
+                'archetype_version' => $existing->getArchetypeVersion(),
+            ]);
         }
     }
 

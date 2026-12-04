@@ -1,55 +1,55 @@
 {
-    "generated_at": "2026-11-29T13:29:04+00:00",
+    "generated_at": "2026-12-02T20:22:17+00:00",
     "cloc": {
         "php": {
-            "fichier": 353,
-            "code": 61906,
-            "comment": 27092,
-            "vide": 10963,
-            "total": 99961
+            "fichier": 356,
+            "code": 62267,
+            "comment": 27475,
+            "vide": 11025,
+            "total": 100767
         },
         "html": {
             "fichier": 166,
-            "code": 30116,
-            "comment": 1175,
-            "vide": 2182,
-            "total": 33473
+            "code": 30249,
+            "comment": 1188,
+            "vide": 2186,
+            "total": 33623
         },
         "js": {
             "fichier": 96,
-            "code": 11612,
-            "comment": 4850,
-            "vide": 1876,
-            "total": 18338
+            "code": 11656,
+            "comment": 4863,
+            "vide": 1880,
+            "total": 18399
         },
         "css": {
             "fichier": 41,
-            "code": 6931,
-            "comment": 1482,
-            "vide": 1448,
-            "total": 9861
+            "code": 6943,
+            "comment": 1489,
+            "vide": 1450,
+            "total": 9882
         },
         "sql": {
             "fichier": 90,
-            "code": 3513,
-            "comment": 1906,
+            "code": 3514,
+            "comment": 1907,
             "vide": 820,
-            "total": 6239
+            "total": 6241
         },
         "migration": {
-            "fichier": 28,
-            "code": 1600,
-            "comment": 467,
-            "vide": 302,
-            "total": 2369
+            "fichier": 29,
+            "code": 1635,
+            "comment": 479,
+            "vide": 308,
+            "total": 2422
         }
     },
     "tests": {
         "unit": {
-            "count": 4239
+            "count": 4270
         },
         "integration": {
-            "count": 796
+            "count": 808
         }
     }
 }

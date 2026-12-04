@@ -196,12 +196,21 @@ Identité SonarQube du projet : nom, clé d'analyse, clé Maven, distribution de
 
 - Notes A-E de fiabilité, sécurité et maintenabilité (indice SQALE) ;
 - Nombre de hotspots (bouton vers le détail des menaces potentielles) ;
-- Détail bugs / vulnérabilités / mauvaises pratiques (réels vs total) ;
+- Détail bugs / vulnérabilités / mauvaises pratiques, **et nombre total de violations à corriger** (réels vs total — voir note ci-dessous) ;
 - Répartition par sévérité selon le module applicatif (Présentation/Métier/Autre/Inconnu — voir [Architecture des applications Java](../architecture/architecture-java.md)) ;
-- Montant et ratio de la dette technique (bouton vers le détail) ;
-- Nombre de violations à corriger (bouton vers la répartition par sévérité).
+- Montant et ratio de la dette technique (bouton vers le détail).
 
 Aucun seuil de couleur n'est codé en dur dans les templates : les badges de notes A-E et les couleurs conditionnelles sont posés dynamiquement en JavaScript après réception des données.
+
+!!! note "✅ Dénombrement des violations — valeur réelle (hors INFO) généralisée aux 3 types + au total (01/12/2026)"
+     : une sévérité **INFO** ne représente généralement pas un vrai défaut (souvent liée à une règle d'entreprise), mais était comptée comme les autres dans le total affiché — faussant la perception réelle de l'état du projet. Cette distinction existait déjà pour les mauvaises pratiques (code smell) seules ; elle est désormais appliquée de façon cohérente aux 3 types ET au total général :
+    <!-- markdownlint-disable MD046 -->
+    - **Fiabilité** (bugs) : l'emplacement existait dans le gabarit mais le calcul backend manquait — la valeur restait figée sur `-`. Corrigé.
+    - **Sécurité** (vulnérabilités) : n'avait ni emplacement ni calcul. Ajoutés.
+    - **Violations** (total bugs + vulnérabilités + mauvaises pratiques) : même principe, en plus des 3 types pris individuellement — **la valeur brute SonarQube reste affichée en parallèle**, les deux chiffres sont toujours visibles côte à côte, aucune donnée n'est masquée.
+    - **Code couleur d'origine** : 🔵 bleu = calculé par Ma-Moulinette (hors INFO), ⚪ gris = total brut SonarQube (INFO inclus) — une légende à 2 lignes l'explique en haut du bloc « Type », avec une infobulle au survol de chaque ligne.
+    <!-- markdownlint-enable MD046 -->
+    ⚠️ **Nuance importante** : cette distinction porte uniquement sur le **nombre** de violations affiché, pas sur la **dette technique** (`sqale_index`, ratio de dette) ni sur la **complexité** (cyclomatique/cognitive). La dette technique vient directement de SonarQube et continue d'inclure l'effort éventuel des issues INFO — Ma-Moulinette ne collecte jamais l'effort de remédiation ventilé par sévérité, donc rien ne permet de confirmer (ni d'infirmer) qu'une issue INFO a un coût réel chez SonarQube (l'effort dépend de la règle configurée, pas de la sévérité). La complexité, elle, est une métrique purement structurelle du code, totalement indépendante du nombre ou de la sévérité des violations — aucun lien possible, dans un sens ou dans l'autre.
 
 !!! note "📌 Qu'est-ce qu'une anomalie « active » ? (statuses / issueStatuses)"
     Les comptages bugs/vulnérabilités/mauvaises pratiques interrogent `/api/issues/search` avec un filtre de statut, pour ne compter que les anomalies **encore actives** (pas déjà traitées).<br> Ce filtre change de paramètre et de vocabulaire selon la version du serveur SonarQube — le paramètre `statuses` est marqué déprécié depuis la version 10.4, remplacé par `issueStatuses`.

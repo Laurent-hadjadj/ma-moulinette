@@ -20,12 +20,12 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * [Description ZapRule]
+ *
  * MODIF 2026-10-13 : référentiel global des règles ZAP (alertes).
- * MODIF 2026-10-15 : dédupliquée par alert_ref (pas pluginid) — un rapport
- * ZAP réel peut regrouper plusieurs alertes distinctes sous le même pluginid
- * (ex. "90004-2" Cross-Origin-Embedder-Policy et "90004-3"
- * Cross-Origin-Opener-Policy partagent pluginid=90004) : pluginid identifie
- * une famille de règles, alert_ref identifie la règle réellement unique.
+ * MODIF 2026-10-15 : dé-dupliquée par alert_ref (pas pluginid) — un rapport ZAP réel peut regrouper
+ * plusieurs alertes distinctes sous le même pluginid (ex. "90004-2" Cross-Origin-Embedder-Policy et
+ * "90004-3" Cross-Origin-Opener-Policy partagent pluginid=90004) : pluginid identifie une famille de
+ * règles, alert_ref identifie la règle réellement unique.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

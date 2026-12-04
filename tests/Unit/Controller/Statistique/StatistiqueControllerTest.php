@@ -603,6 +603,31 @@ class StatistiqueControllerTest extends TestCase
         $this->controller->statistiquesProjet();
     }
 
+    /**
+     * MODIF 2026-12-03 : helper commun aux tests statistiquesProjet() — câble getRepository()
+     * sur 2 mocks distincts selon l'entité demandée (Historique vs DcScan), nécessaire depuis
+     * l'ajout de la colonne "Socle" (2e appel à getRepository() dans la méthode).
+     *
+     * @param array<string, array{parent_label: string, parent_version: string}> $socleParMavenKey
+     *
+     * @return array{0: MockObject, 1: MockObject} [$historiqueRepo, $dcScanRepo]
+     */
+    private function mockHistoriqueEtDcScanRepos(array $socleParMavenKey = []): array
+    {
+        $historiqueRepo = $this->createMock(\App\Repository\HistoriqueRepository::class);
+        $dcScanRepo = $this->createMock(\App\Repository\DcScanRepository::class);
+        $dcScanRepo->method('findLatestSocleByMavenKeys')->willReturn($socleParMavenKey);
+
+        $this->em->method('getRepository')->willReturnCallback(
+            fn(string $class) => match ($class) {
+                \App\Entity\DcScan::class => $dcScanRepo,
+                default => $historiqueRepo,
+            }
+        );
+
+        return [$historiqueRepo, $dcScanRepo];
+    }
+
     public function testStatistiquesProjetFiltersByPerimetreMavenKeys(): void
     {
         $this->token->method('getUser')->willReturn($this->makeUser(['TeamA']));
@@ -615,13 +640,11 @@ class StatistiqueControllerTest extends TestCase
                 'projets' => [['id' => 'fr.ma-moulinette:app-a'], ['id' => 'fr.ma-moulinette:app-b']],
             ]);
 
-        $historiqueRepo = $this->createMock(\App\Repository\HistoriqueRepository::class);
+        [$historiqueRepo] = $this->mockHistoriqueEtDcScanRepos();
         $historiqueRepo->expects($this->once())
             ->method('selectAllProjetsDerniereSynthese')
             ->with(['fr.ma-moulinette:app-a', 'fr.ma-moulinette:app-b'])
             ->willReturn(['code' => 200, 'projets' => [['maven_key' => 'fr.ma-moulinette:app-a']]]);
-
-        $this->em->method('getRepository')->willReturn($historiqueRepo);
 
         $capturedCtx = [];
         $this->twig->expects($this->once())
@@ -636,6 +659,136 @@ class StatistiqueControllerTest extends TestCase
 
         $this->assertSame([['maven_key' => 'fr.ma-moulinette:app-a']], $capturedCtx['projets']);
         $this->assertSame(['TeamA'], $capturedCtx['liste_groupe_fonctionnel']);
+    }
+
+    /**
+     * MODIF 2026-12-03 : colonne "Socle" — version simplifiée, pastille colorée par archétype
+     * (couleur stable pour un même label, 2 labels différents -> 2 couleurs différentes), légende
+     * triée par fréquence décroissante.
+     */
+    public function testStatistiquesProjetBuildsSocleLegendAndColorsByFrequency(): void
+    {
+        $this->token->method('getUser')->willReturn($this->makeUser(['TeamA']));
+
+        $this->mesProjets->method('liste')->willReturn([
+            'code' => 200,
+            'projets' => [
+                ['id' => 'fr.ma-moulinette:app-a'],
+                ['id' => 'fr.ma-moulinette:app-b'],
+                ['id' => 'fr.ma-moulinette:app-c'],
+            ],
+        ]);
+
+        [$historiqueRepo] = $this->mockHistoriqueEtDcScanRepos([
+            'fr.ma-moulinette:app-a' => ['parent_label' => 'java-config', 'parent_version' => '4.2.13-RELEASE'],
+            'fr.ma-moulinette:app-b' => ['parent_label' => 'java-config', 'parent_version' => '4.2.13-RELEASE'],
+            'fr.ma-moulinette:app-c' => ['parent_label' => 'springboot-config', 'parent_version' => '3.5.0-RELEASE'],
+        ]);
+        $historiqueRepo->method('selectAllProjetsDerniereSynthese')->willReturn([
+            'code' => 200,
+            'projets' => [
+                ['maven_key' => 'fr.ma-moulinette:app-a'],
+                ['maven_key' => 'fr.ma-moulinette:app-b'],
+                ['maven_key' => 'fr.ma-moulinette:app-c'],
+            ],
+        ]);
+
+        $capturedCtx = [];
+        $this->twig->expects($this->once())->method('render')
+            ->with('statistique/projet.html.twig', $this->callback(function ($ctx) use (&$capturedCtx) {
+                $capturedCtx = $ctx;
+                return true;
+            }))
+            ->willReturn('<html>ok</html>');
+
+        $this->controller->statistiquesProjet();
+
+        // java-config (2 projets) avant springboot-config (1 projet) dans la légende.
+        $this->assertSame(['java-config', 'springboot-config'], array_column($capturedCtx['socle_legend'], 'label'));
+        $this->assertNotSame(
+            $capturedCtx['socle_legend'][0]['color'],
+            $capturedCtx['socle_legend'][1]['color'],
+            '2 socles différents doivent avoir 2 couleurs différentes'
+        );
+
+        $socleAppA = $capturedCtx['socle_par_projet']['fr.ma-moulinette:app-a'];
+        $this->assertSame('4.2.13', $socleAppA['version_simple']);
+        $this->assertSame('4.2.13-RELEASE', $socleAppA['version_full']);
+        $this->assertSame($capturedCtx['socle_legend'][0]['color'], $socleAppA['color']);
+    }
+
+    /**
+     * MODIF 2026-12-03 : un projet sans aucun scan Dependency-Check (ou sans socle déclaré) est
+     * simplement absent de socle_par_projet — le template affiche alors un tiret (cf.
+     * templates/statistique/projet.html.twig).
+     */
+    public function testStatistiquesProjetOmitsSocleForProjectWithoutDependencyCheckScan(): void
+    {
+        $this->token->method('getUser')->willReturn($this->makeUser(['TeamA']));
+
+        $this->mesProjets->method('liste')->willReturn([
+            'code' => 200,
+            'projets' => [['id' => 'fr.ma-moulinette:app-standalone']],
+        ]);
+
+        [$historiqueRepo] = $this->mockHistoriqueEtDcScanRepos();
+        $historiqueRepo->method('selectAllProjetsDerniereSynthese')->willReturn([
+            'code' => 200,
+            'projets' => [['maven_key' => 'fr.ma-moulinette:app-standalone']],
+        ]);
+
+        $capturedCtx = [];
+        $this->twig->expects($this->once())->method('render')
+            ->with('statistique/projet.html.twig', $this->callback(function ($ctx) use (&$capturedCtx) {
+                $capturedCtx = $ctx;
+                return true;
+            }))
+            ->willReturn('<html>ok</html>');
+
+        $this->controller->statistiquesProjet();
+
+        $this->assertSame([], $capturedCtx['socle_legend']);
+        $this->assertArrayNotHasKey('fr.ma-moulinette:app-standalone', $capturedCtx['socle_par_projet']);
+    }
+
+    /**
+     * MODIF 2026-12-03 : au-delà de 8 archétypes distincts, les suivants n'ont plus d'entrée de
+     * légende dédiée (légende limitée à 8 entrées / 4 lignes).
+     */
+    public function testStatistiquesProjetLimitsSocleLegendToEightEntries(): void
+    {
+        $this->token->method('getUser')->willReturn($this->makeUser(['TeamA']));
+
+        $mavenKeys = array_map(static fn(int $i): string => "fr.ma-moulinette:app-$i", range(1, 9));
+
+        $this->mesProjets->method('liste')->willReturn([
+            'code' => 200,
+            'projets' => array_map(static fn(string $k): array => ['id' => $k], $mavenKeys),
+        ]);
+
+        // 9 archétypes distincts, chacun sur 1 seul projet (fréquence égale).
+        $socles = [];
+        foreach ($mavenKeys as $i => $k) {
+            $socles[$k] = ['parent_label' => 'archetype-' . $i, 'parent_version' => '1.0.0-RELEASE'];
+        }
+        [$historiqueRepo] = $this->mockHistoriqueEtDcScanRepos($socles);
+        $historiqueRepo->method('selectAllProjetsDerniereSynthese')->willReturn([
+            'code' => 200,
+            'projets' => array_map(static fn(string $k): array => ['maven_key' => $k], $mavenKeys),
+        ]);
+
+        $capturedCtx = [];
+        $this->twig->expects($this->once())->method('render')
+            ->with('statistique/projet.html.twig', $this->callback(function ($ctx) use (&$capturedCtx) {
+                $capturedCtx = $ctx;
+                return true;
+            }))
+            ->willReturn('<html>ok</html>');
+
+        $this->controller->statistiquesProjet();
+
+        $this->assertCount(8, $capturedCtx['socle_legend']);
+        $this->assertCount(9, $capturedCtx['socle_par_projet']);
     }
 
     // ===== runBatchAnalysis() =====

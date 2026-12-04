@@ -15,6 +15,7 @@ namespace App\Security;
 
 /**
  * [Description CspNonceProvider]
+ *
  * Une seule valeur de nonce par requête, partagée entre le rendu Twig
  * (App\Twig\NonceAwareImportMapRenderer, injectée dans les balises <script>
  * inline d'asset-mapper) et l'en-tête Content-Security-Policy
@@ -29,7 +30,7 @@ namespace App\Security;
  * production/recette (où la CSP est active), sans aucune trace dans l'onglet
  * Réseau des DevTools (le blocage a lieu avant toute requête HTTP).
  *
- * @author     Laurent HADJADJ <laurent_h@me.com>
+ * @author      Laurent HADJADJ <laurent_h@me.com>
  * @copyright   Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 class CspNonceProvider
@@ -41,7 +42,7 @@ class CspNonceProvider
      *
      * @return string
      *
-     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @author      Laurent HADJADJ <laurent_h@me.com>
      * @copyright   Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     public function getNonce(): string

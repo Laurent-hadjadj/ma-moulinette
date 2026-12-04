@@ -17,6 +17,7 @@ use RuntimeException;
 
 /**
  * [Description ActuatorCipherException]
+ *
  * Exception de base du chiffrement des identifiants Actuator
  * (App\Service\ActuatorCredentialCipher).
  *

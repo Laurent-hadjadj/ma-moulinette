@@ -143,6 +143,49 @@ class ApiDependencyCheckUploadControllerTest extends WebTestCase
         $this->assertSame(DcProcessingQueue::STATUS_QUEUED, $entity->getStatus());
     }
 
+    /**
+     * MODIF 2026-12-02 : certaines CI envoient encore "groupId:artifactId" dans X-Parent-Label (mauvais
+     * parsing du pom.xml) — le groupId doit être retiré dès l'injection (SocleVersionParser), pour ne
+     * plus créer de doublon de socle dans les sélecteurs (mutualisables/dashboard).
+     */
+    public function testParentLabelHeaderIsNormalizedStrippingGroupId(): void
+    {
+        $this->client->request('POST', self::URL, [], [], [
+            'CONTENT_TYPE'                 => self::CONTENT_TYPE,
+            'HTTP_X_DEPENDENCYCHECK_TOKEN' => self::TOKEN,
+            'HTTP_X_PARENT_LABEL'          => 'fr.acme:java-config',
+            'HTTP_X_PARENT_VERSION'        => '4.2.13',
+        ], self::VALID_JSON);
+
+        $this->assertSame(202, $this->client->getResponse()->getStatusCode());
+        $payload = json_decode((string) $this->client->getResponse()->getContent(), true);
+
+        $entity = $this->repo->findByUlid($payload['ulid']);
+        $this->assertNotNull($entity);
+        $this->assertSame('java-config', $entity->getParentLabel());
+        $this->assertSame('4.2.13', $entity->getParentVersion());
+    }
+
+    /**
+     * MODIF 2026-12-02 : un X-Parent-Label déjà propre (sans ':') ne doit pas être altéré.
+     */
+    public function testParentLabelHeaderWithoutGroupIdIsLeftUntouched(): void
+    {
+        $this->client->request('POST', self::URL, [], [], [
+            'CONTENT_TYPE'                 => self::CONTENT_TYPE,
+            'HTTP_X_DEPENDENCYCHECK_TOKEN' => self::TOKEN,
+            'HTTP_X_PARENT_LABEL'          => 'springboot-fam-config',
+            'HTTP_X_PARENT_VERSION'        => '3.5.0-RELEASE',
+        ], self::VALID_JSON);
+
+        $this->assertSame(202, $this->client->getResponse()->getStatusCode());
+        $payload = json_decode((string) $this->client->getResponse()->getContent(), true);
+
+        $entity = $this->repo->findByUlid($payload['ulid']);
+        $this->assertNotNull($entity);
+        $this->assertSame('springboot-fam-config', $entity->getParentLabel());
+    }
+
     public function testReturns202OnValidGzip(): void
     {
         $compressed = gzencode(self::VALID_JSON, 6);
