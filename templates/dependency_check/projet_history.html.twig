@@ -75,7 +75,9 @@ https://github.com/Laurent-hadjadj/ma-moulinette
             <div class="cell small-12 medium-4">
                 <div class="callout alert-callout-border info">
                     <p class="open-sans"><strong>Scans cumulés</strong></p>
-                    <p class="open-sans font-size-15">{{ nb_scans }}</p>
+                    <p class="open-sans font-size-15">{{ nb_scans }}
+                        <span class="text-muted font-size-085">({{ nb_rows_displayed }} ligne{{ nb_rows_displayed > 1 ? 's' }} affichée{{ nb_rows_displayed > 1 ? 's' }} ci-dessous)</span>
+                    </p>
                 </div>
             </div>
             <div class="cell small-12 medium-4">
@@ -109,17 +111,40 @@ https://github.com/Laurent-hadjadj/ma-moulinette
         </div>
 
         {# === Tableau des scans avec deltas === #}
-        <h3 class="h5 claire-hand"><span aria-hidden="true">📋</span> Liste des scans (récent en premier)</h3>
+        <h3 class="h5 claire-hand"><span aria-hidden="true">📋</span> Liste des scans par jour (récent en premier)</h3>
         <div class="callout alert-callout-border info margin-bottom-1">
             <p class="open-sans font-size-085 margin-bottom-0">
-                <span aria-hidden="true">ℹ️</span> <strong>Delta</strong> = variation par rapport au scan immédiatement
-                antérieur. <span class="dc-score-good font-weight-600">↓ vert</span> = baisse (CVE corrigées, bonne
+                {% if show_no_change %}
+                <span aria-hidden="true">ℹ️</span> <strong>Vue détaillée : 1 ligne = 1 scan réel</strong> (y compris
+                les scans répétés le même jour par la CI). <strong>Delta</strong> = variation par rapport au scan
+                affiché immédiatement antérieur.
+                {% else %}
+                <span aria-hidden="true">ℹ️</span> <strong>1 ligne = le dernier scan de chaque jour</strong> (une
+                appli scannée plusieurs fois par jour par la CI n'affiche qu'une ligne, avec le nombre de scans réels
+                indiqué sous la date). <strong>Delta</strong> = variation par rapport au jour affiché immédiatement
+                antérieur.
+                {% endif %}
+                <span class="dc-score-good font-weight-600">↓ vert</span> = baisse (CVE corrigées, bonne
                 nouvelle). <span class="dc-score-bad font-weight-600">↑ rouge</span> = hausse (régression ou
                 nouvelles CVE NVD). <span class="text-muted">—</span> = premier scan (pas de référence).
             </p>
         </div>
 
-        <div class="cell table-scroll margin-bottom-1">
+        <form method="GET" action="{{ path('dc_projet_history', {'group': project_group, 'artifact': project_artifact}) }}" class="margin-bottom-1">
+            <div class="display-flex gap-05 flex-align-items-center dc-checkbox-row-height">
+                <input type="checkbox" id="show-no-change" name="show_no_change" value="1"
+                    {{ show_no_change ? 'checked' : '' }} onchange="this.form.submit()"
+                    class="margin-bottom-0">
+                <label for="show-no-change" class="open-sans margin-bottom-0 cursor-pointer">
+                    Voir le détail de tous les scans <span class="badge-level unknown">Y COMPRIS SANS CHANGEMENT</span>
+                    {% if nb_hidden_days > 0 and not show_no_change %}
+                    <span class="text-muted">({{ nb_hidden_days }} jour{{ nb_hidden_days > 1 ? 's' }} masqué{{ nb_hidden_days > 1 ? 's' }} actuellement)</span>
+                    {% endif %}
+                </label>
+            </div>
+        </form>
+
+        <div class="cell table-scroll margin-bottom-4">
             <table class="open-sans">
                 <thead>
                     <tr>
@@ -136,8 +161,13 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                 </thead>
                 <tbody>
                     {% for s in history %}
+                    {% if show_no_change or not s.no_change %}
                     <tr>
-                        <td>{{ s.scan_date|date('Y-m-d H:i') }}</td>
+                        <td>{{ s.scan_date|date('Y-m-d H:i') }}
+                            {% if s.nb_scans_jour > 1 %}
+                            <br><span class="text-muted font-size-085">{{ s.nb_scans_jour }} scans ce jour-là</span>
+                            {% endif %}
+                        </td>
                         <td><strong>{{ s.project_version }}</strong></td>
                         <td class="text-right">{{ s.dep_count_total }}</td>
                         <td class="text-right">{{ s.dep_count_vulnerable }}</td>
@@ -178,6 +208,7 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                                 title="Vue exécutive de ce scan">Exec</a>
                         </td>
                     </tr>
+                    {% endif %}
                     {% endfor %}
                 </tbody>
             </table>
