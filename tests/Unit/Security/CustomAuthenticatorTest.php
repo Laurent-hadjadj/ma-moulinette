@@ -18,12 +18,13 @@ namespace App\Tests\Unit\Security;
 use App\Entity\{GroupeUtilisateur, Utilisateur};
 use App\Repository\UtilisateurRepository;
 use App\Security\CustomAuthenticator;
+use App\Exception\PreciseAuthenticationException;
 use Doctrine\ORM\{EntityManagerInterface, EntityRepository};
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpFoundation\{JsonResponse, RedirectResponse, Request, Response, Session\SessionInterface};
+use Symfony\Component\HttpFoundation\{JsonResponse, RedirectResponse, Request, Response, Session\Session, Session\SessionInterface, Session\Storage\MockArraySessionStorage};
 use Symfony\Component\Ldap\Adapter\AdapterInterface;
 use Symfony\Component\Ldap\Adapter\CollectionInterface;
 use Symfony\Component\Ldap\Adapter\ConnectionInterface as LdapConnectionInterface;
@@ -35,6 +36,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\{AuthenticationException,CustomUserMessageAuthenticationException};
+use Symfony\Component\Security\Http\SecurityRequestAttributes;
 
 /**
  * MODIF 2026-05-15 : tests Unit pour CustomAuthenticator.
@@ -201,6 +203,36 @@ class CustomAuthenticatorTest extends TestCase
         $this->assertSame($exception, $request->attributes->get('_security.last_error'));
     }
 
+    /**
+     * MODIF 2026-12-02 : les messages "précis" (PreciseAuthenticationException) passent par addFlash
+     * (plus de place pour un message long), pas par le mécanisme error.messageKey générique utilisé
+     * pour les messages imprécis.
+     */
+    public function testOnAuthenticationFailureAddsFlashInsteadOfSessionErrorForPreciseException(): void
+    {
+        $request = Request::create('/login', 'POST');
+        $session = new Session(new MockArraySessionStorage());
+        $request->setSession($session);
+
+        $exception = new PreciseAuthenticationException(
+            "Votre compte a été désactivé. Merci de contacter un gestionnaire de l'application."
+        );
+
+        $response = $this->authenticator->onAuthenticationFailure($request, $exception);
+
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame('/login', $response->getTargetUrl());
+
+        $flashes = $session->getFlashBag()->get('notice');
+        $this->assertCount(1, $flashes);
+        $this->assertSame('warning', $flashes[0]['type']);
+        $this->assertStringContainsString('désactivé', $flashes[0]['message']);
+
+        /* Pas de double affichage : le bloc d'erreur générique ne doit rien recevoir. */
+        $this->assertFalse($session->has(SecurityRequestAttributes::AUTHENTICATION_ERROR));
+        $this->assertNull($request->attributes->get(SecurityRequestAttributes::AUTHENTICATION_ERROR));
+    }
+
     /* ============ authenticate : chemins locaux ============ */
 
     public function testAuthenticateLocalUserWithValidNormalizedPasswordReturnsPassport(): void
@@ -209,10 +241,12 @@ class CustomAuthenticatorTest extends TestCase
 
         $user = new Utilisateur();
         $user->setCourriel('alice@ma-moulinette.fr');
+        $user->setActif(true);
 
-        // MODIF 2026-05-16 : expects($this->any()) ajoute pour PHPUnit 14.
+        // MODIF 2026-12-02 : un seul lookup, sans filtre "actif" (la distinction
+        // actif/inactif se fait désormais en PHP via isActif(), cf. authenticate()).
         $this->utilisateurRepo->expects($this->once())->method('findOneBy')
-            ->with(['courriel' => 'alice@ma-moulinette.fr', 'actif' => true])
+            ->with(['courriel' => 'alice@ma-moulinette.fr'])
             ->willReturn($user);
 
         /* Mot de passe normalisé valide d'emblée. */
@@ -236,6 +270,7 @@ class CustomAuthenticatorTest extends TestCase
 
         $user = new Utilisateur();
         $user->setCourriel('bob@ma-moulinette.fr');
+        $user->setActif(true);
 
         $this->utilisateurRepo->method('findOneBy')
             ->willReturn($user);
@@ -259,7 +294,13 @@ class CustomAuthenticatorTest extends TestCase
         $this->assertCount(1, $flashBag->get('notice'));
     }
 
-    public function testAuthenticateThrowsCustomMessageWhenLdapBindReturnsInvalidCredentials(): void
+    /**
+     * MODIF 2026-12-02 : aucun compte local pour cette adresse + bind LDAP en échec -> message précis
+     * ("aucun compte ne correspond..."), plus le générique "Identifiant ou mot de passe incorrect"
+     * (réservé au cas où un compte local actif existe mais que le mot de passe local ET LDAP échouent,
+     * cf. testAuthenticateVagueMessageWhenActiveLocalUserFailsBothLocalAndLdap).
+     */
+    public function testAuthenticateThrowsPreciseMessageWhenNoLocalAccountAndLdapBindFails(): void
     {
         $request = $this->buildLoginRequest('charlie@ma-moulinette.fr', 'wrong', 'csrf-token');
 
@@ -271,8 +312,8 @@ class CustomAuthenticatorTest extends TestCase
             ->willThrowException(new InvalidCredentialsException('Invalid creds'));
         $this->ldapAdapter->method('getConnection')->willReturn($ldapConn);
 
-        $this->expectException(CustomUserMessageAuthenticationException::class);
-        $this->expectExceptionMessage('Identifiant ou mot de passe incorrect');
+        $this->expectException(PreciseAuthenticationException::class);
+        $this->expectExceptionMessage("Aucun compte ne correspond à cet identifiant");
 
         $this->authenticator->authenticate($request);
     }
@@ -298,7 +339,7 @@ class CustomAuthenticatorTest extends TestCase
         try {
             $this->authenticator->authenticate($request);
         } catch (CustomUserMessageAuthenticationException) {
-            /* Attendu : bind LDAP en échec → message générique. */
+            /* Attendu : bind LDAP en échec, aucun compte local → message précis. */
         }
 
         $this->assertSame('charlie@ma-moulinette.fr', $capturedDn);
@@ -313,12 +354,13 @@ class CustomAuthenticatorTest extends TestCase
         $existingUser = new Utilisateur();
         $existingUser->setCourriel('dupont.jean@ma-moulinette.fr');
         $existingUser->setActif(true);
+        // Mot de passe local jamais renseigné -> isPasswordValid() échoue, repli LDAP.
 
-        // 1er appel (avec filtre actif) : pas de compte local -> on tente LDAP.
-        // 2e appel (sans filtre actif, ligne 171) : le compte LDAP existe déjà.
-        $this->utilisateurRepo->method('findOneBy')->willReturnCallback(
-            fn (array $criteria) => isset($criteria['actif']) ? null : $existingUser
-        );
+        // MODIF 2026-12-02 : un seul lookup désormais (plus de distinction par
+        // critère "actif") - le compte local existe déjà et est actif, mais son
+        // mot de passe local ne correspond pas -> repli LDAP, qui réussit.
+        $this->utilisateurRepo->method('findOneBy')->willReturn($existingUser);
+        $this->passwordHasher->method('isPasswordValid')->willReturn(false);
 
         $this->mockSuccessfulLdapBindAndQuery('CN=Dupont Jean,OU=UTILISATEURS');
 
@@ -327,7 +369,16 @@ class CustomAuthenticatorTest extends TestCase
         $this->assertSame('dupont.jean@ma-moulinette.fr', $passport->getUser()->getUserIdentifier());
     }
 
-    public function testAuthenticateLdapBindSuccessWithExistingInactiveUserThrows(): void
+    /**
+     * MODIF 2026-12-02 : cas central du correctif - un compte local existant mais désactivé doit
+     * sortir IMMÉDIATEMENT, sans jamais tenter de bind LDAP (évite de consommer une tentative inutile
+     * côté annuaire d'entreprise, et le risque de verrouillage de compte/IP associé). Contrairement à
+     * avant (l'exception n'était levée qu'APRÈS un bind LDAP réussi), $this->ldapAdapter n'a ici aucune
+     * méthode configurée : si le code tentait malgré tout un bind, getConnection()/createQuery()
+     * renverraient null et provoqueraient une TypeError, pas l'exception attendue - le test échouerait
+     * donc aussi si la branche LDAP était atteinte par erreur.
+     */
+    public function testAuthenticateExistingInactiveUserThrowsImmediatelyWithoutTryingLdap(): void
     {
         $request = $this->buildLoginRequest('dupont.jean@ma-moulinette.fr', 'secret', 'csrf-token');
 
@@ -335,14 +386,15 @@ class CustomAuthenticatorTest extends TestCase
         $existingUser->setCourriel('dupont.jean@ma-moulinette.fr');
         $existingUser->setActif(false);
 
-        $this->utilisateurRepo->method('findOneBy')->willReturnCallback(
-            fn (array $criteria) => isset($criteria['actif']) ? null : $existingUser
-        );
+        $this->utilisateurRepo->expects($this->once())->method('findOneBy')
+            ->with(['courriel' => 'dupont.jean@ma-moulinette.fr'])
+            ->willReturn($existingUser);
 
-        $this->mockSuccessfulLdapBindAndQuery('CN=Dupont Jean,OU=UTILISATEURS');
+        $this->ldapAdapter->expects($this->never())->method('getConnection');
+        $this->ldapAdapter->expects($this->never())->method('createQuery');
 
-        $this->expectException(CustomUserMessageAuthenticationException::class);
-        $this->expectExceptionMessage('pas encore habilité');
+        $this->expectException(PreciseAuthenticationException::class);
+        $this->expectExceptionMessage('Votre compte a été désactivé');
 
         $this->authenticator->authenticate($request);
     }
@@ -371,8 +423,8 @@ class CustomAuthenticatorTest extends TestCase
 
         $this->mockSuccessfulLdapBindAndQuery('CN=Nouveau User,OU=UTILISATEURS');
 
-        $this->expectException(CustomUserMessageAuthenticationException::class);
-        $this->expectExceptionMessage('créé mais n’est pas encore autorisé');
+        $this->expectException(PreciseAuthenticationException::class);
+        $this->expectExceptionMessage("créé mais n'est pas encore autorisé");
 
         try {
             $this->authenticator->authenticate($request);
@@ -397,13 +449,24 @@ class CustomAuthenticatorTest extends TestCase
 
         $this->mockSuccessfulLdapBindAndQuery('CN=Nouveau User,OU=UTILISATEURS');
 
-        $this->expectException(CustomUserMessageAuthenticationException::class);
-        $this->expectExceptionMessage('groupe par défaut');
-
-        $this->authenticator->authenticate($request);
+        try {
+            $this->authenticator->authenticate($request);
+            $this->fail('Une exception était attendue.');
+        } catch (CustomUserMessageAuthenticationException $e) {
+            // MODIF 2026-12-02 : erreur de configuration (pas un cas utilisateur
+            // normal) - reste volontairement sur le mécanisme générique, pas
+            // PreciseAuthenticationException/addFlash.
+            $this->assertNotInstanceOf(PreciseAuthenticationException::class, $e);
+            $this->assertStringContainsString('groupe par défaut', $e->getMessage());
+        }
     }
 
-    public function testAuthenticateLdapUserNotFoundInDirectoryThrowsGenericMessage(): void
+    /**
+     * MODIF 2026-12-02 : aucun compte local + bind LDAP OK mais recherche LDAP vide (cas rare - le bind
+     * a réussi mais la recherche ne retrouve personne) -> même message précis que le bind en échec,
+     * puisqu'on sait déjà qu'aucun compte local n'existe pour cette adresse.
+     */
+    public function testAuthenticateLdapUserNotFoundInDirectoryThrowsPreciseMessage(): void
     {
         $request = $this->buildLoginRequest('fantome@ma-moulinette.fr', 'secret', 'csrf-token');
 
@@ -418,13 +481,54 @@ class CustomAuthenticatorTest extends TestCase
         $ldapConn = $this->createMock(LdapConnectionInterface::class);
         $this->ldapAdapter->method('getConnection')->willReturn($ldapConn);
 
-        $this->expectException(CustomUserMessageAuthenticationException::class);
-        $this->expectExceptionMessage('Identifiant ou mot de passe incorrect.');
+        $this->expectException(PreciseAuthenticationException::class);
+        $this->expectExceptionMessage("Aucun compte ne correspond à cet identifiant");
 
         $this->authenticator->authenticate($request);
     }
 
-    public function testAuthenticateLdapGenericConnectionErrorThrowsAnnuaireMessage(): void
+    /**
+     * MODIF 2026-12-02 : un compte local actif existe, mais ni le mot de passe local NI le bind LDAP
+     * ne fonctionnent -> message volontairement IMPRÉCIS (ne doit jamais indiquer si c'est le compte
+     * local ou LDAP qui a échoué), -> reste sur le mécanisme générique existant, jamais addFlash.
+     */
+    public function testAuthenticateVagueMessageWhenActiveLocalUserFailsBothLocalAndLdap(): void
+    {
+        $request = $this->buildLoginRequest('dupont.jean@ma-moulinette.fr', 'wrong', 'csrf-token');
+
+        $existingUser = new Utilisateur();
+        $existingUser->setCourriel('dupont.jean@ma-moulinette.fr');
+        $existingUser->setActif(true);
+
+        $this->utilisateurRepo->method('findOneBy')->willReturn($existingUser);
+        $this->passwordHasher->method('isPasswordValid')->willReturn(false);
+
+        $ldapConn = $this->createMock(LdapConnectionInterface::class);
+        $ldapConn->method('bind')->willThrowException(new InvalidCredentialsException('Invalid creds'));
+        $this->ldapAdapter->method('getConnection')->willReturn($ldapConn);
+
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+        $this->expectExceptionMessage('Identifiant ou mot de passe incorrect');
+
+        try {
+            $this->authenticator->authenticate($request);
+        } catch (CustomUserMessageAuthenticationException $e) {
+            $this->assertNotInstanceOf(PreciseAuthenticationException::class, $e);
+            $this->assertStringNotContainsString(
+                'désactivé',
+                $e->getMessage(),
+                'Le message ne doit jamais révéler que le compte existe/est actif.'
+            );
+            throw $e;
+        }
+    }
+
+    /**
+     * MODIF 2026-12-02 : panne LDAP (serveur injoignable) + AUCUN compte local -> message honnête
+     * ("impossible de vérifier votre identité..."), pas "aucun compte" (qu'on n'est pas en mesure
+     * d'affirmer sans réponse LDAP).
+     */
+    public function testAuthenticateLdapConnectionErrorWithoutLocalAccountThrowsHonestMessage(): void
     {
         $request = $this->buildLoginRequest('qui.importe@ma-moulinette.fr', 'secret', 'csrf-token');
 
@@ -434,10 +538,47 @@ class CustomAuthenticatorTest extends TestCase
         $ldapConn->method('bind')->willThrowException(new ConnectionException('annuaire injoignable'));
         $this->ldapAdapter->method('getConnection')->willReturn($ldapConn);
 
-        $this->expectException(CustomUserMessageAuthenticationException::class);
-        $this->expectExceptionMessage("Impossible de se connecter à l'annuaire d'entreprise.");
+        $this->expectException(PreciseAuthenticationException::class);
+        $this->expectExceptionMessage('Impossible de vérifier votre identité pour le moment');
 
         $this->authenticator->authenticate($request);
+    }
+
+    /**
+     * MODIF 2026-12-02 : panne LDAP (serveur injoignable) MAIS un compte local ACTIF existe (mot de
+     * passe local faux) -> message volontairement IMPRÉCIS, jamais de mention de l'annuaire
+     * d'entreprise à un utilisateur qui a par ailleurs un compte local (il n'utilise peut-être même
+     * pas LDAP).
+     */
+    public function testAuthenticateLdapConnectionErrorWithActiveLocalUserThrowsVagueMessage(): void
+    {
+        $request = $this->buildLoginRequest('dupont.jean@ma-moulinette.fr', 'wrong', 'csrf-token');
+
+        $existingUser = new Utilisateur();
+        $existingUser->setCourriel('dupont.jean@ma-moulinette.fr');
+        $existingUser->setActif(true);
+
+        $this->utilisateurRepo->method('findOneBy')->willReturn($existingUser);
+        $this->passwordHasher->method('isPasswordValid')->willReturn(false);
+
+        $ldapConn = $this->createMock(LdapConnectionInterface::class);
+        $ldapConn->method('bind')->willThrowException(new ConnectionException('annuaire injoignable'));
+        $this->ldapAdapter->method('getConnection')->willReturn($ldapConn);
+
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+        $this->expectExceptionMessage('Identifiant ou mot de passe incorrect');
+
+        try {
+            $this->authenticator->authenticate($request);
+        } catch (CustomUserMessageAuthenticationException $e) {
+            $this->assertNotInstanceOf(PreciseAuthenticationException::class, $e);
+            $this->assertStringNotContainsString(
+                'annuaire',
+                $e->getMessage(),
+                "Le message ne doit jamais mentionner l'annuaire d'entreprise à un utilisateur local."
+            );
+            throw $e;
+        }
     }
 
     /**
