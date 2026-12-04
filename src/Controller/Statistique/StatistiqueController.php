@@ -24,8 +24,9 @@ use Doctrine\ORM\EntityManagerInterface;
 
 use App\Controller\Traits\AppUserAware;
 use Psr\Log\LoggerInterface;
-use App\Entity\Historique;
+use App\Entity\{DcScan, Historique};
 use App\Service\MesProjets;
+use App\Service\DependencyCheck\SocleVersionParser;
 use App\Service\UserAgent\{UserAgentTrackingFacade, UserAgentAnalysisService};
 
 /**
@@ -95,6 +96,7 @@ class StatistiqueController extends AbstractController
 
     /**
      * [Description for statistique]
+     *
      * Ouverture de la page de statistiques
      *
      * @return Response
@@ -112,7 +114,8 @@ class StatistiqueController extends AbstractController
 
     /**
      * [Description for runBatchAnalysis]
-     * MODIF 2026-06-09 : redirect vers statistiques_utilisateur après traitement.
+     *
+     * MODIF 2026-06-09 : redirige vers statistiques_utilisateur après traitement.
      * Bouton d'appel déplacé sur statistique/utilisateur.html.twig (ROLE_INTERNAL).
      *
      * @return RedirectResponse
@@ -124,7 +127,7 @@ class StatistiqueController extends AbstractController
     #[IsGranted('ROLE_INTERNAL', message: 'Vous ne disposez pas des droits suffisants pour accéder à cette page.', statusCode: 403)]
     public function runBatchAnalysis(): RedirectResponse
     {
-        // MODIF 2026-06-09 : redirect après batch → statistiques_utilisateur
+        // MODIF 2026-06-09 : redirige vers statistiques_utilisateur après traitement
         $this->tracking->track('STATISTIQUES_BATCH');
 
         $exec = $this->analysis->runBatch($this->userAgentBatch);
@@ -152,6 +155,7 @@ class StatistiqueController extends AbstractController
 
     /**
      * [Description for statistiquesProjet]
+     *
      * Liste tous les projets avec leur dernière synthèse de métriques.
      *
      * @return Response
@@ -166,9 +170,8 @@ class StatistiqueController extends AbstractController
 
         /**
          * MODIF 2026-07-22 : ajout du filtrage par groupe fonctionnel, aligné sur
-         * mes_projets/clean_code_synthese — cette page remontait jusqu'ici les
-         * métriques de TOUS les projets de la base à n'importe quel utilisateur
-         * authentifié, sans restriction de périmètre. */
+         * mes_projets/clean_code_synthese — cette page remontait jusqu'ici les métriques de TOUS les
+         * projets de la base à n'importe quel utilisateur authentifié, sans restriction de périmètre. */
         $groupes = $this->appUser()->getListeGroupeFonctionnel();
         if (empty($groupes)) {
             $this->addFlash('notice', [
@@ -214,14 +217,83 @@ class StatistiqueController extends AbstractController
             ]);
         }
 
+        /**
+         * MODIF 2026-12-03 : colonne "Socle" — dernier socle connu par maven_key (Dependency-Check),
+         * affiché à côté de la version SonarQube. Lecture best-effort : une erreur ici (ou l'absence
+         * de scan Dependency-Check pour le projet) ne doit jamais faire échouer la page, qui reste
+         * avant tout une page de métriques SonarQube.
+         */
+        $socleParMavenKey = $this->em->getRepository(DcScan::class)->findLatestSocleByMavenKeys($mavenKeys);
+        $socleAffichage = $this->buildSocleAffichage($socleParMavenKey);
+
         return $this->render(self::$page, $this->genericRender() + [
             'projets' => $result['projets'],
             'liste_groupe_fonctionnel' => $groupes,
+            'socle_legend' => $socleAffichage['legend'],
+            'socle_par_projet' => $socleAffichage['parMavenKey'],
         ]);
     }
 
     /**
+     * [Description for buildSocleAffichage]
+     *
+     * MODIF 2026-12-03 : légende + couleur pastel par type de socle (archétype), pour la colonne
+     * "Socle" de /statistiques/projet. Couleur assignée par fréquence décroissante du socle parmi
+     * les projets affichés, limitée aux 8 socles les plus fréquents (légende sur 2 colonnes x 4 lignes)
+     * — au-delà, pastille grise neutre, sans entrée de légende dédiée.
+     * La version affichée est simplifiée (SocleVersionParser::parseVersion(), étiquette -RELEASE
+     * retirée) ; la version brute reste disponible en tooltip sur la pastille.
+     *
+     * @param array<string, array{parent_label: string, parent_version: string}> $socleParMavenKey
+     *
+     * @return array{legend: array<int, array{label: string, color: string}>, parMavenKey: array<string, array{label: string, version_simple: string, version_full: string, color: string}>}
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    private function buildSocleAffichage(array $socleParMavenKey): array
+    {
+        // 8 couleurs pastel, suffisamment distinctes à l'œil.
+        $palette = [
+            '#AEC6CF', '#FFB7B2', '#B5EAD7', '#FFDAC1',
+            '#C7CEEA', '#E2F0CB', '#F6C6EA', '#D4A5A5',
+        ];
+        $couleurParDefaut = '#CBD2D9';
+
+        $frequence = [];
+        foreach ($socleParMavenKey as $socle) {
+            $frequence[$socle['parent_label']] = ($frequence[$socle['parent_label']] ?? 0) + 1;
+        }
+        arsort($frequence);
+        $topLabels = array_slice(array_keys($frequence), 0, 8);
+
+        $colorByLabel = [];
+        foreach ($topLabels as $i => $label) {
+            $colorByLabel[$label] = $palette[$i % count($palette)];
+        }
+
+        $legend = array_map(
+            static fn(string $label): array => ['label' => $label, 'color' => $colorByLabel[$label]],
+            $topLabels
+        );
+
+        $parMavenKey = [];
+        foreach ($socleParMavenKey as $mavenKey => $socle) {
+            $parsed = SocleVersionParser::parseVersion($socle['parent_version']);
+            $parMavenKey[$mavenKey] = [
+                'label'          => $socle['parent_label'],
+                'version_simple' => $parsed['simple'],
+                'version_full'   => $socle['parent_version'],
+                'color'          => $colorByLabel[$socle['parent_label']] ?? $couleurParDefaut,
+            ];
+        }
+
+        return ['legend' => $legend, 'parMavenKey' => $parMavenKey];
+    }
+
+    /**
      * [Description for loadStatsFile]
+     *
      * Charge et décode un fichier JSON de stats ; retourne null si absent ou invalide.
      *
      * @param string $path
@@ -242,6 +314,7 @@ class StatistiqueController extends AbstractController
 
     /**
      * [Description for adminDashboard]
+     *
      * Page technique : versions PHP/Symfony/PG, RAM, pg_stat, code source.
      * MODIF 2026-06-09 : route déplacée sous /statistiques pour navigation cohérente
      *
@@ -332,6 +405,7 @@ class StatistiqueController extends AbstractController
 
     /**
      * [Description for adminStats]
+     *
      * Page fonctionnelle : utilisateurs, projets SonarQube, anomalies, charts.
      * MODIF 2026-06-09 : route déplacée sous /statistiques pour navigation cohérente
      *

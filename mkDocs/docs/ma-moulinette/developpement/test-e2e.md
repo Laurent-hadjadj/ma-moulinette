@@ -765,7 +765,7 @@ sequenceDiagram
 ```
 <!-- markdownlint-enable MD046 -->
 
-**Seed réutilisé, pas de nouveau seed dédié** : `/statistiques/projet` lit `historique` sans jointure (`HistoriqueRepository::selectAllProjetsDerniereSynthese()`) — le seed déjà existant pour la spec 07 (`resetAndSeedForSuiviHistorique()`, 2 lignes historique minimales pour tetris:TetrisGame) suffit à y afficher une ligne, sans relancer une vraie collecte (~180s). Les colonnes non peuplées par ce seed minimal (notes, coverage…) s'affichent en `–`, sans bloquer la page.
+**Seed réutilisé, pas de nouveau seed dédié** : `/statistiques/projet` lit `historique` sans jointure (`HistoriqueRepository::selectAllProjetsDerniereSynthese()`) — le seed déjà existant pour la spec 07 (`resetAndSeedForSuiviHistorique()`, 2 lignes historique minimales pour tetris:TetrisGame) suffit à y afficher une ligne, sans relancer une vraie collecte (~180s). Les colonnes non peuplées par ce seed minimal (notes, coverage…) s'affichent en `–`, sans bloquer la page — y compris la colonne « Socle » (03/12/2026, lecture séparée de `dc_scan` via `DcScanRepository::findLatestSocleByMavenKeys()`) : le seed ne crée aucun scan Dependency-Check pour TetrisGame, la colonne affiche donc un tiret, comportement attendu.
 
 !!! caution "🐛 Bug trouvé et corrigé : /statistiques/dashboard plantait en 500"
     `StatistiqueController::adminDashboard()` exécutait `SELECT count(*) FROM ma_moulinette.pg_catalog.pg_tables WHERE schemaname = 'ma_moulinette'` — un adressage à 3 parties (`base.schéma.table`) que PostgreSQL ne supporte pas : les références entre bases de données ne sont pas implémentées nativement, et `pg_catalog` est un schéma système accessible directement, jamais imbriqué sous un autre schéma applicatif.
