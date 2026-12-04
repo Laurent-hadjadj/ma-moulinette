@@ -1,12 +1,12 @@
 # 🧩 Ma-Moulinette
 
-[![Version](https://img.shields.io/badge/version-2.11.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.12.0-blue)](CHANGELOG.md)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.12-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![Symfony](https://img.shields.io/badge/Symfony-8.1.13-000000?logo=symfony&logoColor=white)](https://symfony.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Tests](https://img.shields.io/badge/tests-5035%20passed-success?logo=phpunit&logoColor=white)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
-[![Assertions](https://img.shields.io/badge/assertions-13103-success)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
-[![Coverage](https://img.shields.io/badge/coverage-82.47%25-brightgreen)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Tests](https://img.shields.io/badge/tests-5045%20passed-success?logo=phpunit&logoColor=white)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Assertions](https://img.shields.io/badge/assertions-13150-success)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Coverage](https://img.shields.io/badge/coverage-82.54%25-brightgreen)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
 [![PHPStan](https://img.shields.io/badge/PHPStan-level%207-blueviolet?logo=php&logoColor=white)](https://phpstan.org/)
 [![Licence](https://img.shields.io/badge/licence-AGPL%203.0-blue)](LICENSE)
 
@@ -15,7 +15,7 @@
 ┃┃┃┃┃┃━━┃┃━━┃┗━┛┃
 ┃┗┛┗┛┃━━┃┃━━┃┏━━┛
 ┗┓┏┓┏┛━┏┫┣┓━┃┃
-━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.11.0 Release on November 2026 !
+━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.12.0 Release on December 2026 !
 
 **Ma-Moulinette** est une application web open-source dont l’objectif est de **simplifier la consultation et le suivi des indicateurs de qualité logicielle** collectés depuis un serveur **SonarQube**.
 
@@ -86,7 +86,7 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 Aujourd’hui, **Ma-Moulinette** est une application stable et évolutive, utilisée dans différents contextes (formation, évaluation continue, démonstration).
 
-La **version 2.11.0** ajoute une page de supervision des traitements planifiés (`/admin/supervision-cron`) et améliore l'UX de la liste Dependency-Check, de son rapport PDF et de la page Activity (voir [CHANGELOG.md](CHANGELOG.md)).
+La **version 2.12.0** corrige plusieurs anomalies signalées après la mise en production de la 2.11.0 : page Activity (message de fraîcheur en faux positif permanent, blocs « par heure »/« Semaine » vides en début de semaine), Dependency-Check (socle perdu sur ingest idempotent, historique illisible) et page Projet (dénombrement des violations faussé par les sévérités INFO) — voir [CHANGELOG.md](CHANGELOG.md).
 
 ### ✅ Fonctionnalités disponibles
 
@@ -111,7 +111,7 @@ La **version 2.11.0** ajoute une page de supervision des traitements planifiés 
 - [x] Publication de rapports d’analyse au format PDF pour les projets suivis, les portefeuilles et les groupes fonctionnels, les rapports incluent les indicateurs SonarQube et OWASP Dependency-Check, ZAP Scan et NPM ;
 - [x] Amélioration des logs (traces plus détaillé, gestion des erreurs, etc.) et consultation des logs via l’interface web ;
 - [x] Nouveau système de **documentation** avec **MkDocs**.
-- [x] Ajout des tests unitaires et des tests d’intégration pour les composants critiques de l’application (5 035 tests, 13 103 assertions — voir le tableau « Qualité du code » ci-dessus) ;
+- [x] Ajout des tests unitaires et des tests d’intégration pour les composants critiques de l’application (5 045 tests, 13 150 assertions — voir le tableau « Qualité du code » ci-dessus) ;
 - [x] Mise sous contrôle de l’**analyse statique** avec PHPStan (niveau 7, 0 erreur sur tout le périmètre).
 - [x] Ajout des tests End-to-End avec Playwright (22 suites, cf. tableau « Qualité du code » ci-dessus) ;
 - [x] Ajout de la collecte des indicateurs SonarQube 2026.14 (LTA) et des versions ultérieures ;
@@ -120,15 +120,15 @@ La **version 2.11.0** ajoute une page de supervision des traitements planifiés 
 
 ### 📊 Qualité du code
 
-Relevé du 29/11/2026 — voir [Tests unitaires et d'intégration](ma-moulinette/developpement/test-unitaire.md) pour le détail et la procédure de mise à jour.
+Relevé du 04/12/2026 — voir [Tests unitaires et d'intégration](ma-moulinette/developpement/test-unitaire.md) pour le détail et la procédure de mise à jour.
 
 | Indicateur | Valeur |
 | --- | --- |
-| Tests unitaires | **4 239** (10 969 assertions) |
-| Tests d'intégration | **796** (2 134 assertions) |
-| **Total** | **5 035** tests / **13 103** assertions |
+| Tests unitaires | **4 245** (10 994 assertions) |
+| Tests d'intégration | **800** (2 156 assertions) |
+| **Total** | **5 045** tests / **13 150** assertions |
 | Tests End-to-End | **22** suites Playwright (voir [Tests End-to-End](ma-moulinette/developpement/test-e2e.md)) |
-| Couverture de code (lignes) | **82,47 %** |
+| Couverture de code (lignes) | **82,54 %** |
 | Analyse statique | **PHPStan niveau 7** (0 erreur sur tout le périmètre configuré) |
 
 ### 🧱 Fonctionnalités en cours de finalisation

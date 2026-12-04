@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##         Données d'initialisation du projet     ##
-##               V1.12.0 - 29/11/2026             ##
+##               V1.13.0 - 04/12/2026             ##
 ##                                                ##
 ####################################################*/
 
@@ -23,6 +23,7 @@
 --- 2026-11-15 : Laurent HADJADJ - Mise à jour de la table des versions.
 --- 2026-11-16 : Laurent HADJADJ - Mise à jour de la table des versions.
 --- 2026-11-29 : Laurent HADJADJ - Mise à jour de la table des versions.
+--- 2026-12-04 : Laurent HADJADJ - Mise à jour de la table des versions.
 
 -- MODIF 2026-07-22 : \c ma_moulinette db_user remplacé par \c - db_user
 -- (conserve la base courante, ne change que le rôle) — le nom de base en dur
@@ -62,7 +63,8 @@ VALUES
 ('2.9.0', '2026-11-16', NOW()),
 ('2.10.0', '2026-11-22', NOW()),
 ('2.10.1', '2026-11-23', NOW()),
-('2.11.0', '2026-11-29', NOW());
+('2.11.0', '2026-11-29', NOW()),
+('2.12.0', '2026-12-04', NOW());
 
 -- =====================================================================
 -- Table : ma_moulinette.utilisateur
