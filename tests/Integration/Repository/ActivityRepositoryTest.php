@@ -298,6 +298,17 @@ class ActivityRepositoryTest extends KernelTestCase
         // On se déconnecte pour éviter des problèmes de mémoires
         $container = static::getContainer();
         $entityManager = $container->get(EntityManagerInterface::class);
+
+        // MODIF 2026-11-30 : testDistributionHoraireJourGroupeParHeure() insère
+        // des lignes datées "today" sans jamais les nettoyer - contrairement au
+        // setUp() de cette classe (DELETE FROM activity en entier), ce qui ne
+        // protège que les tests de CETTE classe entre eux, pas les classes
+        // suivantes de la même exécution de suite (ex. ActivityControllerIndexTest,
+        // qui ne nettoie que ses propres préfixes, pas tout la table). Ces lignes
+        // orphelines dataient "hier" lors de l'exécution suivante et faisaient
+        // croire à tort qu'il y avait de vraies analyses ce jour-là.
+        $entityManager->getConnection()->executeStatement("DELETE FROM ma_moulinette.activity WHERE analyse_id LIKE 'AY_test_horaire_%'");
+
         $entityManager->close();
         $entityManager = null;
     }
