@@ -15,6 +15,7 @@ namespace App\Exception;
 
 /**
  * [Description CipherEncryptionFailedException]
+ *
  * openssl_encrypt() a échoué : le mot de passe Actuator n'a pas pu être chiffré.
  * On ne persiste jamais la valeur en clair dans ce cas, l'écriture est interrompue.
  *

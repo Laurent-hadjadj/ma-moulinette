@@ -15,6 +15,7 @@ namespace App\Exception;
 
 /**
  * [Description EmptyLogSelectionException]
+ *
  * Aucun journal exploitable dans la demande d'archivage : sélection vide,
  * ou aucun des fichiers demandés n'est un journal valide du dossier de logs.
  *

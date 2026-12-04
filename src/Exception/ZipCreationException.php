@@ -15,6 +15,7 @@ namespace App\Exception;
 
 /**
  * [Description ZipCreationException]
+ *
  * L'archive ZIP n'a pas pu être ouverte en écriture (dossier temporaire
  * inaccessible, disque plein, droits insuffisants…).
  *
