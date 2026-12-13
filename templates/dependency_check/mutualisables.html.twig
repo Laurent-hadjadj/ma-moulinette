@@ -101,7 +101,6 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                 <div class="cell small-12 medium-6">
                     <div class="open-sans"><strong>Affichage</strong></div>
                     <div class="display-flex gap-05 flex-align-items-center dc-checkbox-row-height">
-                        <input type="hidden" name="socle" value="{{ current_socle_filter ?: 'all' }}">
                         <input type="hidden" name="vue" value="{{ vue|default('prod') }}">
                         <input type="checkbox" id="hide-via-socle" name="hide_via_socle" value="1"
                             {{ hide_via_socle ? 'checked' : '' }} onchange="this.form.submit()"
@@ -221,7 +220,7 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                             <a class="app-authorized"
                                 href="{{ path('dc_projet', {'group': p.group, 'artifact': p.artifact, 'version': p.version}) }}"
                                 title="{{ p.group }}:{{ p.artifact }} v{{ p.version }}">{{ p.artifact }}
-                                v{{ p.version }}</span></a>
+                                v{{ p.version }}</a>
                             {% else %}
                             <span class="app-unauthorized"
                                 title="{{ p.group }}:{{ p.artifact }} v{{ p.version }} — hors périmètre de votre groupe fonctionnel">{{ p.artifact }}
