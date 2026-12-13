@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##           Create COMMENTS                      ##
-##           V3.8.0 - 24/11/2026                  ##
+##           V3.9.0 - 13/12/2026                  ##
 ##                                                ##
 ####################################################*/
 
@@ -33,6 +33,8 @@
 --- 2026-10-26 : Ajout des commentaires pour les attributs de la table accessibility.
 --- 2026-10-27 : Remplacement des commentaires des 60 colonnes a1..a10/aN_blocker..minor + source de la table owasp par categories/module_frontend/backend/autre.
 --- 2026-11-24 : Ajout de la table cron_supervision.
+--- 2026-12-13 : Ajout des commentaires pour la table semgrep_rule, semgrep_scan, semgrep_finding.
+
 
 -- ⚠️ Le script doit être lancé avec l'utilisateur propriétaire du schema
 \c ma_moulinette postgres;
@@ -1369,3 +1371,21 @@ COMMENT ON COLUMN ma_moulinette.cron_supervision.command_name IS 'Nom de la comm
 COMMENT ON COLUMN ma_moulinette.cron_supervision.actif IS 'true = la commande exécute son traitement, false = exécution ignorée (silencieux).';
 COMMENT ON COLUMN ma_moulinette.cron_supervision.modifie_par IS 'Courriel de l''administrateur ayant basculé le switch pour la dernière fois.';
 COMMENT ON COLUMN ma_moulinette.cron_supervision.date_modification IS 'Date de la dernière bascule actif/inactif.';
+
+-- ============================================
+-- TABLE semgrep_rule / semgrep_scan / semgrep_finding (ajouté 13/12/2026)
+-- ============================================
+
+COMMENT ON TABLE  ma_moulinette.semgrep_rule IS 'Référentiel global dédupliqué des règles Semgrep - clé naturelle : rule_reference (ex. "SEC-001"), repli sur check_id si absent du rapport.';
+COMMENT ON COLUMN ma_moulinette.semgrep_rule.rule_reference IS 'Code naturel de la règle dans le référentiel externe, lu dans extra.metadata.rule-reference du rapport Semgrep.';
+COMMENT ON COLUMN ma_moulinette.semgrep_rule.rule_family IS 'Famille du référentiel externe de règles (SEC, MON, ANG, EXCEP...) - NULL si le rapport ne porte pas cette métadonnée.';
+COMMENT ON COLUMN ma_moulinette.semgrep_rule.rule_severity IS 'Sévérité normalisée du référentiel externe (Critical/Major/Minor), distincte de semgrep_finding.severity_at_scan (sévérité Semgrep native ERROR/WARNING/INFO).';
+
+COMMENT ON TABLE  ma_moulinette.semgrep_scan IS '1 scan = 1 rapport Semgrep déposé à la main par un utilisateur (pipeline manuel, pas de jeton CI).';
+COMMENT ON COLUMN ma_moulinette.semgrep_scan.scan_date IS 'Horodatage de l''upload - Semgrep ne porte aucune date de scan dans son JSON.';
+COMMENT ON COLUMN ma_moulinette.semgrep_scan.nb_rules_errored IS 'Nombre de règles en erreur de configuration dans le rapport (clé "errors" du JSON Semgrep) - 0 = rapport propre. Le scan est quand même ingéré, un avertissement est affiché.';
+COMMENT ON COLUMN ma_moulinette.semgrep_scan.nb_rules_checked IS 'Nombre de règles réellement exécutées (time.rules du rapport) - NULL si le rapport a été généré sans l''option --time.';
+
+COMMENT ON TABLE  ma_moulinette.semgrep_finding IS 'Jointure binaire scan x rule (pas de dimension "dependency" comme DependencyCheck/npm audit : un finding Semgrep est un emplacement de code, pas une dépendance).';
+COMMENT ON COLUMN ma_moulinette.semgrep_finding.severity_at_scan IS 'Sévérité Semgrep native (ERROR/WARNING/INFO), distincte de semgrep_rule.rule_severity (Critical/Major/Minor).';
+COMMENT ON COLUMN ma_moulinette.semgrep_finding.resolution_reason IS 'Motif de triage saisi avec le commentaire obligatoire au marquage faux positif (sera_corrige/faux_positif/ne_sera_pas_corrige/autre) - stats et piste d''audit.';

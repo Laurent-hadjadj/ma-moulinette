@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##           Create TABLES                        ##
-##           V2.4.0 - 24/11/2026                  ##
+##           V2.5.0 - 13/12/2026                  ##
 ##                                                ##
 ####################################################*/
 
@@ -14,6 +14,7 @@
 --- 2026-10-13 : Ajout des contraintes pour les tables zap_rule, zap_processing_queue, zap_scan et owasp_dast.
 --- 2026-10-15 : Correction clé d'unicité zap_rule (alert_ref au lieu de pluginid).
 --- 2026-11-24 : Ajout de la table cron_supervision.
+--- 2026-12-13 : Ajout des indexes pour la table semgrep_rule etsemgrep_finding.
 
 
 -- ⚠️ Le script doit être lancé avec l'utilisateur propriétaire du schema
@@ -282,3 +283,14 @@ ALTER TABLE ma_moulinette.owasp_dast
 -- 1 ligne par commande planifiée via Supercronic - command_name unique.
 ALTER TABLE ma_moulinette.cron_supervision
   ADD CONSTRAINT uq_cron_supervision_command_name UNIQUE (command_name);
+
+-- semgrep_rule (ajouté 13/12/2026) : clé naturelle rule_reference unique.
+ALTER TABLE ma_moulinette.semgrep_rule
+  ADD CONSTRAINT uq_semgrep_rule_rule_reference UNIQUE (rule_reference);
+
+-- semgrep_finding (ajouté 13/12/2026) : jointure binaire scan x rule.
+ALTER TABLE ma_moulinette.semgrep_finding
+  ADD CONSTRAINT fk_semgrep_finding_scan FOREIGN KEY (scan_id)
+    REFERENCES ma_moulinette.semgrep_scan(id) ON DELETE CASCADE,
+  ADD CONSTRAINT fk_semgrep_finding_rule FOREIGN KEY (rule_id)
+    REFERENCES ma_moulinette.semgrep_rule(id) ON DELETE RESTRICT;

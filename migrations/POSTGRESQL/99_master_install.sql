@@ -92,6 +92,9 @@
 \ir 20_tables/rci.sql
 \ir 20_tables/repartition.sql
 \ir 20_tables/repartition_temp.sql
+\ir 20_tables/semgrep_rule.sql
+\ir 20_tables/semgrep_scan.sql
+\ir 20_tables/semgrep_finding.sql
 \ir 20_tables/todo.sql
 -- MODIF 2026-06-09 : activation tables user_agent (schéma ma_moulinette)
 \ir 20_tables/user_agent_analysis.sql
