@@ -1,0 +1,60 @@
+{# section 2 (paysage) — détail par règle, mêmes colonnes que la page web detail.html.twig.
+Placée en dernier : la synthèse (partie 1) compte le plus, ce détail complète pour qui veut creuser. #}
+{% set by_rule = data.by_rule ?? [] %}
+
+{% macro sevClass(severite) %}
+    {%- if severite == 'Critical' or severite == 'ERROR' -%}sev-critical
+    {%- elseif severite == 'Major' or severite == 'WARNING' -%}sev-major
+    {%- elseif severite == 'Minor' or severite == 'INFO' -%}sev-minor
+    {%- else -%}sev-non-classe
+    {%- endif -%}
+{% endmacro %}
+
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Rapport Semgrep — Détail par règle</title>
+    {{ include('rapport/semgrep/_styles.html.twig') }}
+</head>
+
+<body>
+
+    {% if by_rule is not empty %}
+    <h2>Détail par règle ({{ by_rule|length }})</h2>
+
+    <table class="rules-table">
+        <thead>
+            <tr>
+                <th class="rule-col">Code</th>
+                <th class="fam-col">Famille</th>
+                <th class="sev-col">Sévérité</th>
+                <th class="occ-col">Occurrences</th>
+                <th>Message</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in by_rule %}
+            <tr>
+                <td class="rule-col">{{ r.rule_reference }}</td>
+                <td class="fam-col">{{ r.rule_family ?? 'core' }}</td>
+                <td class="sev-col"><span class="sev {{ _self.sevClass(r.severite) }}">{{ r.severite }}</span></td>
+                <td class="occ-col">
+                    {{ r.occurrences }}
+                    {% if r.faux_positifs > 0 %}
+                    <br><span class="footnote">(+{{ r.faux_positifs }} FP)</span>
+                    {% endif %}
+                </td>
+                <td>{{ r.message|split('\n')|first }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <h2>Aucun résultat actif</h2>
+    {% endif %}
+
+</body>
+
+</html>

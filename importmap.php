@@ -116,6 +116,30 @@ return [
         'path' => './assets/js/mon-application/npm-audit/index-npm-audit-dashboard.js',
         'entrypoint' => true,
     ],
+    'securite' => [
+        'path' => './assets/js/mon-application/securite/index-securite.js',
+        'entrypoint' => true,
+    ],
+    'semgrep' => [
+        'path' => './assets/js/mon-application/semgrep/index-semgrep.js',
+        'entrypoint' => true,
+    ],
+    'semgrep-importer' => [
+        'path' => './assets/js/mon-application/semgrep/index-semgrep-importer.js',
+        'entrypoint' => true,
+    ],
+    'semgrep-historique' => [
+        'path' => './assets/js/mon-application/semgrep/index-semgrep-historique.js',
+        'entrypoint' => true,
+    ],
+    'semgrep-dashboard' => [
+        'path' => './assets/js/mon-application/semgrep/index-semgrep-dashboard.js',
+        'entrypoint' => true,
+    ],
+    'semgrep-regle' => [
+        'path' => './assets/js/mon-application/semgrep/index-semgrep-regle.js',
+        'entrypoint' => true,
+    ],
     'clean-code' => [
         'path' => './assets/js/mon-application/clean-code/index-clean-code.js',
         'entrypoint' => true,

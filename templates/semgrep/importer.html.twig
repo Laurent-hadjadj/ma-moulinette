@@ -1,0 +1,145 @@
+{% set title = 'Semgrep - Importer' %}
+{% set description = app_name ~ ' - Importer un rapport Semgrep.' %}
+{% set bottom = 'footer-fixed' %}
+
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+
+    <head>
+        <title>{{ title }}</title>
+        {{ include('head.html.twig') }}
+        {% block importmap %}
+        {{ importmap('semgrep-importer') }}
+        {% endblock %}
+    </head>
+
+    <body>
+        {{ include('header.html.twig') }}
+
+        <header class="grid-container margin-top-1">
+            <nav aria-label="Fil d'Ariane, vous etes ici">
+                <ol class="claire-hand breadcrumbs">
+                    <li><a href="{{ path('accueil', {}) }}">Accueil</a></li>
+                    <li><a href="{{ path('securite_index', {}) }}">Sécurité</a></li>
+                    <li><a href="{{ path('semgrep_index') }}">Semgrep</a></li>
+                    <li aria-current="page">Importer</li>
+                </ol>
+            </nav>
+        </header>
+
+        {{ include('_message.html.twig') }}
+
+        <main class="grid-container margin-bottom-2">
+            <div class="grid-x align-justify align-middle">
+                <div class="cell auto">
+                    <h2 class="h4 claire-hand"><span aria-hidden="true">📥</span> Importer un rapport Semgrep</h2>
+                </div>
+                <div class="cell shrink">
+                    <button id="bouton-ouvrir-semgrep-consignes" type="button"
+                        class="button secondary open-sans focus-dark-light">
+                        <span aria-hidden="true">ℹ️</span> Afficher les consignes
+                    </button>
+                </div>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" action="{{ path('semgrep_import') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('semgrep_import') }}">
+
+                <div class="grid-x grid-margin-x cell">
+                    <div class="small-12 medium-6 large-6 cell">
+                        <section class="callout callout-ombre semgrep-section semgrep-section-pleine-hauteur">
+                            <h3 class="h5 claire-hand semgrep-section-titre">
+                                <span aria-hidden="true">🗂️</span> Projet concerné
+                            </h3>
+                            <div class="grid-x grid-margin-x cell">
+                                <div class="small-12 cell">
+                                    <label for="semgrep-maven-key">Projet<span class="color-rouge">&nbsp;*</span></label>
+                                    <select id="semgrep-maven-key" name="maven_key" required>
+                                        <option value=""></option>
+                                        {% for p in liste_projet %}
+                                        <option value="{{ p.id }}">{{ p.text }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid-x grid-margin-x cell">
+                                <div class="small-12 medium-6 cell">
+                                    <label for="semgrep-version">Version<span class="color-rouge">&nbsp;*</span></label>
+                                    <input type="text" id="semgrep-version" name="version" required maxlength="64"
+                                        placeholder="ex. 4.2.2-RC8" pattern="\d+\.\d+\.\d+(-[A-Za-z0-9]+)?"
+                                        title="Format attendu : majeur.mineur.patch, avec un qualificatif optionnel après un tiret (ex. 4.2.2, 4.2.2-RC1, 4.2.2-SNAPSHOT).">
+                                    <p class="help-text">Format <code>majeur.mineur.patch</code>, qualificatif
+                                        optionnel après un tiret (<code>RELEASE</code>, <code>SNAPSHOT</code>,
+                                        <code>RC1</code>...).</p>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                    <div class="small-12 medium-6 large-6 cell">
+                        <section class="callout callout-ombre semgrep-section semgrep-section-pleine-hauteur">
+                            <h3 class="h5 claire-hand semgrep-section-titre">
+                                <span aria-hidden="true">📄</span> Rapport à déposer
+                            </h3>
+                            <div class="grid-x grid-margin-x cell">
+                                <div class="small-12 cell">
+                                    <label for="semgrep-rapport">Rapport JSON
+                                        (<code>semgrep --json --output ...</code>)
+                                        <span class="color-rouge">&nbsp;*</span></label>
+                                    <div class="semgrep-file-picker">
+                                        <label for="semgrep-rapport" class="button secondary open-sans focus-dark-light"
+                                            id="semgrep-rapport-bouton">
+                                            <span aria-hidden="true">📁</span> Choisir un fichier
+                                        </label>
+                                        <span id="semgrep-rapport-nom"
+                                            class="semgrep-file-nom">Aucun fichier choisi</span>
+                                        <input type="file" id="semgrep-rapport" name="rapport"
+                                            accept="application/json,.json,.gz,.zip,.tgz,.tar.gz" required
+                                            class="semgrep-file-input-cache">
+                                    </div>
+                                    <p class="help-text">Fichier <code>.json</code>, ou compressé
+                                        (<code>.gz</code>, <code>.zip</code>, <code>.tgz</code>/<code>.tar.gz</code>)
+                                        si le rapport est volumineux, 10 Mo maximum (avant décompression).</p>
+                                </div>
+                            </div>
+                            <hr class="semgrep-section-separateur">
+                            <div class="grid-x grid-margin-x cell">
+                                <div class="small-12 cell">
+                                    <label for="semgrep-confirmer-remplacement" class="semgrep-checkbox-label">
+                                        <input type="checkbox" id="semgrep-confirmer-remplacement"
+                                            name="confirmer_remplacement" value="1">
+                                        <span>
+                                            <span aria-hidden="true">🔁</span> Importer malgré tout si un scan
+                                            existe déjà pour ce projet et cette version (le nouveau scan devient
+                                            celui affiché ; les faux positifs déjà marqués sur l'ancien restent
+                                            rattachés à lui, pas repris automatiquement).
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <footer class="grid-x grid-margin-x align-right margin-top-1">
+                    <div class="cell shrink">
+                        <a id="bouton-retour-semgrep" href="{{ path('semgrep_index') }}"
+                            class="button open-sans focus-dark-light">
+                            <span aria-hidden="true">↩️</span> Retour
+                        </a>
+                    </div>
+                    <div class="cell shrink">
+                        <button id="bouton-importer-semgrep" class="button open-sans focus-dark-light" type="submit">
+                            <span aria-hidden="true">📥</span> Importer
+                        </button>
+                    </div>
+                </footer>
+            </form>
+            <div class="margin-bottom-4" aria-hidden="true">&nbsp;</div>
+        </main>
+
+        {{ include('semgrep/_modal_semgrep_consignes.html.twig') }}
+
+        {{ include('footer.html.twig') }}
+    </body>
+
+</html>

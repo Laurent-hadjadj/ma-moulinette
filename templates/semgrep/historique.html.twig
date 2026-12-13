@@ -1,0 +1,183 @@
+{% set title = 'Semgrep - Historique ' ~ project_artifact %}
+{% set description = app_name ~ ' - historique des rapports Semgrep d\'un projet.' %}
+{% set bottom = 'footer-fixed' %}
+
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+
+<head>
+    <title>{{ title }}</title>
+    {{ include('head.html.twig') }}
+    {% block importmap %}
+    {{ importmap('semgrep-historique') }}
+    {% endblock %}
+</head>
+
+<body>
+    {{ include('header.html.twig') }}
+
+    <header class="grid-container margin-top-1">
+        <nav aria-label="Fil d'Ariane, vous etes ici">
+            <ol class="claire-hand breadcrumbs">
+                <li><a href="{{ path('accueil', {}) }}">Accueil</a></li>
+                <li><a href="{{ path('securite_index', {}) }}">Sécurité</a></li>
+                <li><a href="{{ path('semgrep_index') }}">Semgrep</a></li>
+                <li aria-current="page">Historique {{ project_artifact }}</li>
+            </ol>
+        </nav>
+    </header>
+
+    {{ include('_message.html.twig') }}
+
+    <main class="grid-container margin-bottom-2">
+        <h2 class="h4 claire-hand">
+            <span aria-hidden="true">📈</span> Historique &mdash;
+            {{ project_artifact }}
+            <span class="text-muted">({{ project_group }})</span>
+        </h2>
+
+        {# Données JSON pour le chart, lues côté JS (cf index-semgrep-historique.js). #}
+        <script type="application/json" id="semgrep-historique-data">{{ chart_data|json_encode|raw }}</script>
+
+        {% if nb_scans == 0 %}
+        <div class="callout alert-callout-border warning">
+            <p><span aria-hidden="true">⚠️</span> Aucun rapport Semgrep trouvé pour ce projet.</p>
+            <p>Vérifier qu'au moins un rapport a bien été déposé pour ce couple
+                <code>{{ project_group }}:{{ project_artifact }}</code>.</p>
+        </div>
+        {% else %}
+
+        {# === Synthèse haut de page === #}
+        <div class="grid-x grid-margin-x margin-bottom-1">
+            <div class="cell small-12 medium-4">
+                <div class="callout alert-callout-border info">
+                    <p class="open-sans"><strong>Rapports cumulés</strong></p>
+                    <p class="open-sans font-size-15">{{ nb_scans }}
+                        <span class="text-muted font-size-085">({{ nb_rows_displayed }} ligne{{ nb_rows_displayed > 1 ? 's' }} affichée{{ nb_rows_displayed > 1 ? 's' }} ci-dessous)</span>
+                    </p>
+                </div>
+            </div>
+            <div class="cell small-12 medium-4">
+                <div class="callout alert-callout-border info">
+                    <p class="open-sans"><strong>Versions distinctes</strong></p>
+                    <p class="open-sans font-size-15">{{ nb_versions }}</p>
+                </div>
+            </div>
+            <div class="cell small-12 medium-4">
+                <div class="callout alert-callout-border secondary">
+                    <p class="open-sans"><strong>Période couverte</strong></p>
+                    <p>Du <strong>{{ first_scan_date|date('Y-m-d') }}</strong><br>
+                        au <strong>{{ last_scan_date|date('Y-m-d') }}</strong></p>
+                </div>
+            </div>
+        </div>
+
+        {# === Line chart évolution === #}
+        <h3 class="h5 claire-hand"><span aria-hidden="true">📈</span> Évolution des résultats par sévérité</h3>
+        <div class="callout alert-callout-border info margin-bottom-1">
+            <p class="open-sans font-size-085 margin-bottom-0">
+                <span aria-hidden="true">ℹ️</span> 1 point = 1 rapport déposé. L'axe X est la <strong>date de
+                dépôt</strong>, l'axe Y le <strong>nombre de résultats actifs</strong> par sévérité (faux
+                positifs exclus). Passez la souris sur un point pour voir la version du projet.
+            </p>
+        </div>
+        <div class="cell margin-bottom-2">
+            <div class="graph-320">
+                <canvas id="semgrep-historique-chart"></canvas>
+            </div>
+        </div>
+
+        {# === Tableau des scans avec deltas === #}
+        <h3 class="h5 claire-hand"><span aria-hidden="true">📋</span> Liste des rapports par jour (récent en premier)</h3>
+        <div class="callout alert-callout-border info margin-bottom-1">
+            <p class="open-sans font-size-085 margin-bottom-0">
+                {% if show_no_change %}
+                <span aria-hidden="true">ℹ️</span> <strong>Vue détaillée : 1 ligne = 1 rapport réel</strong>.
+                <strong>Delta</strong> = variation par rapport au rapport affiché immédiatement antérieur.
+                {% else %}
+                <span aria-hidden="true">ℹ️</span> <strong>1 ligne = le dernier rapport de chaque jour</strong>
+                (plusieurs dépôts le même jour n'affichent qu'une ligne, avec le nombre de rapports réels
+                indiqué sous la date). <strong>Delta</strong> = variation par rapport au jour affiché
+                immédiatement antérieur.
+                {% endif %}
+                <span class="semgrep-score-good font-weight-600">↓ vert</span> = baisse (résultats corrigés,
+                bonne nouvelle). <span class="semgrep-score-bad font-weight-600">↑ rouge</span> = hausse
+                (régression). <span class="text-muted">—</span> = premier rapport (pas de référence).
+            </p>
+        </div>
+
+        <form method="GET" action="{{ path('semgrep_historique', {'group': project_group, 'artifact': project_artifact}) }}" class="margin-bottom-1">
+            <div class="display-flex gap-05 flex-align-items-center dc-checkbox-row-height">
+                <input type="checkbox" id="show-no-change" name="show_no_change" value="1"
+                    {{ show_no_change ? 'checked' : '' }} onchange="this.form.submit()"
+                    class="margin-bottom-0">
+                <label for="show-no-change" class="open-sans margin-bottom-0 cursor-pointer">
+                    Voir le détail de tous les rapports <span class="badge-level badge-level-non-classe">Y COMPRIS SANS CHANGEMENT</span>
+                    {% if nb_hidden_days > 0 and not show_no_change %}
+                    <span class="text-muted">({{ nb_hidden_days }} jour{{ nb_hidden_days > 1 ? 's' }} masqué{{ nb_hidden_days > 1 ? 's' }} actuellement)</span>
+                    {% endif %}
+                </label>
+            </div>
+        </form>
+
+        <div class="cell table-scroll margin-bottom-4">
+            <table class="open-sans">
+                <thead>
+                    <tr>
+                        <th>Date rapport</th>
+                        <th>Version</th>
+                        <th class="text-right">Critical</th>
+                        <th class="text-right">Major</th>
+                        <th class="text-right">Minor</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in history %}
+                    {% if show_no_change or not s.no_change %}
+                    <tr>
+                        <td>{{ s.scan_date|date('Y-m-d H:i') }}
+                            {% if s.nb_scans_jour > 1 %}
+                            <br><span class="text-muted font-size-085">{{ s.nb_scans_jour }} rapports ce jour-là</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ s.project_version }}</strong></td>
+
+                        {% for sev_key in ['critical', 'major', 'minor'] %}
+                        {% set count = s['nb_findings_' ~ sev_key] %}
+                        {% set delta = s['delta_' ~ sev_key] %}
+                        <td class="text-right">
+                            {% if count > 0 %}
+                            <span class="badge-level badge-level-{{ sev_key }}">{{ count }}</span>
+                            {% else %}
+                            0
+                            {% endif %}
+                            {% if delta is null %}
+                            <br><span class="text-muted font-size-085">—</span>
+                            {% elseif delta < 0 %}
+                            <br><span class="font-size-085 semgrep-score-good font-weight-600">↓ {{ delta|abs }}</span>
+                            {% elseif delta > 0 %}
+                            <br><span class="font-size-085 semgrep-score-bad font-weight-600">↑ +{{ delta }}</span>
+                            {% else %}
+                            <br><span class="text-muted font-size-085">=</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+
+                        <td>
+                            <a href="{{ path('semgrep_detail', {'group': s.project_group, 'artifact': s.project_artifact, 'version': s.project_version}) }}"
+                                class="button tiny hollow open-sans focus-dark-light" title="Détail du rapport">Détail</a>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </main>
+
+    {{ include('footer.html.twig') }}
+</body>
+
+</html>

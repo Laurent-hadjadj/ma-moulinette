@@ -1,0 +1,155 @@
+{% set title = 'Semgrep - ' ~ rule.rule_reference %}
+{% set description = app_name ~ ' - Détail de la règle ' ~ rule.rule_reference ~ ' pour ' ~ scan.projectArtifact %}
+{% set bottom = 'footer-fixed' %}
+
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+
+    <head>
+        <title>{{ title }}</title>
+        {{ include('head.html.twig') }}
+        {% block importmap %}
+        {{ importmap('semgrep-regle') }}
+        {% endblock %}
+    </head>
+
+    <body>
+        {{ include('header.html.twig') }}
+
+        <header class="grid-container margin-top-1">
+            <nav aria-label="Fil d'Ariane, vous etes ici">
+                <ol class="claire-hand breadcrumbs">
+                    <li><a href="{{ path('accueil', {}) }}">Accueil</a></li>
+                    <li><a href="{{ path('securite_index', {}) }}">Sécurité</a></li>
+                    <li><a href="{{ path('semgrep_index') }}">Semgrep</a></li>
+                    <li><a href="{{ path('semgrep_detail', {
+                                    'group': scan.projectGroup,
+                                    'artifact': scan.projectArtifact,
+                                    'version': scan.projectVersion
+                                    }) }}">{{ scan.projectArtifact }}</a></li>
+                    <li aria-current="page">{{ rule.rule_reference }}</li>
+                </ol>
+            </nav>
+        </header>
+
+        {{ include('_message.html.twig') }}
+
+        <main class="grid-container margin-bottom-2">
+            <h2 class="h4 claire-hand">
+                <span aria-hidden="true">🔎</span> {{ rule.rule_reference }}
+            </h2>
+            <p class="open-sans">
+                {{ scan.projectArtifact }} ({{ scan.projectGroup }}) — version {{ scan.projectVersion }}
+                — {{ rule.rule_family ?? 'core' }}
+                —
+                {% if rule.severite == 'Critical' or rule.severite == 'ERROR' %}
+                <span class="badge-level badge-level-critical">{{ rule.severite }}</span>
+                {% elseif rule.severite == 'Major' or rule.severite == 'WARNING' %}
+                <span class="badge-level badge-level-major">{{ rule.severite }}</span>
+                {% elseif rule.severite == 'Minor' or rule.severite == 'INFO' %}
+                <span class="badge-level badge-level-minor">{{ rule.severite }}</span>
+                {% else %}
+                <span class="badge-level badge-level-non-classe">{{ rule.severite }}</span>
+                {% endif %}
+            </p>
+
+            <div class="callout alert-callout-border info">
+                <p class="open-sans"><span aria-hidden="true">ℹ️</span> {{ rule.message }}</p>
+            </div>
+
+            <h3 class="h5 claire-hand"><span aria-hidden="true">📄</span> Occurrences ({{ findings|length }})</h3>
+
+            <div class="cell shrink margin-bottom-1">
+                <button type="button" id="bouton-semgrep-tout-cocher" class="button tiny open-sans focus-dark-light">
+                    <span aria-hidden="true">🚩</span> Tout cocher (faux positif)
+                </button>
+                <button type="button" id="bouton-semgrep-tout-decocher" class="button tiny hollow open-sans focus-dark-light">
+                    Tout décocher
+                </button>
+            </div>
+
+            <div class="cell">
+                <table class="open-sans">
+                    <colgroup>
+                        <col style="width: 35%;">
+                        <col style="width: 10%;">
+                        <col style="width: 15%;">
+                        <col>
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>Fichier</th>
+                            <th>Ligne</th>
+                            <th class="text-center">Statut</th>
+                            <th>Dernière modification</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in findings %}
+                        <tr>
+                            <td class="semgrep-truncate-cell" title="{{ f.file_path }}">{{ f.file_path }}</td>
+                            <td>{{ f.line_start }}{% if f.line_end != f.line_start %}-{{ f.line_end }}{% endif %}</td>
+                            <td class="text-center">
+                                <form method="post" class="semgrep-fp-form" id="semgrep-fp-form-{{ f.id }}"
+                                    action="{{ path('semgrep_toggle_faux_positif', {
+                                                'group': scan.projectGroup,
+                                                'artifact': scan.projectArtifact,
+                                                'version': scan.projectVersion,
+                                                'ruleReference': rule.rule_reference,
+                                                'findingId': f.id
+                                                }) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('semgrep_toggle_faux_positif') }}">
+                                    <input type="hidden" name="value" class="semgrep-fp-value" value="{{ f.is_false_positive ? '1' : '0' }}">
+                                    <input type="hidden" name="comment" class="semgrep-fp-comment" value="{{ f.comment }}">
+                                    <input type="hidden" name="motif" class="semgrep-fp-motif" value="{{ f.resolution_reason }}">
+                                    <input type="checkbox" class="semgrep-fp-checkbox"
+                                        data-finding-id="{{ f.id }}"
+                                        data-file="{{ f.file_path }}"
+                                        {% if f.is_false_positive %}checked{% endif %}
+                                        title="Marquer comme faux positif"
+                                        aria-label="Marquer {{ f.file_path }} comme faux positif">
+                                </form>
+                            </td>
+                            <td>
+                                {% if f.marked_by %}
+                                <span class="text-muted font-size-08">
+                                    {{ f.marked_by }}, {{ f.marked_at|date('Y-m-d H:i') }}
+                                    {% if f.resolution_reason and motifs[f.resolution_reason] is defined %}
+                                    — <strong>{{ motifs[f.resolution_reason] }}</strong>
+                                    {% endif %}
+                                    {% if f.comment %}<br><em>{{ f.comment }}</em>{% endif %}
+                                </span>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {# Formulaire caché, rempli par JS pour l'action « Tout cocher/décocher ». #}
+            <form method="post" id="semgrep-fp-bulk-form"
+                action="{{ path('semgrep_toggle_faux_positif_bulk', {
+                            'group': scan.projectGroup,
+                            'artifact': scan.projectArtifact,
+                            'version': scan.projectVersion,
+                            'ruleReference': rule.rule_reference
+                            }) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('semgrep_toggle_faux_positif_bulk') }}">
+                <input type="hidden" name="value" id="semgrep-fp-bulk-value">
+                <input type="hidden" name="comment" id="semgrep-fp-bulk-comment">
+                <input type="hidden" name="motif" id="semgrep-fp-bulk-motif">
+                <div id="semgrep-fp-bulk-ids"></div>
+            </form>
+
+            {{ include('semgrep/_modal_semgrep_faux_positif.html.twig', {'motifs': motifs}) }}
+
+            <div class="margin-bottom-4" aria-hidden="true">&nbsp;</div>
+        </main>
+
+        {{ include('footer.html.twig') }}
+    </body>
+
+</html>

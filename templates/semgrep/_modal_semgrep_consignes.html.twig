@@ -1,0 +1,65 @@
+<dialog id="modal-semgrep-consignes" data-reveal class="reveal large" data-close-on-click="true"
+    data-animation-in="fade-in" data-animation-out="fade-out" aria-modal="true"
+    aria-labelledby="titre-modal-semgrep-consignes" aria-describedby="desc-modal-semgrep-consignes">
+
+    <div class="show-for-sr">Appuyez sur la touche Échap pour fermer cette fenêtre.</div>
+
+    <header class="grid-x align-justify align-middle margin-bottom-1">
+        <div class="cell auto">
+            <h2 id="titre-modal-semgrep-consignes" class="h3 claire-hand">
+                <span aria-hidden="true">ℹ️</span> Consignes
+            </h2>
+            <div id="desc-modal-semgrep-consignes" class="show-for-sr">
+                Cette fenêtre explique comment générer le rapport Semgrep à déposer.
+            </div>
+        </div>
+    </header>
+
+    <section class="callout alert-callout-border secondary callout-ombre semgrep-import-callout"
+        aria-label="Consignes de génération du rapport">
+        <p><strong>Pipeline manuel</strong> : Semgrep ne peut pas tourner sur le serveur Ma-Moulinette, c'est à vous de générer le rapport sur votre poste et de le déposer ci-dessous.</p>
+
+        <p>1. Depuis la racine du <strong>dépôt git</strong> du projet à scanner (important : un chemin
+            <strong>relatif</strong>, pas absolu — et la racine du dépôt, pas un sous-dossier) :</p>
+        <pre><code>cd &lt;racine-du-projet-a-scanner&gt;
+pip install semgrep
+semgrep --config auto --time --json --output rapport-semgrep.json .</code></pre>
+        <p><code>--config auto</code> sélectionne automatiquement des règles communautaires adaptées
+            aux langages détectés dans le projet. <code>--time</code> est optionnel mais recommandé :
+            sans lui, la tuile « Règles vérifiées » de la page de détail affichera « non disponible ».</p>
+
+        <p>2. <strong>Exclure des fichiers/dossiers</strong> : ça se fait du côté du projet scanné, pas
+            de Ma-Moulinette. Semgrep respecte <code>.gitignore</code> et limite le scan aux fichiers
+            suivis par git (affiché dans sa sortie : <code>Scan was limited to files tracked by git</code>)
+            — à condition d'être lancé depuis la racine du dépôt, avec <code>git</code> disponible dans
+            le PATH. C'est la vraie protection, à vérifier en premier si un rapport contient des
+            résultats sur du code tiers (vendor, node_modules...). Ma-Moulinette filtre en plus, à
+            l'import, quelques dossiers courants comme filet de sécurité secondaire — une liste figée,
+            pas une alternative à <code>.gitignore</code>.</p>
+
+        <p>3. <strong>Ajouter vos propres règles</strong> : combinez autant de <code>--config</code>
+            que nécessaire, en plus ou à la place de <code>auto</code> — chacun peut pointer vers un
+            fichier ou un dossier de règles YAML :</p>
+        <pre><code>semgrep --config auto --config &lt;chemin&gt;/mes-regles.yml --time --json --output rapport-semgrep.json .</code></pre>
+        <p>Ma-Moulinette propose un jeu de règles PHP génériques (pratiques communes à tout projet,
+            pas spécifiques à une organisation) : <code>semgrep/php-commun.yml</code> à la racine de
+            ce dépôt — à utiliser en option, en le combinant avec <code>auto</code> comme ci-dessus.</p>
+
+        <p>4. <strong>Rapport volumineux</strong> : la configuration PHP de ce serveur limite la taille
+            d'une requête, généralement bien en-dessous de 10 Mo. Si le dépôt échoue avec un message de
+            fichier trop volumineux (ou un « jeton de sécurité invalide » qui cache en fait la même
+            cause), compressez le rapport avant de le déposer — un JSON Semgrep se compresse
+            typiquement à 10-20 % de sa taille d'origine :</p>
+        <pre><code>gzip rapport-semgrep.json</code></pre>
+        <p>Formats acceptés : <code>.gz</code>, <code>.zip</code> (1 seul fichier <code>.json</code>
+            dans l'archive) ou <code>.tgz</code>/<code>.tar.gz</code>.</p>
+    </section>
+
+    <footer class="grid-x grid-margin-x align-right margin-top-2">
+        <div class="cell shrink">
+            <button id="bouton-fermer-semgrep-consignes" class="button open-sans focus-dark-light" type="button"
+                aria-label="Fermer modale"><span aria-hidden="true">❌</span> Fermer
+            </button>
+        </div>
+    </footer>
+</dialog>
