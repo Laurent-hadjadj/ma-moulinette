@@ -1,0 +1,105 @@
+{% set title = 'Sécurité' %}
+{% set description = app_name ~ ' - Modules de sécurité transverses.' %}
+{% set bottom = 'footer-fixed' %}
+
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+
+    <head>
+        <title>{{ title }}</title>
+        {{ include('head.html.twig') }}
+        {% block importmap %}
+        {{ importmap('securite') }}
+        {% endblock %}
+    </head>
+
+    <body>
+        {{ include('header.html.twig') }}
+
+        <header class="grid-container margin-top-1">
+            <nav aria-label="Fil d'Ariane, vous etes ici">
+                <ol class="claire-hand breadcrumbs">
+                    <li><a href="{{ path('accueil', {}) }}">Accueil</a></li>
+                    <li aria-current="page">Sécurité</li>
+                </ol>
+            </nav>
+        </header>
+
+        {{ include('_message.html.twig') }}
+
+        <main id="main-content" class="grid-container margin-bottom-2">
+
+            <section class="stats-selection">
+                <div class="grid-x grid-margin-x align-center">
+                    <div class="cell small-12">
+                        <h2 class="h3 text-center claire-hand"><span aria-hidden="true">🔒</span> Sécurité</h2>
+                        <p class="text-justify stats-intro font-size-11">
+                            🎯 Cliquez sur le module que vous souhaitez consulter. Ces modules ne sont pas liés à un projet en particulier — pour l'analyse OWASP d'un projet précis, voir la page Analyse.
+                        </p>
+                    </div>
+
+                    {# Java Check (Dependency-Check) #}
+                    <div class="cell small-12 medium-4 margin-bottom-2">
+                        <a href="{{ path('dc_index') }}" class="stats-card" rel="next"
+                            aria-labelledby="stats-dc-title" aria-describedby="stats-dc-desc">
+                            <div id="stats-dc-desc" class="stats-card-header">
+                                <p class="open-sans">
+                                    <span class="show-for-large">Dépendances Java/Maven vulnérables (CVE).</span>
+                                    <span class="show-for-medium-only">Dépendances Java vulnérables.</span>
+                                    <span class="show-for-small-only">Dépendances Java/Maven vulnérables (CVE).</span>
+                                </p>
+                            </div>
+                            <div class="stats-card-body text-center">
+                                <span class="stats-icon" aria-hidden="true">☕</span>
+                                <h3 id="stats-dc-title" class="claire-hand">Java Check</h3>
+                            </div>
+                        </a>
+                    </div>
+
+                    {# NPM Check (npm audit) #}
+                    <div class="cell small-12 medium-4 margin-bottom-2">
+                        <a href="{{ path('npm_audit_index') }}" class="stats-card" rel="next"
+                            aria-labelledby="stats-npm-title" aria-describedby="stats-npm-desc">
+                            <div id="stats-npm-desc" class="stats-card-header">
+                                <p class="open-sans">
+                                    <span class="show-for-large">Dépendances npm vulnérables (CVE).</span>
+                                    <span class="show-for-medium-only">Dépendances npm vulnérables.</span>
+                                    <span class="show-for-small-only">Dépendances npm vulnérables (CVE).</span>
+                                </p>
+                            </div>
+                            <div class="stats-card-body text-center">
+                                <span class="stats-icon" aria-hidden="true">📦</span>
+                                <h3 id="stats-npm-title" class="claire-hand">NPM Check</h3>
+                            </div>
+                        </a>
+                    </div>
+
+                    {# Semgrep #}
+                    <div class="cell small-12 medium-4 margin-bottom-2">
+                        <a href="{{ path('semgrep_index') }}" class="stats-card" rel="next"
+                            aria-labelledby="stats-semgrep-title" aria-describedby="stats-semgrep-desc">
+                            <div id="stats-semgrep-desc" class="stats-card-header">
+                                <p class="open-sans">
+                                    <span class="show-for-large">Analyse statique de code, rapport déposé
+                                        manuellement.</span>
+                                    <span class="show-for-medium-only">Analyse statique de code.</span>
+                                    <span class="show-for-small-only">Analyse statique de code, rapport déposé
+                                        manuellement.</span>
+                                </p>
+                            </div>
+                            <div class="stats-card-body text-center">
+                                <span class="stats-icon" aria-hidden="true">🧹</span>
+                                <h3 id="stats-semgrep-title" class="claire-hand">Semgrep</h3>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <div class="margin-bottom-4" aria-hidden="true">&nbsp;</div>
+        </main>
+
+        {{ include('footer.html.twig') }}
+    </body>
+
+</html>
