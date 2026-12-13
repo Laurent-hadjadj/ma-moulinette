@@ -1,0 +1,106 @@
+{% set title = 'Semgrep' %}
+{% set description = app_name ~ ' - Liste des rapports Semgrep importés.' %}
+{% set bottom = 'footer-fixed' %}
+
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+
+    <head>
+        <title>{{ title }}</title>
+        {{ include('head.html.twig') }}
+        {% block importmap %}
+        {{ importmap('semgrep') }}
+        {% endblock %}
+    </head>
+
+    <body>
+        {{ include('header.html.twig') }}
+
+        <header class="grid-container margin-top-1">
+            <nav aria-label="Fil d'Ariane, vous etes ici">
+                <ol class="claire-hand breadcrumbs">
+                    <li><a href="{{ path('accueil', {}) }}">Accueil</a></li>
+                    <li><a href="{{ path('securite_index', {}) }}">Sécurité</a></li>
+                    <li aria-current="page">Semgrep</li>
+                </ol>
+            </nav>
+        </header>
+
+        {{ include('_message.html.twig') }}
+
+        <main class="grid-container margin-bottom-2">
+            <h2 class="h4 claire-hand">
+                <span aria-hidden="true">🧹</span> Semgrep &mdash; Rapports importés
+            </h2>
+
+            <div class="cell shrink margin-bottom-1">
+                <a id="bouton-ouvrir-semgrep-importer" href="{{ path('semgrep_importer') }}"
+                    class="button open-sans focus-dark-light">
+                    <span aria-hidden="true">📥</span> Importer un rapport
+                </a>
+            </div>
+
+            {% if scans is empty %}
+            <div class="callout alert-callout-border info">
+                <p><span aria-hidden="true">ℹ️</span> Aucun rapport Semgrep n'a encore été importé.</p>
+                <p>Pipeline manuel : un rapport <code>semgrep --json</code> se dépose via le bouton
+                    "Importer un rapport" ci-dessus.</p>
+            </div>
+            {% else %}
+            <div class="cell table-scroll">
+                <table class="open-sans semgrep-index-table">
+                    <thead>
+                        <tr>
+                            <th>Projet</th>
+                            <th>Version</th>
+                            <th class="text-center">Critical</th>
+                            <th class="text-center">Major</th>
+                            <th class="text-center">Minor</th>
+                            <th>Date d'import</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in scans %}
+                        <tr>
+                            <td><strong>{{ s.project_artifact }}</strong> <span
+                                    class="text-muted">({{ s.project_group }})</span></td>
+                            <td>{{ s.project_version }}</td>
+                            <td class="text-center">
+                                {% if s.nb_findings_critical > 0 %}
+                                <span class="badge-level badge-level-critical">{{ s.nb_findings_critical }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if s.nb_findings_major > 0 %}
+                                <span class="badge-level badge-level-major">{{ s.nb_findings_major }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if s.nb_findings_minor > 0 %}
+                                <span class="badge-level badge-level-minor">{{ s.nb_findings_minor }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ s.scan_date|date('Y-m-d H:i') }}</td>
+                            <td class="semgrep-action-cell">
+                                <a href="{{ path('semgrep_detail', {
+                                                'group': s.project_group,
+                                                'artifact': s.project_artifact,
+                                                'version': s.project_version
+                                                }) }}" class="button tiny hollow open-sans focus-dark-light">
+                                    Détail
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+            <div class="margin-bottom-4" aria-hidden="true">&nbsp;</div>
+        </main>
+
+        {{ include('footer.html.twig') }}
+    </body>
+
+</html>

@@ -12,7 +12,7 @@ Détail bloc par bloc des 3 pages qui forment le socle de navigation du module :
 ```text
 Page Index (/dependency-check)
 │
-├── 🧵 Fil d'Ariane : Accueil › Dependency-Check
+├── 🧵 Fil d'Ariane : Accueil › Sécurité › Dependency-Check
 ├── 🔔 Zone de messages (flash serveur uniquement — aucun message JS, voir plus bas)
 │
 ├── 🔘 Barre de boutons (inconditionnels) : Dashboard / Mutualisables / KPIs / Comparer / Analyse OWASP

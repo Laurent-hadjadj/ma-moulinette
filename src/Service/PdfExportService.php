@@ -50,6 +50,7 @@ class PdfExportService
 
     /**
      * [Description for generateRapportPdf]
+     *
      * Génère un PDF pour un BatchExecution
      *
      * @param BatchExecution $batchExecution
@@ -213,9 +214,10 @@ class PdfExportService
 
     /**
      * [Description for renderSuiviSubPdf]
-     * MODIF 2026-05-11 : génère un sous-PDF Dompdf pour
-     * le rapport Suivi a partir d'un partial Twig + une orientation.
-     * Pas de footer ni filigrane (dessines apres fusion FPDI pour avoir une
+     *
+     * MODIF 2026-05-11 : génère un sous-PDF Dompdf pour le rapport Suivi a partir d'un
+     * partial Twig + une orientation.
+     * Pas de footer ni filigrane (dessines après fusion FPDI pour avoir une
      * numérotation continue).
      *
      * @param array<string, mixed> $rapport
@@ -249,14 +251,14 @@ class PdfExportService
 
     /**
      * [Description for mergeSuiviSubPdfs]
-     * MODIF 2026-05-11 : fusionne les 4 sous-PDFs Suivi
-     * via FPDI en préservant l'orientation de chaque page. Footer + filigrane
-     * dessines au niveau du merger FPDF.
+     *
+     * MODIF 2026-05-11 : fusionne les 4 sous-PDFs Suivi via FPDI en préservant
+     * l'orientation de chaque page. Footer + filigrane dessines au niveau du merger FPDF.
      *
      * Filigrane en RGB(244,244,244) (au lieu de 220 pour le rapport DC) :
      * preserve le rendu de l'ancien generateSuiviPdf qui utilisait
      * canvas->set_opacity(0.08) sur RGB(120,120,120) -> projeté sur blanc
-     * cela donne ~244. Plus clair = plus facile a lire par-dessus.
+     * cela donne ~244. Plus clair = plus facile à lire par-dessus.
      *
      * @param string[] $pdfBinaries
      * @param array<string, mixed> $data
@@ -335,9 +337,10 @@ class PdfExportService
                 parent::_endpage();
             }
 
-            /* MODIF 2026-05-11 : couleur RGB(244,244,244)
-             * au lieu de (220,220,220) du DC pour conserver le rendu clair de
-             * l'ancien filigrane Dompdf (opacity 0.08 sur gris). */
+            /**
+             * MODIF 2026-05-11 : couleur RGB(244,244,244) au lieu de (220,220,220) du DC
+             * pour conserver le rendu clair de l'ancien filigrane Dompdf (opacity 0.08
+             * sur gris). */
             public function DrawSuiviWatermark(string $text): void
             {
                 if ($text === '') {
@@ -461,20 +464,20 @@ class PdfExportService
 
     /**
      * [Description for generateDcPdf]
-     * MODIF 2026-05-08 : generation PDF d'un rapport
-     * OWASP DependencyCheck pour un projet/version donne.
      *
-     * MODIF 2026-05-08 : architecture en 3 sous-PDFs fusionnes
-     * via FPDI pour permettre une orientation mixte (portrait/paysage/portrait).
+     * MODIF 2026-05-08 : generation PDF d'un rapport OWASP DependencyCheck pour un
+     * projet/version donné.
+     *
+     * MODIF 2026-05-08 : architecture en 3 sous-PDFs fusionnés via FPDI pour permettre une
+     * orientation mixte (portrait/paysage/portrait).
      * DomPDF ne supportant pas le changement d'orientation in-document, on génère :
      *   - sous-PDF 1 : portrait (page de garde + executive summary)
      *   - sous-PDF 2 : paysage  (detail des findings par sévérité)
      *   - sous-PDF 3 : portrait (glossaire)
      * puis FPDI les fusionne en préservant l'orientation native de chaque page.
      *
-     * MODIF 2026-05-08 : ajout filigrane DC, pilote par
-     * RAPPORT_PDF_WATERMARK_MODE (.env) avec override `?watermark=on|off` cote
-     * Controller. Aligne avec generateSuiviPdf.
+     * MODIF 2026-05-08 : ajout filigrane DC, pilote par RAPPORT_PDF_WATERMARK_MODE (.env)
+     * avec override `?watermark=on|off` côté Controller. Aligné avec generateSuiviPdf.
      *
      * @param array<string, mixed> $data {
      *   project_group, project_artifact, project_version, scan, findings,
@@ -532,6 +535,7 @@ class PdfExportService
 
     /**
      * [Description for renderDcSubPdf]
+     *
      * Génère un sous-PDF DomPDF a partir d'un template Twig + une orientation.
      * Pas de footer (sera ajoute après la fusion FPDI pour avoir une numérotation
      * de pages continue).
@@ -566,10 +570,11 @@ class PdfExportService
 
     /**
      * [Description for mergeDcSubPdfs]
-     * Fusionne plusieurs PDFs binaires via FPDI en préservant l'orientation et
-     * la taille de chaque page source. Footer commun dessine via le hook
-     * `Footer()` de FPDF (sous-classe anonyme) + `AliasNbPages()` qui remplace
-     * automatiquement `{nb}` par le total a la generation finale.
+     *
+     * Fusionne plusieurs PDFs binaires via FPDI en préservant l'orientation et la taille de
+     * chaque page source. Footer commun dessine via le hook `Footer()` de FPDF (sous-classe
+     * anonyme) + `AliasNbPages()` qui remplace automatiquement `{nb}` par le total à la
+     * génération finale.
      *
      * @param string[] $pdfBinaries
      * @param array<string, mixed> $data
@@ -662,18 +667,18 @@ class PdfExportService
             }
 
             /**
-             * MODIF 2026-05-08 : dessine le filigrane oblique centre
-             * sur la page courante. Couleur gris tres clair pour simuler la
-             * transparence (FPDF n'a pas d'opacity natif).
+             * MODIF 2026-05-08 : dessine le filigrane oblique centre sur la page courante.
+             * Couleur gris tres clair pour simuler la transparence (FPDF n'a pas d'opacity
+             * natif).
              *
-             * MODIF 2026-05-10 : remplacement de
-             * Cell()+SetXY par Text() (pattern officiel FPDF watermark, cf.
-             * https://www.fpdf.org/en/script/script19.php). La Cell tournée
-             * sur les pages portrait clippait le texte apres ~3 caractères
-             * ("DOC") parce que la cellHeight=16mm était inférieure a la
-             * hauteur réelle de la font 50pt (~17.6mm), avec un comportement
-             * different selon l'orientation page. Text() dessine directement
-             * a une position absolue, sans wrapping ni clipping de cell. */
+             * MODIF 2026-05-10 : remplacement de Cell()+SetXY par Text()
+             * (pattern officiel FPDF watermark, cf.
+             * https://www.fpdf.org/en/script/script19.php). La Cell tournée sur les pages
+             * portrait clippait le texte apres ~3 caractères ("DOC") parce que la
+             * cellHeight=16mm était inférieure à la hauteur réelle de la font 50pt
+             * (~17.6mm), avec un comportement different selon l'orientation page.
+             * Text() dessine directement à une position absolue, sans wrapping ni clipping
+             * de cell. */
             public function DrawDcWatermark(string $text): void
             {
                 if ($text === '') {
@@ -729,12 +734,11 @@ class PdfExportService
 
             /**
              * Importer toutes les pages : Footer() est appelé automatiquement
-             * a chaque AddPage / fermeture de page.
-             * MODIF 2026-05-10 : filigrane dessine
-             * AVANT useTemplate() pour rester en arrière-plan (était apres,
-             * il masquait le texte du document). Les sous-PDFs dompdf ont un
-             * <body> transparent par défaut donc le filigrane reste visible
-             * a travers les zones non-texte. Saut sur la page 1 (garde, qui
+             * à chaque AddPage / fermeture de page.
+             * MODIF 2026-05-10 : filigrane dessine AVANT useTemplate() pour rester en
+             * arrière-plan (était après, il masquait le texte du document). Les sous-PDFs
+             * dompdf ont un <body> transparent par défaut donc le filigrane reste visible
+             * à travers les zones non-texte. Saut sur la page 1 (garde, qui
              * porte deja la classification). */
             $latinWatermark = $watermarkEnabled ? $this->toLatin1($watermarkText) : '';
             foreach ($tmpFiles as $tmp) {
@@ -761,9 +765,9 @@ class PdfExportService
 
     /**
      * [Description for generateCleanCodeSynthesePdf]
-     * Génère le PDF synthèse clean code
-     * (paysage A4, 9 colonnes : projet, MNT/FIA/SEC/HSP, score risque, bugs,
-     * vulnérabilités, couverture). Un seul sous-PDF Dompdf, pas de fusion FPDI.
+     *
+     * Génère le PDF synthèse clean code (paysage A4, 9 colonnes : projet, MNT/FIA/SEC/HSP,
+     * score risque, bugs, vulnérabilités, couverture).
      *
      * @param array<string, mixed> $data  Clés : projets (array), scope_label (string)
      * @param string|null $document_type
@@ -823,6 +827,7 @@ class PdfExportService
 
     /**
      * [Description for generateUserRoleLogPdf]
+     *
      * Génère le rapport PDF du journal des changements de rôle
      * (paysage A4, un seul sous-PDF Dompdf, pas de fusion FPDI).
      *
@@ -886,10 +891,10 @@ class PdfExportService
 
     /**
      * [Description for generateActivityPdf]
-     * Génère le rapport PDF de l'activité SonarQube (collecte locale, table
-     * `activity`) : synthèse, histogramme hebdomadaire, top projets et
-     * journées de pic. Même squelette que generateUserRoleLogPdf (pas de
-     * fusion multi-orientation, un seul template).
+     *
+     * Génère le rapport PDF de l'activité SonarQube (collecte locale, table `activity`) :
+     * synthèse, histogramme hebdomadaire, top projets et journées de pic. Même squelette
+     * que generateUserRoleLogPdf (pas de fusion multi-orientation, un seul template).
      *
      * @param array<string, mixed> $data
      * @param string|null $document_type
@@ -947,9 +952,10 @@ class PdfExportService
 
     /**
      * [Description for generateZapPdf]
-     * Génère le rapport PDF du scan ZAP (DAST) d'un projet : synthèse par
-     * risque, catégories OWASP 2017/2021 (histogramme), évolution du risque
-     * (historique) et liste détaillée des alertes du dernier scan.
+     *
+     * Génère le rapport PDF du scan ZAP (DAST) d'un projet : synthèse par risque,
+     * catégories OWASP 2017/2021 (histogramme), évolution du risque (historique) et liste
+     * détaillée des alertes du dernier scan.
      *
      * @param array<string, mixed> $data
      * @param string|null $document_type
@@ -1007,18 +1013,17 @@ class PdfExportService
 
     /**
      * [Description for generateNpmAuditPdf]
-     * Génère le rapport PDF npm audit — orientation mixte (portrait puis
-     * paysage en dernier, pas de retour en portrait après : contrairement à
-     * generateDcPdf, le détail paysage est la dernière partie du document,
-     * jamais suivi d'une autre section). 2 sous-PDF Dompdf fusionnés via
-     * FPDI, même mécanisme que generateDcPdf.
      *
-     * Sous-PDF 1 (portrait) : page de garde + Résumé + Tendance + Focus
-     * stratégique (3 sections séparées par un saut de page CSS, pas 3
-     * sous-PDF distincts — aucune section paysage ne s'intercale entre
-     * elles, inutile de les fusionner séparément).
-     * Sous-PDF 2 (paysage) : détail par avis de sécurité, généré seulement
-     * si des findings existent.
+     * Génère le rapport PDF npm audit — orientation mixte (portrait puis paysage en
+     * dernier, pas de retour en portrait après : contrairement à generateDcPdf, le détail
+     * paysage est la dernière partie du document, jamais suivi d'une autre section).
+     * 2 sous-PDF Dompdf fusionnés via FPDI, même mécanisme que generateDcPdf.
+     *
+     * Sous-PDF 1 (portrait) : page de garde + Résumé + Tendance + Focus stratégique
+     * (3 sections séparées par un saut de page CSs — aucune section paysage ne s'intercale
+     * entre elles, inutile de les fusionner séparément).
+     * Sous-PDF 2 (paysage) : détail par avis de sécurité, généré seulement si des findings
+     * existent.
      *
      * @param array<string, mixed> $data
      *
@@ -1066,9 +1071,10 @@ class PdfExportService
 
     /**
      * [Description for renderNpmAuditSubPdf]
-     * Génère un sous-PDF Dompdf a partir d'un template Twig + une
-     * orientation. Pas de footer (ajouté après la fusion FPDI pour une
-     * numérotation de pages continue) — même pattern que renderDcSubPdf.
+     *
+     * Génère un sous-PDF Dompdf a partir d'un template Twig + une orientation. Pas de
+     * footer (ajouté après la fusion FPDI pour une numérotation de pages continue) —
+     * même pattern que renderDcSubPdf.
      *
      * @param string $template
      * @param array<string, mixed> $data
@@ -1102,10 +1108,9 @@ class PdfExportService
 
     /**
      * [Description for mergeNpmAuditSubPdfs]
-     * Fusionne les sous-PDF npm audit via FPDI en préservant l'orientation
-     * et la taille de chaque page source. Même mécanisme que
-     * mergeDcSubPdfs (dupliqué plutôt que partagé — convention du projet,
-     * une classe anonyme FPDI par type de rapport).
+     *
+     * Fusionne les sous-PDF npm audit via FPDI en préservant l'orientation et la taille de
+     * chaque page source. Même mécanisme que mergeDcSubPdfs.
      *
      * @param string[] $pdfBinaries
      * @param array<string, mixed> $data
@@ -1272,7 +1277,249 @@ class PdfExportService
     }
 
     /**
+     * [Description for generateSemgrepPdf]
+     *
+     * Génère le rapport PDF Semgrep — même pattern que generateNpmAuditPdf() :
+     * 2 sous-PDF Dompdf (portrait : Résumé + Tendance + Faux positifs ; paysage : Détail
+     * par règle, seulement si $data['by_rule'] non vide), fusionnés par FPDI.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return string
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    public function generateSemgrepPdf(array $data, ?string $document_type = null, ?bool $watermarkOverride = null): string
+    {
+        $documentType = $document_type ?? self::$confidentiel;
+
+        $mode = strtolower((string) $this->params->get('rapport.pdf.watermark.mode'));
+        if (!in_array($mode, ['always', 'confidential', 'never'], true)) {
+            $mode = 'confidential';
+        }
+        $isConfidential = stripos((string) $documentType, 'confidentiel') !== false;
+        $watermarkEnabled = $watermarkOverride ?? match ($mode) {
+            'always' => true,
+            'never' => false,
+            default => $isConfidential,
+        };
+        $watermarkText = strtoupper($documentType);
+
+        $pdfPart1 = $this->renderSemgrepSubPdf('rapport/semgrep/_part1-portrait.html.twig', $data, 'portrait');
+        $pdfPart2 = !empty($data['by_rule'])
+            ? $this->renderSemgrepSubPdf('rapport/semgrep/_part2-landscape.html.twig', $data, 'landscape')
+            : null;
+
+        $parts = [$pdfPart1];
+        if ($pdfPart2 !== null) {
+            $parts[] = $pdfPart2;
+        }
+
+        return $this->mergeSemgrepSubPdfs($parts, $data, $documentType, $watermarkEnabled, $watermarkText);
+    }
+
+    /**
+     * [Description for renderSemgrepSubPdf]
+     *
+     * Génère un sous-PDF Dompdf à partir d'un template Twig + une orientation — même
+     * pattern que renderNpmAuditSubPdf (pas de footer, ajouté après la fusion FPDI pour une
+     * numérotation de pages continue).
+     *
+     * @param array<string, mixed> $data
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    private function renderSemgrepSubPdf(string $template, array $data, string $orientation): string
+    {
+        $options = new Options();
+        $options->set('defaultFont', self::$police);
+        $options->set('isHtml5ParserEnabled', true);
+        $options->set('isRemoteEnabled', true);
+
+        $dompdf = new Dompdf($options);
+
+        $html = $this->twig->render($template, [
+            'data'       => $data,
+            'logoBase64' => $this->logoBase64(),
+        ]);
+
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', $orientation);
+        $dompdf->render();
+
+        return $dompdf->output();
+    }
+
+    /**
+     * [Description for mergeSemgrepSubPdfs]
+     *
+     * Fusionne les sous-PDF Semgrep via FPDI en préservant l'orientation et la taille de
+     * chaque page source. Même mécanisme que mergeNpmAuditSubPdfs/mergeDcSubPdfs.
+     *
+     * @param string[] $pdfBinaries
+     * @param array<string, mixed> $data
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    private function mergeSemgrepSubPdfs(
+        array $pdfBinaries,
+        array $data,
+        string $documentType,
+        bool $watermarkEnabled = false,
+        string $watermarkText = '',
+    ): string {
+        $merger = new class extends Fpdi {
+            public string $semgrepDocumentType = '';
+            public string $semgrepDateGenerated = '';
+            private float $angle = 0;
+
+            public function Footer(): void
+            {
+                $this->SetY(-15);
+                $this->SetDrawColor(0, 68, 91);
+                $this->Line(15, $this->GetY(), $this->GetPageWidth() - 15, $this->GetY());
+                $this->SetY(-12);
+                $this->SetFont('Helvetica', '', 9);
+                $this->SetTextColor(0, 68, 91);
+                $this->SetX(15);
+                $this->Cell(60, 6, $this->semgrepDateGenerated, 0, 0, 'L');
+                $this->SetX(0);
+                $this->Cell($this->GetPageWidth(), 6, $this->semgrepDocumentType, 0, 0, 'C');
+                $this->SetX($this->GetPageWidth() - 75);
+                $this->Cell(60, 6, 'Page ' . $this->PageNo() . ' / {nb}', 0, 0, 'R');
+            }
+
+            public function Rotate(float $angle, ?float $x = null, ?float $y = null): void
+            {
+                if ($x === null) {
+                    $x = $this->x;
+                }
+                if ($y === null) {
+                    $y = $this->y;
+                }
+                if ($this->angle != 0) {
+                    $this->_out('Q');
+                }
+                $this->angle = $angle;
+                if ($angle != 0) {
+                    $angle *= M_PI / 180;
+                    $c  = cos($angle);
+                    $s  = sin($angle);
+                    $cx = $x * $this->k;
+                    $cy = ($this->h - $y) * $this->k;
+                    $this->_out(sprintf(
+                        'q %.5F %.5F %.5F %.5F %.2F %.2F cm 1 0 0 1 %.2F %.2F cm',
+                        $c,
+                        $s,
+                        -$s,
+                        $c,
+                        $cx,
+                        $cy,
+                        -$cx,
+                        -$cy
+                    ));
+                }
+            }
+
+            /**
+             * [Description for _endpage]
+             *
+             * @return void
+             * 
+             * @author     Laurent HADJADJ <laurent_h@me.com> 
+             * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later). 
+             */
+            protected function _endpage(): void
+            {
+                if ($this->angle != 0) {
+                    $this->angle = 0;
+                    $this->_out('Q');
+                }
+                parent::_endpage();
+            }
+
+            /**
+             * [Description for DrawSemgrepWatermark]
+             *
+             * @param string $text
+             * 
+             * @return void
+             * 
+             * @author     Laurent HADJADJ <laurent_h@me.com> 
+             * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later). 
+             */
+            public function DrawSemgrepWatermark(string $text): void
+            {
+                if ($text === '') {
+                    return;
+                }
+                $this->SetFont('Helvetica', 'B', 50);
+                $this->SetTextColor(244, 244, 244);
+                $w = $this->GetPageWidth();
+                $h = $this->GetPageHeight();
+                $cx = $w / 2;
+                $cy = $h / 2;
+                $textWidth = $this->GetStringWidth($text);
+                $this->Rotate(30, $cx, $cy);
+                $this->Text($cx - $textWidth / 2, $cy + 8, $text);
+                $this->Rotate(0);
+                $this->SetTextColor(0, 68, 91);
+            }
+        };
+        $merger->semgrepDocumentType  = $this->toLatin1($documentType);
+        $merger->semgrepDateGenerated = $this->toLatin1('Génère le ' . date(self::$dateFormat));
+        $merger->AliasNbPages();
+        $merger->setAutoPageBreak(false);
+
+        $projectLabel = sprintf(
+            '%s:%s:%s',
+            $data['project_group'] ?? '?',
+            $data['project_artifact'] ?? '?',
+            $data['project_version'] ?? '?'
+        );
+        $merger->SetTitle($this->toLatin1('Rapport Semgrep - ' . $projectLabel));
+        $merger->SetAuthor('Ma-Moulinette');
+        $merger->SetSubject($this->toLatin1('Rapport analyse statique Semgrep'));
+        $merger->SetKeywords('Semgrep, analyse statique, faux positifs');
+        $merger->SetCreator('Ma-Moulinette');
+
+        $tmpFiles = [];
+        try {
+            foreach ($pdfBinaries as $bin) {
+                $tmp = tempnam(sys_get_temp_dir(), 'semgrep-fpdi-') . '.pdf';
+                file_put_contents($tmp, $bin);
+                $tmpFiles[] = $tmp;
+            }
+
+            $latinWatermark = $watermarkEnabled ? $this->toLatin1($watermarkText) : '';
+            foreach ($tmpFiles as $tmp) {
+                $pageCount = $merger->setSourceFile($tmp);
+                for ($p = 1; $p <= $pageCount; $p++) {
+                    $tplId = $merger->importPage($p);
+                    $size  = $merger->getTemplateSize($tplId);
+                    assert(is_array($size));
+                    $merger->AddPage($size['orientation'], [$size['width'], $size['height']]);
+                    if ($watermarkEnabled && $merger->PageNo() > 1) {
+                        $merger->DrawSemgrepWatermark($latinWatermark);
+                    }
+                    $merger->useTemplate($tplId);
+                }
+            }
+
+            return $merger->Output('S');
+        } finally {
+            foreach ($tmpFiles as $tmp) {
+                @unlink($tmp);
+            }
+        }
+    }
+
+    /**
      * [Description for toLatin1]
+     *
      * FPDF n'accepte que latin1 nativement. Conversion safe avec fallback.
      *
      * @param string $utf8

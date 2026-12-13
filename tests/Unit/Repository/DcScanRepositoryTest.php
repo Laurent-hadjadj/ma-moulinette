@@ -231,6 +231,36 @@ class DcScanRepositoryTest extends TestCase
         $this->assertSame([], $repo->findLatestSocleByMavenKeys(['fr.ma-moulinette:app-a']));
     }
 
+    /* ============ findLatestVulnCountsByMavenKeys ============
+     * MODIF 2026-12-11 : colonnes CRITICAL/HIGH/MEDIUM/LOW de /statistiques/projet. */
+
+    public function testFindLatestVulnCountsByMavenKeysReturnsEmptyArrayOnEmptyInput(): void
+    {
+        $repo = $this->buildRepo([]);
+
+        $this->assertSame([], $repo->findLatestVulnCountsByMavenKeys([]));
+    }
+
+    public function testFindLatestVulnCountsByMavenKeysReturnsMapKeyedByMavenKey(): void
+    {
+        $repo = $this->buildRepo([
+            ['maven_key' => 'fr.ma-moulinette:app-a', 'cve_count_critical' => '2', 'cve_count_high' => '5', 'cve_count_medium' => '0', 'cve_count_low' => '1'],
+        ]);
+
+        $result = $repo->findLatestVulnCountsByMavenKeys(['fr.ma-moulinette:app-a']);
+
+        $this->assertSame([
+            'fr.ma-moulinette:app-a' => ['critical' => 2, 'high' => 5, 'medium' => 0, 'low' => 1],
+        ], $result);
+    }
+
+    public function testFindLatestVulnCountsByMavenKeysReturnsEmptyArrayOnDatabaseException(): void
+    {
+        $repo = $this->buildRepo(new \RuntimeException('boom'));
+
+        $this->assertSame([], $repo->findLatestVulnCountsByMavenKeys(['fr.ma-moulinette:app-a']));
+    }
+
     /**
      * ============ findArchetypeScansBatch ============
      * MODIF 2026-05-13 : tests early-return.

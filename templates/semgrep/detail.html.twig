@@ -1,0 +1,171 @@
+{% set title = 'Semgrep - ' ~ scan.projectArtifact %}
+{% set description = app_name ~ ' - Détail du rapport Semgrep pour ' ~ scan.projectArtifact %}
+{% set bottom = 'footer-fixed' %}
+
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+
+    <head>
+        <title>{{ title }}</title>
+        {{ include('head.html.twig') }}
+        {% block importmap %}
+        {{ importmap('semgrep') }}
+        {% endblock %}
+    </head>
+
+    <body>
+        {{ include('header.html.twig') }}
+
+        <header class="grid-container margin-top-1">
+            <nav aria-label="Fil d'Ariane, vous etes ici">
+                <ol class="claire-hand breadcrumbs">
+                    <li><a href="{{ path('accueil', {}) }}">Accueil</a></li>
+                    <li><a href="{{ path('securite_index', {}) }}">Sécurité</a></li>
+                    <li><a href="{{ path('semgrep_index') }}">Semgrep</a></li>
+                    <li aria-current="page">{{ scan.projectArtifact }}</li>
+                </ol>
+            </nav>
+        </header>
+
+        {{ include('_message.html.twig') }}
+
+        <main class="grid-container margin-bottom-2">
+            <h2 class="h4 claire-hand">
+                <span aria-hidden="true">🧹</span> {{ scan.projectArtifact }} ({{ scan.projectGroup }}) —
+                version {{ scan.projectVersion }}
+            </h2>
+
+            <div class="cell shrink margin-bottom-1">
+                <a id="bouton-ouvrir-semgrep-historique" href="{{ path('semgrep_historique', {'group': scan.projectGroup, 'artifact': scan.projectArtifact}) }}"
+                    class="button open-sans focus-dark-light" title="Évolution dans le temps, toutes versions confondues">
+                    <span aria-hidden="true">📈</span> Historique
+                </a>
+                <a id="bouton-ouvrir-semgrep-dashboard" href="{{ path('semgrep_dashboard', {'group': scan.projectGroup, 'artifact': scan.projectArtifact, 'version': scan.projectVersion}) }}"
+                    class="button open-sans focus-dark-light" title="Graphiques de ce rapport">
+                    <span aria-hidden="true">📊</span> Dashboard
+                </a>
+                <a id="bouton-ouvrir-semgrep-pdf" href="{{ path('semgrep_rapport_pdf', {'group': scan.projectGroup, 'artifact': scan.projectArtifact, 'version': scan.projectVersion}) }}"
+                    class="button open-sans focus-dark-light" title="Export PDF de ce rapport">
+                    <span aria-hidden="true">📄</span> Rapport PDF
+                </a>
+            </div>
+
+            {% if scan.nbRulesErrored > 0 %}
+            <div class="callout alert-callout-border warning">
+                <p><span aria-hidden="true">⚠️</span> {{ scan.nbRulesErrored }} règle(s) étaient en erreur de
+                    configuration côté Semgrep lors de la génération de ce rapport — leurs résultats ne sont
+                    pas comptabilisés ici. Vérifier le(s) fichier(s) de règles utilisés pour ce scan
+                    (<code>semgrep --validate</code>).</p>
+            </div>
+            {% endif %}
+
+            {# Tuiles de synthèse : 1re ligne = contexte du scan, 2e ligne = répartition par sévérité.
+               Flex (pas grid-x à colonnes fixes) : les deux lignes occupent alors toute la même
+               largeur quel que soit le nombre de tuiles de chacune (3 sévérités ou 6, par exemple). #}
+            <div class="semgrep-tiles-row margin-bottom-1">
+                <div class="semgrep-info-tile">
+                    <span class="semgrep-info-tile-title">Scan du</span>
+                    <span class="semgrep-info-tile-divider" aria-hidden="true"></span>
+                    <span class="semgrep-info-tile-value">{{ scan.scanDate|date('Y-m-d H:i') }}</span>
+                </div>
+                <div class="semgrep-info-tile" title="Nécessite l'option --time à la génération du rapport.">
+                    <span class="semgrep-info-tile-title">Règles vérifiées</span>
+                    <span class="semgrep-info-tile-divider" aria-hidden="true"></span>
+                    <span class="semgrep-info-tile-value">{{ scan.nbRulesChecked ?? 'non disponible' }}</span>
+                </div>
+                <div class="semgrep-info-tile">
+                    <span class="semgrep-info-tile-title">Faux positifs</span>
+                    <span class="semgrep-info-tile-divider" aria-hidden="true"></span>
+                    <span class="semgrep-info-tile-value">{{ nb_faux_positifs }}</span>
+                </div>
+                <div class="semgrep-info-tile semgrep-info-tile-total">
+                    <span class="semgrep-info-tile-title">Résultats actifs</span>
+                    <span class="semgrep-info-tile-divider" aria-hidden="true"></span>
+                    <span class="semgrep-info-tile-value">{{ nb_actifs }} au total</span>
+                </div>
+            </div>
+            <div class="semgrep-tiles-row margin-bottom-1">
+                {% for s in severite_counts %}
+                <div class="semgrep-info-tile semgrep-info-tile-{{ s.severite|lower|replace({'é': 'e', ' ': '-'}) }}">
+                    <span class="semgrep-info-tile-title">{{ s.severite }}</span>
+                    <span class="semgrep-info-tile-divider" aria-hidden="true"></span>
+                    <span class="semgrep-info-tile-value">{{ s.cnt }}</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if by_rule is empty %}
+            <div class="callout alert-callout-border info">
+                <p><span aria-hidden="true">ℹ️</span> Aucun résultat dans ce rapport.</p>
+            </div>
+            {% else %}
+            <h3 class="h5 claire-hand"><span aria-hidden="true">📋</span> Par règle ({{ by_rule|length }})</h3>
+            <div class="cell">
+                <table class="open-sans semgrep-rule-table">
+                    <colgroup>
+                        <col style="width: 3rem;">
+                        <col style="width: 16%;">
+                        <col style="width: 11%;">
+                        <col style="width: 10%;">
+                        <col style="width: 8%;">
+                        <col>
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th class="show-for-sr">Détail</th>
+                            <th>Code</th>
+                            <th>Famille</th>
+                            <th class="text-center">Sévérité</th>
+                            <th class="text-right">Occurrences</th>
+                            <th class="text-center">Message</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in by_rule %}
+                        <tr>
+                            <td>
+                                <a href="{{ path('semgrep_regle', {
+                                                'group': scan.projectGroup,
+                                                'artifact': scan.projectArtifact,
+                                                'version': scan.projectVersion,
+                                                'ruleReference': r.rule_reference
+                                                }) }}"
+                                    title="Voir le détail de {{ r.rule_reference }}"
+                                    aria-label="Voir le détail de {{ r.rule_reference }}">
+                                    <span aria-hidden="true">🔎</span>
+                                </a>
+                            </td>
+                            <td class="semgrep-truncate-cell" title="{{ r.rule_reference }}">{{ r.rule_reference }}</td>
+                            <td class="semgrep-famille-cell">{{ r.rule_family ?? 'core' }}</td>
+                            <td>
+                                {% if r.severite == 'Critical' or r.severite == 'ERROR' %}
+                                <span class="badge-level badge-level-critical">{{ r.severite }}</span>
+                                {% elseif r.severite == 'Major' or r.severite == 'WARNING' %}
+                                <span class="badge-level badge-level-major">{{ r.severite }}</span>
+                                {% elseif r.severite == 'Minor' or r.severite == 'INFO' %}
+                                <span class="badge-level badge-level-minor">{{ r.severite }}</span>
+                                {% else %}
+                                <span class="badge-level badge-level-non-classe">{{ r.severite }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                {{ r.occurrences }}
+                                {% if r.faux_positifs > 0 %}
+                                <span class="text-muted">(+{{ r.faux_positifs }} FP)</span>
+                                {% endif %}
+                            </td>
+                            <td class="semgrep-truncate-cell" title="{{ r.message|split('\n')|first }}">{{ r.message|split('\n')|first }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% endif %}
+            <div class="margin-bottom-4" aria-hidden="true">&nbsp;</div>
+        </main>
+
+        {{ include('footer.html.twig') }}
+    </body>
+
+</html>

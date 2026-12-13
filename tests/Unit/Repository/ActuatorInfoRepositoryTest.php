@@ -18,6 +18,7 @@ namespace App\Tests\Unit\Repository;
 use App\Entity\ActuatorInfo;
 use App\Repository\ActuatorInfoRepository;
 use Doctrine\DBAL\Exception as DBALException;
+use Doctrine\DBAL\Exception\{ConnectionException, UniqueConstraintViolationException};
 use Doctrine\DBAL\{Connection, Result, Statement};
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -102,5 +103,29 @@ class ActuatorInfoRepositoryTest extends TestCase
         $this->assertSame(500, $response['code']);
         $this->assertArrayNotHasKey('liste', $response);
         $this->assertStringContainsString('SQL syntax error', $response['erreur']);
+    }
+
+    public function testHandleDatabaseExceptionConnectionReturnsFriendlyMessage(): void
+    {
+        $exception = new class('SQLSTATE[08006]') extends ConnectionException {
+            public function __construct(string $message) { \Exception::__construct($message); }
+        };
+
+        $result = $this->repo->handleDatabaseException($exception);
+
+        $this->assertSame(500, $result['code']);
+        $this->assertStringContainsString('connexion', $result['erreur']);
+    }
+
+    public function testHandleDatabaseExceptionUniqueConstraintReturnsCustomCode(): void
+    {
+        $exception = new class('dup') extends UniqueConstraintViolationException {
+            public function __construct(string $message) { \Exception::__construct($message); }
+        };
+
+        $result = $this->repo->handleDatabaseException($exception);
+
+        $this->assertSame(23505, $result['code']);
+        $this->assertSame('Les informations existent déjà.', $result['erreur']);
     }
 }

@@ -284,8 +284,8 @@
  * `.couleur-rouge` rendaient différemment selon qu'une page chargeait aussi
  * accueil.css ou pas. Classes découplées, `.plus`/`.moins` gardent leurs
  * propres couleurs, `.couleur-vert`/`.couleur-rouge` restent définies une
- * seule fois (common.css). */
-/* MODIF 30/10/2026 : BUG CORRIGÉ (Sonar) — !important retiré, aucune autre
+ * seule fois (common.css).
+ * MODIF 30/10/2026 : BUG CORRIGÉ (Sonar) — !important retiré, aucune autre
  * règle ne cible `#js-plus`/`#profil-en-plus`/`#js-moins`/`#profil-en-moins`,
    rien à surcharger. */
 .plus { color: #971c09; }
@@ -312,6 +312,7 @@
 #bouton-mise-a-jour-referential,
 #bouton-profil-quality,
 #bouton-ouvrir-projet,
+#bouton-ouvrir-securite,
 #bouton-fermer-information-tag {
   display: flex;
   align-items: center;
@@ -330,6 +331,7 @@
 }
 
 #bouton-ouvrir-projet,
+#bouton-ouvrir-securite,
 #bouton-fermer-information-tag {
   min-width: 15rem;
   text-align: center;
@@ -340,17 +342,21 @@
 #button-mon-projet:hover,
 #bouton-fermer-information-tag:hover,
 #bouton-mise-a-jour-referential:hover,
-#bouton-profil-quality:hover { background-color: #006182; }
+#bouton-profil-quality:hover,
+#bouton-ouvrir-securite:hover { background-color: #006182; }
 
-/* Images SVG : couleur blanc
+/**
+ * Images SVG : couleur blanc
  *
  * refresh-svg
  * profil-quality-svg
  * mon-projet-svg
+ * danger-svg
  */
 .refresh-bd-svg,
 .profil-quality-svg,
-.mon-projet-svg {
+.mon-projet-svg,
+.danger-svg {
   width: 100%;
   height: auto;
   max-width: 32px;
@@ -367,7 +373,8 @@
   margin-bottom: 0.2rem
 }
 
-/* Images SVG : couleur bleu
+/**
+ * Images SVG : couleur bleu
  *
  * bulle-information-svg
  * tableau-de-board-svg
@@ -504,4 +511,4 @@
 .color-hotspot { color: #065535; }
 .color-code-smell { color: #670267; }
 
-/********************* FIN *********************/
+/*==== ******************* FIN ******************** ====*/

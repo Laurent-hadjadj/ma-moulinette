@@ -12,20 +12,20 @@ Décompte réel des objets déclarés dans `migrations/POSTGRESQL/` (un fichier 
 
 | Type d'objet | Nombre | Source |
 | --- | :---: | --- |
-| Tables | 60 (59 *logged* + 1 *UNLOGGED*, voir ci-dessous) | `20_tables/*.sql` |
+| Tables | 63 (62 *logged* + 1 *UNLOGGED*, voir ci-dessous) | `20_tables/*.sql` |
 | Vues | 5 | `30_views/*.sql` |
-| Index | 172 | `40_indexes/indexes.sql` |
+| Index | 178 | `40_indexes/indexes.sql` |
 | Fonctions PL/pgSQL | 2 (`purge_batch_profiling`, `get_pg_stat_activity`) | `50_functions/*.sql` |
-| Commentaires (`COMMENT ON`) | 994 | `60_comments/comments.sql` |
-| Contraintes (`ADD CONSTRAINT`, dont clés étrangères) | 61 | `70_constraints/constraints.sql` |
+| Commentaires (`COMMENT ON`) | 1005 | `60_comments/comments.sql` |
+| Contraintes (`ADD CONSTRAINT`, dont clés étrangères) | 64 | `70_constraints/constraints.sql` |
 | Séquences explicites | 0 (colonnes `GENERATED ... AS IDENTITY`, séquences implicites) | — |
 | Triggers | 0 | — |
 
-!!! note "🔄 Relevé du 24/11/2026"
+!!! note "🔄 Relevé du 13/12/2026"
 
-[Tables par domaine](#5️⃣--tables-par-domaine) : 60 tables, dont 5 pour DependencyCheck, 4 (+ `owasp_dast`) pour ZAP, 5 pour npm audit (les 3 scanners de sécurité du parc), 1 pour la supervision des traitements planifiés (`cron_supervision`), le reste pour la collecte SonarQube et les fonctionnalités applicatives (activité, batch, back-office…). Le schéma PostgreSQL est volontairement **non relationnel** : la plupart des relations sont gérées par l'application via des clés naturelles (`maven_key`, `groupe_id`, tags JSON) et non par des contraintes SQL `FOREIGN KEY`.\
+[Tables par domaine](#5️⃣--tables-par-domaine) : 63 tables, dont 5 pour DependencyCheck, 4 (+ `owasp_dast`) pour ZAP, 5 pour npm audit et 3 pour Semgrep (les 4 scanners de sécurité du parc), 1 pour la supervision des traitements planifiés (`cron_supervision`), le reste pour la collecte SonarQube et les fonctionnalités applicatives (activité, batch, back-office…). Le schéma PostgreSQL est volontairement **non relationnel** : la plupart des relations sont gérées par l'application via des clés naturelles (`maven_key`, `groupe_id`, tags JSON) et non par des contraintes SQL `FOREIGN KEY`.\
 
-> Pourquoi ⁉️ c'est un biais noSQL et une organisation déjà implémenté par SonarQube, que j'assume.
+> Pourquoi ⁉️ c'est un biais noSQL et une organisation déjà implémenté par SonarQube, que j'assume entièrement.
 
 ## 2️⃣ 📂 Organisation des scripts de migration
 
@@ -35,7 +35,7 @@ Le schéma est défini par des scripts SQL bruts dans `migrations/POSTGRESQL/`, 
 | --- | --- | :---: |
 | `00_init/` | Drop/création rôle, base, extensions (`pg_stat_statements`), search path | 1 |
 | `10_schema/` | Création du schéma `ma_moulinette` | 2 |
-| `20_tables/` | 60 tables (un fichier par table) | 3 |
+| `20_tables/` | 63 tables (un fichier par table) | 3 |
 | `30_views/` | 5 vues (statistiques `batch_profiling`) | 4 |
 | `40_indexes/` | Les indexes | 5 |
 | `50_functions/` | Fonctions PL/pgSQL (ex. purge `batch_profiling`) | 6 |
@@ -70,7 +70,7 @@ Toutes les autres tables du schéma (y compris `repartition`, la table finale ve
 
 ## 4️⃣ 🔗 Convention relationnelle
 
-La grande majorité des tables **ne sont pas reliées par clé étrangère SQL** : les relations se font par clé naturelle au niveau applicatif (`maven_key`, `groupe_id`, tags JSON). Les contraintes `FOREIGN KEY` réellement déclarées (`70_constraints/constraints.sql`) concernent les 3 scanners de sécurité (DependencyCheck, ZAP, npm audit) et deux relations `batch`/`actuator` ponctuelles.
+La grande majorité des tables **ne sont pas reliées par clé étrangère SQL** : les relations se font par clé naturelle au niveau applicatif (`maven_key`, `groupe_id`, tags JSON). Les contraintes `FOREIGN KEY` réellement déclarées (`70_constraints/constraints.sql`) concernent les 4 scanners de sécurité (DependencyCheck, ZAP, npm audit, Semgrep) et deux relations `batch`/`actuator` ponctuelles.
 
 <!-- markdownlint-disable MD046 -->
 ```mermaid
@@ -90,7 +90,7 @@ flowchart LR
 
 Les flèches en pointillés indiquent une **référence par valeur** (chaîne stockée, comparée par `LIKE prefix%` ou recherche dans un tableau JSON), pas une contrainte `FOREIGN KEY` — l'intégrité référentielle de ce périmètre est garantie côté applicatif (services/repository), pas par PostgreSQL.
 
-À l'inverse, les domaines **DependencyCheck**, **ZAP (DAST)** et **npm audit** sont des modèles relationnels classiques avec clés étrangères réelles :
+À l'inverse, les domaines **DependencyCheck**, **ZAP (DAST)**, **npm audit** et **Semgrep** sont des modèles relationnels classiques avec clés étrangères réelles :
 
 <!-- markdownlint-disable MD046 -->
 ```mermaid
@@ -241,6 +241,42 @@ erDiagram
 ```
 <!-- markdownlint-enable MD046 -->
 
+Semgrep n'a pas de queue d'ingestion (pipeline **manuel** : une personne dépose son rapport à la main via `/semgrep/importer`, pas de jeton CI) — seulement un référentiel de règles et une jointure **binaire** scan x règle (pas de dimension `dependency` : un finding Semgrep est un emplacement de code) :
+
+<!-- markdownlint-disable MD046 -->
+```mermaid
+erDiagram
+    semgrep_rule ||--o{ semgrep_finding : "référencée par"
+    semgrep_scan ||--o{ semgrep_finding : "a"
+
+    semgrep_rule {
+        bigint id PK
+        string rule_reference
+        string rule_family
+        string rule_severity
+        string check_id
+    }
+    semgrep_scan {
+        bigint id PK
+        string project_group
+        string project_artifact
+        string project_version
+        timestamptz scan_date
+        int nb_findings_total
+        int nb_rules_errored
+    }
+    semgrep_finding {
+        bigint id PK
+        bigint scan_id FK
+        bigint rule_id FK
+        string severity_at_scan
+        boolean is_false_positive
+        string resolution_reason
+        string marked_by
+    }
+```
+<!-- markdownlint-enable MD046 -->
+
 ## 5️⃣ 📋 Tables par domaine
 
 ### 🔐 Identité et sécurité
@@ -333,6 +369,14 @@ erDiagram
 | `npm_dependency` | Référentiel dédupliqué des paquets npm (par `name` — pas de sha1, un paquet npm n'a pas de fichier binaire unique) |
 | `npm_vulnerability` | Référentiel dédupliqué des avis de sécurité (par `advisory_id`, GHSA-ID extrait de `via[].url`) |
 | `npm_finding` | Jointure scan × dépendance × avis, avec `is_direct`/`is_prod` (nullable)/`installed_version` — dimensions sans équivalent DependencyCheck |
+
+### 🧹 Semgrep
+
+| Table | Rôle |
+| --- | --- |
+| `semgrep_rule` | Référentiel dédupliqué des règles Semgrep (clé naturelle `rule_reference`, repli sur `check_id` si absent du rapport) |
+| `semgrep_scan` | Un scan = un rapport Semgrep déposé à la main par un utilisateur (`/semgrep/importer`) — pas de queue, pipeline manuel |
+| `semgrep_finding` | Jointure binaire scan × règle (pas de dimension dépendance), avec `is_false_positive`/`resolution_reason`/`marked_by`/`marked_at` pour le triage manuel |
 
 ### 🌱 Actuator (Spring Boot)
 

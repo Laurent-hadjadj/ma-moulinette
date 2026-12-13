@@ -82,6 +82,28 @@
   border: 1px solid rgba(0, 0, 0, .15);
 }
 
+/**
+ * MODIF 2026-12-11 : compteurs CRITICAL/HIGH/MEDIUM/LOW (Dependency-Check), même badge que
+ * dependency-check.css (.badge-count) — dupliqué ici, convention déjà établie dans ce projet
+ * (une page = une feuille de style, pas de classe partagée entre pages).
+ */
+.badge-count {
+  display: inline-block;
+  min-width: 1.6rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 999px;
+  text-align: center;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.badge-count.critical { background-color: #cc4b37; }
+.badge-count.high     { background-color: #f08a24; }
+.badge-count.medium   { background-color: #ffd200; color: #333; }
+.badge-count.low      { background-color: #1779ba; }
+
 .tbl-projets { font-size: .8rem; }
 .tbl-projets thead th {
   background: #e0e0e0;

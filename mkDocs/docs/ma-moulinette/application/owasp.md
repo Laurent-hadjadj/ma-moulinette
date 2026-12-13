@@ -185,6 +185,9 @@ Le bouton vers [DependencyCheck](../dependency-check/pages.md) est **indépendan
 
 Un second bouton, 👻 **ZAP (DAST)**, suit le même principe que le bouton Dependency-Check : affiché dès qu'un scan ZAP existe pour le projet, sous réserve du rôle `ROLE_SECURITY`, et **repasse le token déjà décodé** (pas de nouvel encodage côté client) vers [la page ZAP](zap.md). Contrairement à Dependency-Check (analyse statique de dépendances), ZAP est un scanner **dynamique** (DAST) — complémentaire, pas redondant, avec l'analyse SAST de cette page.
 
+!!! note "ℹ️ Pourquoi ce lien, et pas un accès depuis la page Sécurité"
+    Contrairement à Dependency-Check, npm audit et Semgrep (regroupés sur la page [Sécurité](securite.md), indépendants de tout projet sélectionné), ZAP a besoin d'un `maven_key` pour afficher quoi que ce soit — exactement comme cette page OWASP elle-même (`?token=` dans l'URL). Ce lien, qui repasse le token déjà décodé, est donc le point d'entrée naturel : pas de nouveau sélecteur de projet à construire pour une page qui en a de toute façon besoin.
+
 ## 9️⃣ ⚠️ Messages remontés par la page
 
 ### Messages JS (`index-owasp.js` → `showMessage()`)

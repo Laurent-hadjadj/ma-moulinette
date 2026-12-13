@@ -1,7 +1,7 @@
 # 🧩 Répartition détaillée par module
 
 Analyse la répartition des signalements SonarQube (fiabilité, sécurité, maintenabilité) par module applicatif (frontend/backend/autre/inconnu — voir [Architecture des applications Java](../architecture/architecture-java.md)).
-Accessible depuis [Projet](projet.md) via un jeton obfusqué (confort de navigation, pas une signature — voir [COSUI](cosui.md)), rôle **`ROLE_COLLECTE`** requis pour toutes les actions de cette page (bouton d'ouverture masqué sans ce rôle, et vérifié à nouveau côté serveur au chargement — c'est ce contrôle de rôle par le pare-feu/serveur qui constitue la vraie protection, pas le jeton).
+Accessible depuis [Projet](projet.md) via un jeton offusqué (confort de navigation, pas une signature — voir [COSUI](cosui.md)), rôle **`ROLE_COLLECTE`** requis pour toutes les actions de cette page (bouton d'ouverture masqué sans ce rôle, et vérifié à nouveau côté serveur au chargement — c'est ce contrôle de rôle par le pare-feu/serveur qui constitue la vraie protection, pas le jeton).
 
 ## 🗺️ Cartographie — adhérences avec les autres pages
 

@@ -752,6 +752,37 @@ class DependencyCheckPageControllerTest extends WebTestCase
         $this->assertMatchesRegularExpression('/— socle : <em[^>]*>\s*java-config@4\.2\.13\s*<\/em>/', $body);
     }
 
+    /**
+     * BUG CORRIGÉ 2026-12-11 : un <input type="hidden" name="socle" ...> redondant (dans le même
+     * <form> que le <select name="socle">, après lui dans le DOM) faisait que le navigateur soumettait
+     * deux valeurs pour la même clé — PHP/Symfony ne garde que la dernière, donc toujours l'input
+     * caché (qui reflétait l'ANCIEN filtre), jamais la sélection réellement faite dans le <select>.
+     * Constaté : le filtre semblait ne jamais s'appliquer, le <select> revenait
+     * sur "Tous les socles" après rechargement.
+     *
+     * Assertion directe sur le DOM plutôt qu'une soumission simulée : le composant Form du Crawler
+     * Symfony n'indexe qu'un seul champ par nom et ne reproduit donc PAS la sérialisation réelle d'un
+     * navigateur face à un nom dupliqué (vérifié : une soumission simulée passait même avec le bug
+     * présent) — seule une assertion sur la structure du formulaire rendu détecte la régression.
+     */
+    public function testMutualisablesFormHasNoDuplicateSocleField(): void
+    {
+        $this->seedMinimalFixture();
+
+        $crawler = $this->client->request('GET', '/dependency-check/mutualisables');
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+
+        $champsSocle = $crawler->filter('form [name="socle"]');
+        $this->assertCount(
+            1,
+            $champsSocle,
+            'Un seul champ nommé "socle" doit exister dans le formulaire : un second champ du même '
+            . 'nom (ex. un input caché redondant) écrase silencieusement la valeur du <select> à la '
+            . 'soumission (PHP ne garde que la dernière valeur d\'une clé de query string dupliquée).'
+        );
+        $this->assertSame('select', strtolower($champsSocle->nodeName()));
+    }
+
     /* MODIF 2026-05-16 : sort/dir/page gérés côté client par
      * DataTables. Le contrôleur les ignore (plus de whitelist server-side).
      * Le test vérifie que ces params ne provoquent pas d'erreur (200 attendu). */

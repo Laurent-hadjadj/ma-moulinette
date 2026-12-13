@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##           Create INDEXES                       ##
-##           V2.9.0 - 24/11/2026                  ##
+##           V2.10.0 - 13/12/2026                  ##
 ##                                                ##
 ####################################################*/
 
@@ -25,7 +25,8 @@
 --- 2026-10-08 : Ajout des indexes pour la table eco_conception.
 --- 2026-10-13 : Ajout des indexes pour les tables zap_rule, zap_processing_queue, zap_scan et owasp_dast.
 --- 2026-10-26 : Ajout des indexes pour la table accessibility.
---- 2026-11-24 : Ajout de a table cron_supervision
+--- 2026-11-24 : Ajout des indexes pour la table cron_supervision
+--- 2026-12-13 : Ajout des indexes pour la table semgrep_rule, semgrep_scan, semgrep_finding.
 
 
 -- ⚠️ Le script doit être lancé avec l'utilisateur propriétaire du schema
@@ -363,3 +364,16 @@ CREATE INDEX IF NOT EXISTS idx_batch_profiling_execution_ref ON ma_moulinette.ba
 
 -- Index sur le nom de commande (déjà couvert par la contrainte UNIQUE, indexé explicitement par cohérence)
 CREATE INDEX IF NOT EXISTS idx_cron_supervision_command_name ON ma_moulinette.cron_supervision(command_name);
+
+-- ===============================================
+-- INDEXES: ma_moulinette.semgrep_rule / semgrep_scan / semgrep_finding (ajouté 13/12/2026)
+-- ===============================================
+
+-- semgrep_scan : Index pour recherche par projet (page projet / historique / dashboard)
+CREATE INDEX IF NOT EXISTS idx_semgrep_scan_project ON ma_moulinette.semgrep_scan(project_group, project_artifact, project_version, scan_date DESC);
+CREATE INDEX IF NOT EXISTS idx_semgrep_scan_recent ON ma_moulinette.semgrep_scan(scan_date DESC);
+
+-- semgrep_finding : Index pour les vues croisées
+CREATE INDEX IF NOT EXISTS idx_semgrep_finding_scan ON ma_moulinette.semgrep_finding(scan_id);
+CREATE INDEX IF NOT EXISTS idx_semgrep_finding_rule ON ma_moulinette.semgrep_finding(rule_id);
+CREATE INDEX IF NOT EXISTS idx_semgrep_finding_severity ON ma_moulinette.semgrep_finding(severity_at_scan);

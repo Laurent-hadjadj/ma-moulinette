@@ -1,0 +1,54 @@
+<dialog id="modal-semgrep-faux-positif" data-reveal class="reveal" data-close-on-click="false"
+    data-animation-in="fade-in" data-animation-out="fade-out" aria-modal="true"
+    aria-labelledby="titre-modal-semgrep-faux-positif" aria-describedby="desc-modal-semgrep-faux-positif">
+
+    <div class="show-for-sr">Appuyez sur la touche Échap pour fermer cette fenêtre.</div>
+
+    <header class="grid-x align-justify align-middle margin-bottom-1">
+        <div class="cell auto">
+            <h2 id="titre-modal-semgrep-faux-positif" class="h4 claire-hand">
+                <span aria-hidden="true">🚩</span> Marquer comme faux positif
+            </h2>
+            <div id="desc-modal-semgrep-faux-positif" class="show-for-sr">
+                Un commentaire et un motif sont obligatoires pour marquer une occurrence comme faux positif.
+            </div>
+        </div>
+    </header>
+
+    <p id="semgrep-fp-modal-cible" class="open-sans font-weight-600"></p>
+
+    <div class="cell margin-bottom-1">
+        <label for="semgrep-fp-modal-motif">Motif <span class="color-rouge" aria-hidden="true">*</span></label>
+        <select id="semgrep-fp-modal-motif" required>
+            <option value="">-- Sélectionner --</option>
+            {% for code, label in motifs %}
+            <option value="{{ code }}">{{ label }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="cell margin-bottom-1">
+        <label for="semgrep-fp-modal-comment">Commentaire <span class="color-rouge" aria-hidden="true">*</span></label>
+        <textarea id="semgrep-fp-modal-comment" rows="3" required
+            placeholder="Pourquoi cette occurrence est-elle un faux positif ?"></textarea>
+    </div>
+
+    <p id="semgrep-fp-modal-erreur" class="color-rouge open-sans font-size-085 hide" role="alert">
+        <span aria-hidden="true">❌</span> Commentaire et motif obligatoires.
+    </p>
+
+    <footer class="grid-x grid-margin-x align-right margin-top-2">
+        <div class="cell shrink">
+            <button id="bouton-annuler-semgrep-faux-positif" class="button secondary open-sans focus-dark-light"
+                type="button">
+                <span aria-hidden="true">❌</span> Annuler
+            </button>
+        </div>
+        <div class="cell shrink">
+            <button id="bouton-confirmer-semgrep-faux-positif" class="button open-sans focus-dark-light"
+                type="button">
+                <span aria-hidden="true">💾</span> Enregistrer
+            </button>
+        </div>
+    </footer>
+</dialog>
