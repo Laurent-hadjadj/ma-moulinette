@@ -1,6 +1,9 @@
 # 📁 Page Projet
 
-La page Projet est **le cœur de l'application** : c'est ici qu'un projet SonarQube est sélectionné, collecté, visualisé, puis enregistré dans l'historique — et c'est le point de départ vers tous les autres tableaux de bord (OWASP, Clean Code, COSUI, Suivi, Répartition, DependencyCheck).
+!!! caution "⚠️ Dependency-Check, npm audit et ZAP ont quitté cette page"
+    Les boutons **Dependency-Check**, **npm audit** et **ZAP** ne sont plus présents sur la page Projet. Ils sont désormais accessibles depuis la page [Accueil](accueil.md), via le bouton Sécurité qui ouvre la page [Sécurité](securite.md) — laquelle regroupe aussi le nouveau module [Semgrep](semgrep.md). ZAP reste accessible via un lien sur la page [OWASP](owasp.md), inchangé par cette réorganisation. OWASP est le seul module de sécurité qui reste directement sur cette page, puisque c'est le seul lié au projet sélectionné.
+
+La page Projet est **le cœur de l'application** : c'est ici qu'un projet SonarQube est sélectionné, collecté, visualisé, puis enregistré dans l'historique — et c'est le point de départ vers tous les autres tableaux de bord liés à ce projet (OWASP, Clean Code, COSUI, Suivi, Répartition). Les modules de sécurité transverses (Dependency-Check, npm audit, Semgrep), qui ne dépendent pas du projet sélectionné, sont accessibles depuis la page [Sécurité](securite.md), pas depuis ici.
 
 ## 1️⃣ 🗺️ Cartographie — pages accessibles depuis Projet
 
@@ -14,14 +17,12 @@ flowchart TD
     Proj -->|"Tableaux de suivi"| Suivi[📈 Suivi]
     Proj -->|"Comité de Suivi"| Cosui[📅 COSUI]
     Proj -->|"Analyse"| Owasp[🛡️ OWASP]
-    Proj -->|"Dependency-Check"<br/>ROLE_SECURITY| DC[🛡️ DependencyCheck]
-    Proj -->|"npm audit"<br/>ROLE_SECURITY| NpmAudit[📦 npm audit]
     Proj -->|"Clean Code"<br/>si serveur SonarQube ≠ v8| CC[✨ Clean Code]
     Proj -->|"lien « Mes projets »"| MesProj[📊 Mes projets]
 ```
 <!-- markdownlint-enable MD046 -->
 
-Deux façons de naviguer : un vrai lien `<a href>` (fil d'Ariane « Accueil », bouton « Dependency-Check », bouton « npm audit ») ou un bouton piloté par JavaScript qui construit l'URL cible avec un jeton obfusqué (ROT13+Base64, pas une signature — confort de navigation, la vraie sécurité vient du pare-feu et des contrôles de rôle/périmètre serveur) et la clé du projet sélectionné (`Répartition`, `Suivi`, `COSUI`, `OWASP`, `Clean Code`) — dans les deux cas, un projet doit être sélectionné au préalable.
+Deux façons de naviguer : un vrai lien `<a href>` (fil d'Ariane « Accueil ») ou un bouton piloté par JavaScript qui construit l'URL cible avec un jeton offusqué (ROT13+Base64, pas une signature — confort de navigation, la vraie sécurité vient du pare-feu et des contrôles de rôle/périmètre serveur) et la clé du projet sélectionné (`Répartition`, `Suivi`, `COSUI`, `OWASP`, `Clean Code`) — dans les deux cas, un projet doit être sélectionné au préalable. OWASP est le seul module de sécurité à rester sur cette page : Dependency-Check, npm audit et Semgrep ne dépendent pas du projet sélectionné et vivent désormais sur la page [Sécurité](securite.md), accessible depuis l'accueil.
 
 ## 2️⃣ 🧭 Chemin de fer de la page
 
@@ -47,7 +48,7 @@ Page Projet
 │        ├── 🔄 Collecte (ROLE_COLLECTE) — rafraîchit les données ou ajoute une 1ère analyse
 │        ├── 👁️ Afficher — peinture depuis la base (aucun appel SonarQube)
 │        ├── 💾 Enregistrer (ROLE_COLLECTE) — verse la version affichée dans l'historique
-│        └── 🧭 Boutons de navigation → Répartition, Suivi, COSUI, OWASP, DependencyCheck, Clean Code
+│        └── 🧭 Boutons de navigation → Répartition, Suivi, COSUI, OWASP, Clean Code
 │
 └── 📋 Zone principale — affichage des données
          ├── 🪧 Bandeau « Informations générales »
@@ -118,9 +119,7 @@ Au-dessus du tableau, un badge 🎯 rappelle chaque groupe fonctionnel auquel l'
 | **Répartition par Module** | `ROLE_COLLECTE` | Ouvre [Répartition détaillée](repartition_details.md) |
 | **Tableaux de suivi** | toujours | Ouvre [Suivi](suivi.md) |
 | **Comité de Suivi (COSUI)** | toujours | Ouvre [COSUI](cosui.md) |
-| **Analyse OWASP** | toujours | Ouvre [OWASP](owasp.md) (référentiels 2017/2021/2025) |
-| **Dependency-Check** | `ROLE_SECURITY` | Ouvre [DependencyCheck](../dependency-check/pages.md) |
-| **npm audit** | `ROLE_SECURITY` | Ouvre [npm audit](npm-audit.md) |
+| **Analyse OWASP** | toujours | Ouvre [OWASP](owasp.md) (référentiels 2017/2021/2025) — seul module de sécurité restant sur cette page |
 | **Clean Code** | serveur SonarQube ≠ version 8 (pas un rôle) | Ouvre [Clean Code](clean-code.md) |
 
 Tous les boutons de navigation (sauf « Afficher » et « Mes projets ») sont **désactivés à l'affichage** et ne se débloquent qu'une fois un projet sélectionné.

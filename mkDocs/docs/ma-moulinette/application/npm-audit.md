@@ -3,7 +3,7 @@
 Vue de restitution des vulnérabilités de dépendances **npm** (JS/TS), sur le même principe que [Dependency-Check](../dependency-check/pages.md) pour les projets Maven (Java) : un scanner de **dépendances déclarées** (pas d'exécution de code, contrairement à [ZAP](zap.md)), dont le rapport est généré ailleurs (`npm audit --json`, côté CI) puis **poussé** vers Ma-Moulinette, qui se contente de l'ingérer et de l'afficher. C'est une page de **lecture pure** : aucun scan n'est déclenché depuis l'interface.
 
 !!! note "🔒 Rôle dédié, même pipeline que Dependency-Check/ZAP"
-    Toute la page (classe `NpmAuditPageController`) est protégée par `ROLE_SECURITY` — le même rôle que [Dependency-Check](../dependency-check/pages.md) et [ZAP](zap.md). Anti-IDOR par périmètre `groupe_fonctionnel`, même pattern que Dependency-Check (routes `{group}/{artifact}/{version}` directes, pas de token obfusqué comme ZAP/OWASP).
+    Toute la page (classe `NpmAuditPageController`) est protégée par `ROLE_SECURITY` — le même rôle que [Dependency-Check](../dependency-check/pages.md) et [ZAP](zap.md). Anti-IDOR par périmètre `groupe_fonctionnel`, même pattern que Dependency-Check (routes `{group}/{artifact}/{version}` directes, pas de token offusqué comme ZAP/OWASP).
 
 ## 🔀 Ingestion : poussée par la CI, un seul upload
 
@@ -116,7 +116,7 @@ flowchart TD
     Cron["⏱️ app:npm-audit:process (cron)"] --> Queue
     Cron --> DB[(npm_scan / npm_dependency / npm_vulnerability / npm_finding)]
 
-    ProjPage["📁 Page Projet<br/>bouton 📦 npm audit<br/>ROLE_SECURITY"] --> Index["📦 npm_audit_index<br/>liste filtrée par groupe fonctionnel"]
+    SecuPage["🔒 Page Sécurité<br/>card NPM Check<br/>ROLE_SECURITY"] --> Index["📦 npm_audit_index<br/>liste filtrée par groupe fonctionnel"]
     Index --> Detail["🔍 npm_audit_projet/{group}/{artifact}/{version}"]
     Detail --> DB
     Detail --> Dashboard["📊 npm_audit_dashboard<br/>(même scan)"]
@@ -134,7 +134,7 @@ flowchart TD
 ```text
 Page npm audit — liste (/npm-audit)
 │
-├── 🧵 Fil d'Ariane : Accueil › Projet › npm audit
+├── 🧵 Fil d'Ariane : Accueil › Sécurité › npm audit
 ├── 🔔 Zone de messages (flash serveur uniquement)
 ├── 👻 Titre : npm audit — Paquets scannés
 ├── 🌐 Bouton « Vue cross-projets par paquet » (visible seulement si ROLE_SECURITY_ANALYTICS)
@@ -227,7 +227,7 @@ npm audit --json ne restitue pas tout ce que Dependency-Check sait donner pour u
 
 ## 7️⃣ 🔗 Point d'entrée
 
-Bouton **📦 npm audit** sur la page [Projet](projet.md), visible si `ROLE_SECURITY` — ouvre la liste `/npm-audit` (même comportement que le bouton Dependency-Check).
+Card **NPM Check** sur la page [Sécurité](securite.md), visible si `ROLE_SECURITY` — ouvre la liste `/npm-audit` (même comportement que la card Java Check). npm audit n'est pas lié à un projet en particulier, contrairement à OWASP qui reste sur la page [Projet](projet.md).
 
 ## 8️⃣ 📄 Rapport PDF
 

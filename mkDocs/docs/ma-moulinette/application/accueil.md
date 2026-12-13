@@ -1,5 +1,9 @@
 # 🏠 Page d'accueil
 
+!!! info "ℹ️ Dependency-Check, npm audit et Semgrep accessibles depuis ici"
+    Ces modules de sécurité transverses (non liés à un projet précis) ne sont plus accessibles depuis la page Projet.
+    Le bouton **Sécurité** ci-dessous ouvre la page [Sécurité](securite.md), qui regroupe Dependency-Check, npm audit et le nouveau module [Semgrep](semgrep.md). ZAP n'en fait pas partie : il reste accessible via un lien sur la page [OWASP](owasp.md), inchangé par cette réorganisation. OWASP lui-même reste sur la page Projet, puisque c'est le seul module de sécurité lié au projet sélectionné.
+
 La page d'accueil est le point d'entrée de l'application après [authentification](../authentification/authentification.md). Elle affiche l'état des référentiels locaux (projets, profils qualité), permet leur mise à jour, et donne accès aux projets/versions favoris de l'utilisateur.
 
 ## 1️⃣ 🗺️ Cartographie
@@ -36,11 +40,14 @@ flowchart TD
     Tags -->|"ℹ️ icône"| ModalTag[🪟 Modale d'information Tags]
     Home --> Fav[⭐ Bloc Favoris]
     Fav -->|"🔗 raccourci d'une carte"| Suivi[📈 Suivi du projet]
+    Home -->|"🔎 bouton Analyse"| Proj[📁 Projet]
+    Home -->|"🔒 bouton Sécurité<br/>ROLE_SECURITY"| Secu[🔒 Sécurité]
 ```
 <!-- markdownlint-enable MD046 -->
 
 - Le **raccourci** d'une carte de favori ouvre la page [Suivi](suivi.md) du projet (`/suivi/set?maven_key=…`).
 - L'**icône ℹ️** des Tags ouvre une **modale** (`modalSafe`), sans quitter la page.
+- Le pied de page affiche **Analyse** (vers [Projet](projet.md), toujours visible) et, seulement si `ROLE_SECURITY`, **Sécurité** (vers la page [Sécurité](securite.md), hub transverse vers Dependency-Check/npm audit/Semgrep — ces modules ne dépendent pas d'un projet sélectionné, contrairement à OWASP qui reste sur la page Projet).
 
 ## 2️⃣ 🧭 Chemin de fer de la page
 
@@ -66,11 +73,15 @@ Page Accueil
 │       ├── 🏷️ Bloc Tags  ── ℹ️ icône → modale d'information
 │       └── 👁️ Bloc Visibilité (public / privé)
 │
-└── ⭐ Colonne droite « Favoris »
-        ├── 🔢 Compteur (issu des préférences)
-        ├── 🃏 Cartes projets OU versions (issues de l'historique)
-        │        └── 🔗 Raccourci → Suivi du projet
-        └── ⚠️ Alerte si un favori est désynchronisé
+├── ⭐ Colonne droite « Favoris »
+│       ├── 🔢 Compteur (issu des préférences)
+│       ├── 🃏 Cartes projets OU versions (issues de l'historique)
+│       │        └── 🔗 Raccourci → Suivi du projet
+│       └── ⚠️ Alerte si un favori est désynchronisé
+│
+└── 🦶 Pied de page
+        ├── 🔒 Bouton « Sécurité » (ROLE_SECURITY) → page Sécurité (hub DC/npm audit/Semgrep)
+        └── 🔎 Bouton « Analyse » → page Projet
 ```
 <!-- markdownlint-enable MD046 -->
 

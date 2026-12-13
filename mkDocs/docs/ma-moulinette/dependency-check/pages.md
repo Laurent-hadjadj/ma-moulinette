@@ -7,9 +7,10 @@ Toutes les pages de ce module exigent le rôle `ROLE_SECURITY` (attribut de clas
 <!-- markdownlint-disable MD046 -->
 ```mermaid
 flowchart TD
-    Acc[🏠 Accueil] -->|bouton| Proj[📁 Page Projet]
+    Acc[🏠 Accueil] -->|bouton Analyse| Proj[📁 Page Projet]
+    Acc -.->|bouton Sécurité<br/>si ROLE_SECURITY| Secu[🔒 Page Sécurité]
     Proj -->|bouton OWASP Analyse| Owasp[🛡️ OWASP Index]
-    Proj -.->|bouton Dependency-Check<br/>si ROLE_SECURITY| DcIndex
+    Secu -.->|card Java Check| DcIndex
 
     Owasp -->|bouton, si scan DC| DcProjet[📦 dc_projet<br/>Détail scan]
 

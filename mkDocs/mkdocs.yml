@@ -63,9 +63,11 @@ nav:
           - Profil: ma-moulinette/application/profil.md
           - Profil-details: ma-moulinette/application/profil-details.md
           - Projet: ma-moulinette/application/projet.md
+          - Sécurité: ma-moulinette/application/securite.md
           - OWASP: ma-moulinette/application/owasp.md
           - ZAP (DAST): ma-moulinette/application/zap.md
           - npm audit: ma-moulinette/application/npm-audit.md
+          - Semgrep: ma-moulinette/application/semgrep.md
           - Suivi: ma-moulinette/application/suivi.md
           - COSUI: ma-moulinette/application/cosui.md
           - Répartition détaillée: ma-moulinette/application/repartition_details.md
