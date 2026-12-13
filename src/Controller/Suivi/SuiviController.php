@@ -180,7 +180,7 @@ class SuiviController extends AbstractController
      * [Description for setSession]
      *
      * MODIF 2026-07-16 : remplacement du paramètre `maven_key` en clair par un
-     * `token` obfusqué (ROT13+base64), aligné sur le mécanisme déjà utilisé par
+     * `token` offusqué (ROT13+base64), aligné sur le mécanisme déjà utilisé par
      * Répartition/COSUI/OWASP/Clean Code. Ce n'est pas un filtrage fort en soi
      * (aucune vérification cryptographique), mais la page reste inaccessible
      * sans un token — et pour en obtenir un, il faut être authentifié et
