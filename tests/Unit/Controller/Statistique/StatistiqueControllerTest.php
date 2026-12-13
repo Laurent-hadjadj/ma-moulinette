@@ -609,14 +609,16 @@ class StatistiqueControllerTest extends TestCase
      * l'ajout de la colonne "Socle" (2e appel à getRepository() dans la méthode).
      *
      * @param array<string, array{parent_label: string, parent_version: string}> $socleParMavenKey
+     * @param array<string, array{critical: int, high: int, medium: int, low: int}> $vulnParMavenKey
      *
      * @return array{0: MockObject, 1: MockObject} [$historiqueRepo, $dcScanRepo]
      */
-    private function mockHistoriqueEtDcScanRepos(array $socleParMavenKey = []): array
+    private function mockHistoriqueEtDcScanRepos(array $socleParMavenKey = [], array $vulnParMavenKey = []): array
     {
         $historiqueRepo = $this->createMock(\App\Repository\HistoriqueRepository::class);
         $dcScanRepo = $this->createMock(\App\Repository\DcScanRepository::class);
         $dcScanRepo->method('findLatestSocleByMavenKeys')->willReturn($socleParMavenKey);
+        $dcScanRepo->method('findLatestVulnCountsByMavenKeys')->willReturn($vulnParMavenKey);
 
         $this->em->method('getRepository')->willReturnCallback(
             fn(string $class) => match ($class) {
@@ -789,6 +791,48 @@ class StatistiqueControllerTest extends TestCase
 
         $this->assertCount(8, $capturedCtx['socle_legend']);
         $this->assertCount(9, $capturedCtx['socle_par_projet']);
+    }
+
+    /**
+     * MODIF 2026-12-11 : colonnes CRITICAL/HIGH/MEDIUM/LOW — un projet sans scan Dependency-Check
+     * est simplement absent de dc_vuln_par_projet (le template affiche alors un tiret), même
+     * convention que socle_par_projet.
+     */
+    public function testStatistiquesProjetPassesDcVulnCountsToTemplate(): void
+    {
+        $this->token->method('getUser')->willReturn($this->makeUser(['TeamA']));
+
+        $this->mesProjets->method('liste')->willReturn([
+            'code' => 200,
+            'projets' => [['id' => 'fr.ma-moulinette:app-a'], ['id' => 'fr.ma-moulinette:app-standalone']],
+        ]);
+
+        [$historiqueRepo] = $this->mockHistoriqueEtDcScanRepos([], [
+            'fr.ma-moulinette:app-a' => ['critical' => 2, 'high' => 0, 'medium' => 1, 'low' => 0],
+        ]);
+        $historiqueRepo->method('selectAllProjetsDerniereSynthese')->willReturn([
+            'code' => 200,
+            'projets' => [
+                ['maven_key' => 'fr.ma-moulinette:app-a'],
+                ['maven_key' => 'fr.ma-moulinette:app-standalone'],
+            ],
+        ]);
+
+        $capturedCtx = [];
+        $this->twig->expects($this->once())->method('render')
+            ->with('statistique/projet.html.twig', $this->callback(function ($ctx) use (&$capturedCtx) {
+                $capturedCtx = $ctx;
+                return true;
+            }))
+            ->willReturn('<html>ok</html>');
+
+        $this->controller->statistiquesProjet();
+
+        $this->assertSame(
+            ['critical' => 2, 'high' => 0, 'medium' => 1, 'low' => 0],
+            $capturedCtx['dc_vuln_par_projet']['fr.ma-moulinette:app-a']
+        );
+        $this->assertArrayNotHasKey('fr.ma-moulinette:app-standalone', $capturedCtx['dc_vuln_par_projet']);
     }
 
     // ===== runBatchAnalysis() =====

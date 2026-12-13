@@ -61,11 +61,18 @@ document.addEventListener('DOMContentLoaded', () => {
         ordering:  true,
         pageLength: 25,
         lengthMenu: [10, 25, 50, 100],
+        /* scrollX : le tableau défile horizontalement sur lui-même, les contrôles
+            (Afficher lignes/Rechercher/pagination) restent fixes hors de la zone de
+            défilement - contrairement à un conteneur CSS overflow-x manuel, qui les
+            entraînerait aussi dans le défilement. */
+        scrollX: true,
         /* Tri initial : nom projet ASC (colonne 0) */
         order: [[0, 'asc']],
         columnDefs: [
-            /* Colonnes numériques : tri numérique correct */
-            { type: 'num', targets: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] },
+            /* Colonnes numériques : tri numérique correct.
+            MODIF 2026-12-11 : décalées de +4 (colonnes CRIT./HIGH/MED./LOW insérées
+            après Socle) - Comment. à Couv.% . */
+            { type: 'num', targets: [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26] },
         ],
         language: DT_LANG_FR,
     });

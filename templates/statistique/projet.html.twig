@@ -69,9 +69,7 @@
             <p class="open-sans">Aucune donnée d'historique disponible.</p>
           </div>
         {% else %}
-          {# MODIF 2026-12-03 : légende de la colonne "Socle" (pastille carrée pastel par type de
-             socle/archétype) - 2 colonnes en medium, empilées en small, limitée aux 8 socles les
-             plus fréquents (cf. StatistiqueController::buildSocleAffichage()). #}
+          {# MODIF 2026-12-03 : légende de la colonne "Socle" (pastille carrée pastel par type de socle/archétype) - 2 colonnes en medium, empilées en small, limitée aux 8 socles les plus fréquents (cf. StatistiqueController::buildSocleAffichage()). #}
           {% if socle_legend|default([])|length > 0 %}
           <div class="grid-x grid-margin-x margin-bottom-1" aria-label="Légende des socles">
             {% for item in socle_legend %}
@@ -93,6 +91,15 @@
               {% endif %}
             {% endmacro %}
 
+            {# Macro compteur de vulnérabilités Dependency-Check : badge coloré si > 0, simple "0" sinon (jamais masqué — contrairement à dc_index, ici l'absence de scan a déjà sa propre valeur "–") #}
+            {% macro vulnBadge(count, severite) %}
+              {% if count > 0 %}
+                <span class="badge-count {{ severite }}">{{ count }}</span>
+              {% else %}
+                0
+              {% endif %}
+            {% endmacro %}
+
             {# Macro Quality Gate #}
             {% macro qgBadge(status) %}
               {% if status == 'OK' or status == 'PASSED' %}
@@ -104,12 +111,18 @@
               {% endif %}
             {% endmacro %}
 
+            {# MODIF 2026-12-11 : le défilement horizontal est géré par l'option scrollX de DataTables (app-statistique-projet.js), pas par un conteneur CSS overflow-x manuel — un conteneur manuel piège aussi les contrôles DataTables (Afficher lignes/Rechercher/pagination), qui défilent alors avec le tableau au lieu de rester fixes. #}
             <table id="table-projets" class="tbl-projets hover unstriped" aria-label="Métriques par projet">
               <thead>
                 <tr>
                   <th class="col-projet" scope="col">Projet</th>
                   <th scope="col">Version</th>
                   <th scope="col" title="Version du socle d'entreprise (Dependency-Check)">Socle</th>
+                  {# Vulnérabilités Dependency-Check (Java) — dernier scan connu, tous-versions confondues #}
+                  <th scope="col" class="text-center" title="Vulnérabilités CRITICAL (Dependency-Check)">CRIT.</th>
+                  <th scope="col" class="text-center" title="Vulnérabilités HIGH (Dependency-Check)">HIGH</th>
+                  <th scope="col" class="text-center" title="Vulnérabilités MEDIUM (Dependency-Check)">MED.</th>
+                  <th scope="col" class="text-center" title="Vulnérabilités LOW (Dependency-Check)">LOW</th>
                   <th scope="col" title="Quality Gate">QG</th>
                   {# Notes — 8 colonnes #}
                   <th scope="col" title="Fiabilité">Fiab.</th>
@@ -135,6 +148,8 @@
                   {# Tests #}
                   <th scope="col" title="Couverture % (tests)">Couv.%</th>
                   <th scope="col" title="Nombre de tests">Tests</th>
+                  {# Colonne Projet dupliquée en fin de tableau : repère visuel en défilant horizontalement #}
+                  <th class="col-projet" scope="col">Projet</th>
                 </tr>
               </thead>
               <tbody>
@@ -171,6 +186,12 @@
                         {{ socle.version_simple }}
                       {% endif %}
                     </td>
+                    {# data-order : "–" (pas de scan) trie avant 0 (scan réel à 0 vulnérabilité) #}
+                    {% set dcVuln = dc_vuln_par_projet[p.maven_key] ?? null %}
+                    <td class="text-center" data-order="{{ dcVuln is null ? -1 : dcVuln.critical }}">{{ dcVuln is null ? '–' : _self.vulnBadge(dcVuln.critical, 'critical') }}</td>
+                    <td class="text-center" data-order="{{ dcVuln is null ? -1 : dcVuln.high }}">{{ dcVuln is null ? '–' : _self.vulnBadge(dcVuln.high, 'high') }}</td>
+                    <td class="text-center" data-order="{{ dcVuln is null ? -1 : dcVuln.medium }}">{{ dcVuln is null ? '–' : _self.vulnBadge(dcVuln.medium, 'medium') }}</td>
+                    <td class="text-center" data-order="{{ dcVuln is null ? -1 : dcVuln.low }}">{{ dcVuln is null ? '–' : _self.vulnBadge(dcVuln.low, 'low') }}</td>
                     <td>{{ _self.qgBadge(p.alert_status) }}</td>
                     {# Notes #}
                     <td>{{ _self.noteBadge(p.reliability_rating) }}</td>
@@ -196,6 +217,10 @@
                     {# Tests #}
                     <td class="text-right">{{ p.coverage is not null ? p.coverage|number_format(1, ',', ' ') ~ ' %' : '–' }}</td>
                     <td class="text-right">{{ p.tests is not null ? p.tests|number_format(0, '.', ' ') : '–' }}</td>
+                    <td class="col-projet">
+                      <span class="projet-nom">{{ p.project_name }}</span><br>
+                      <span class="projet-key">{{ p.maven_key }}</span>
+                    </td>
                   </tr>
                 {% endfor %}
               </tbody>

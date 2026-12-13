@@ -21,7 +21,6 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Doctrine\ORM\EntityManagerInterface;
-
 use App\Controller\Traits\AppUserAware;
 use Psr\Log\LoggerInterface;
 use App\Entity\{DcScan, Historique};
@@ -170,8 +169,9 @@ class StatistiqueController extends AbstractController
 
         /**
          * MODIF 2026-07-22 : ajout du filtrage par groupe fonctionnel, aligné sur
-         * mes_projets/clean_code_synthese — cette page remontait jusqu'ici les métriques de TOUS les
-         * projets de la base à n'importe quel utilisateur authentifié, sans restriction de périmètre. */
+         * mes_projets/clean_code_synthese — cette page remontait jusqu'ici les métriques
+         * de TOUS les projets de la base à n'importe quel utilisateur authentifié,
+         * sans restriction de périmètre. */
         $groupes = $this->appUser()->getListeGroupeFonctionnel();
         if (empty($groupes)) {
             $this->addFlash('notice', [
@@ -218,31 +218,40 @@ class StatistiqueController extends AbstractController
         }
 
         /**
-         * MODIF 2026-12-03 : colonne "Socle" — dernier socle connu par maven_key (Dependency-Check),
-         * affiché à côté de la version SonarQube. Lecture best-effort : une erreur ici (ou l'absence
-         * de scan Dependency-Check pour le projet) ne doit jamais faire échouer la page, qui reste
-         * avant tout une page de métriques SonarQube.
+         * MODIF 2026-12-06 : colonne "Socle" — dernier socle connu par maven_key
+         * (Dependency-Check), affiché à côté de la version SonarQube. Lecture best-effort :
+         * une erreur ici (ou l'absence de scan Dependency-Check pour le projet) ne doit
+         * jamais faire échouer la page, qui reste avant tout une page de métriques SonarQube.
          */
         $socleParMavenKey = $this->em->getRepository(DcScan::class)->findLatestSocleByMavenKeys($mavenKeys);
         $socleAffichage = $this->buildSocleAffichage($socleParMavenKey);
+
+        /**
+         * MODIF 2026-12-11 : colonnes CRITICAL/HIGH/MEDIUM/LOW (Dependency-Check) après la
+         * colonne "Socle" — même lecture best-effort que le socle, ne doit jamais faire
+         * échouer la page.
+         */
+        $dcVulnParMavenKey = $this->em->getRepository(DcScan::class)->findLatestVulnCountsByMavenKeys($mavenKeys);
 
         return $this->render(self::$page, $this->genericRender() + [
             'projets' => $result['projets'],
             'liste_groupe_fonctionnel' => $groupes,
             'socle_legend' => $socleAffichage['legend'],
             'socle_par_projet' => $socleAffichage['parMavenKey'],
+            'dc_vuln_par_projet' => $dcVulnParMavenKey,
         ]);
     }
 
     /**
      * [Description for buildSocleAffichage]
      *
-     * MODIF 2026-12-03 : légende + couleur pastel par type de socle (archétype), pour la colonne
-     * "Socle" de /statistiques/projet. Couleur assignée par fréquence décroissante du socle parmi
-     * les projets affichés, limitée aux 8 socles les plus fréquents (légende sur 2 colonnes x 4 lignes)
-     * — au-delà, pastille grise neutre, sans entrée de légende dédiée.
-     * La version affichée est simplifiée (SocleVersionParser::parseVersion(), étiquette -RELEASE
-     * retirée) ; la version brute reste disponible en tooltip sur la pastille.
+     * MODIF 2026-12-06 : légende + couleur pastel par type de socle (archétype), pour la
+     * colonne "Socle" de /statistiques/projet. Couleur assignée par fréquence décroissante
+     * du socle parmi les projets affichés, limitée aux 8 socles les plus fréquents
+     * (légende sur 2 colonnes x 4 lignes) — au-delà, pastille grise neutre, sans entrée de
+     * légende dédiée. La version affichée est simplifiée
+     * (SocleVersionParser::parseVersion(), étiquette -RELEASE retirée) ;
+     * la version brute reste disponible en tooltip sur la pastille.
      *
      * @param array<string, array{parent_label: string, parent_version: string}> $socleParMavenKey
      *
@@ -255,8 +264,14 @@ class StatistiqueController extends AbstractController
     {
         // 8 couleurs pastel, suffisamment distinctes à l'œil.
         $palette = [
-            '#AEC6CF', '#FFB7B2', '#B5EAD7', '#FFDAC1',
-            '#C7CEEA', '#E2F0CB', '#F6C6EA', '#D4A5A5',
+            '#AEC6CF',
+            '#FFB7B2',
+            '#B5EAD7',
+            '#FFDAC1',
+            '#C7CEEA',
+            '#E2F0CB',
+            '#F6C6EA',
+            '#D4A5A5',
         ];
         $couleurParDefaut = '#CBD2D9';
 
@@ -331,15 +346,15 @@ class StatistiqueController extends AbstractController
         $conn = $this->em->getConnection();
         $results = [];
 
-        foreach (
-            [
-                'postgres_version'    => "SELECT current_setting('server_version') AS version",
-                'ma_moulinette_count' => "SELECT count(*) as total FROM ma_moulinette.ma_moulinette",
-                'table_count'         => "SELECT count(*) as total FROM pg_catalog.pg_tables WHERE schemaname = 'ma_moulinette'",
-            ] as $key => $sql
-        ) {
-            $results[$key] = $conn->prepare($sql)->executeQuery()->fetchAllAssociative();
-        }
+        $results['postgres_version'] = $conn->executeQuery(
+            "SELECT current_setting('server_version') AS version"
+        )->fetchAllAssociative();
+        $results['ma_moulinette_count'] = $conn->executeQuery(
+            "SELECT count(*) as total FROM ma_moulinette.ma_moulinette"
+        )->fetchAllAssociative();
+        $results['table_count'] = $conn->executeQuery(
+            "SELECT count(*) as total FROM pg_catalog.pg_tables WHERE schemaname = 'ma_moulinette'"
+        )->fetchAllAssociative();
 
         // MODIF 2026-06-08 : pg_stat_activity dans try/catch (extension optionnelle)
         try {
@@ -420,23 +435,39 @@ class StatistiqueController extends AbstractController
         $conn = $this->em->getConnection();
         $results = [];
 
-        foreach (
-            [
-                'utilisateur_count'    => "SELECT count(*) as total FROM ma_moulinette.utilisateur",
-                'projet_count'         => "SELECT count(*) as total FROM ma_moulinette.liste_projet",
-                'profile_count'        => "SELECT count(*) as total FROM ma_moulinette.profiles",
-                'rule_count'           => "SELECT sum(active_rule_count) as total FROM ma_moulinette.profiles",
-                'historique_count'     => "SELECT count(*) as total FROM ma_moulinette.historique",
-                'anomalie_count'       => "SELECT count(*) as total FROM ma_moulinette.anomalie",
-                'mesure_signalement'   => "SELECT sum(anomalie_total) as total FROM ma_moulinette.anomalie",
-                'mesure_bug'           => "SELECT sum(bug) as total FROM ma_moulinette.anomalie",
-                'mesure_vulnerability' => "SELECT sum(vulnerability) as total FROM ma_moulinette.anomalie",
-                'mesure_code_smell'    => "SELECT sum(code_smell) as total FROM ma_moulinette.anomalie",
-                'mesure_lines'         => "SELECT count(DISTINCT project_name) as total FROM ma_moulinette.mesures",
-            ] as $key => $sql
-        ) {
-            $results[$key] = $conn->prepare($sql)->executeQuery()->fetchAllAssociative();
-        }
+        $results['utilisateur_count'] = $conn->executeQuery(
+            "SELECT count(*) as total FROM ma_moulinette.utilisateur"
+        )->fetchAllAssociative();
+        $results['projet_count'] = $conn->executeQuery(
+            "SELECT count(*) as total FROM ma_moulinette.liste_projet"
+        )->fetchAllAssociative();
+        $results['profile_count'] = $conn->executeQuery(
+            "SELECT count(*) as total FROM ma_moulinette.profiles"
+        )->fetchAllAssociative();
+        $results['rule_count'] = $conn->executeQuery(
+            "SELECT sum(active_rule_count) as total FROM ma_moulinette.profiles"
+        )->fetchAllAssociative();
+        $results['historique_count'] = $conn->executeQuery(
+            "SELECT count(*) as total FROM ma_moulinette.historique"
+        )->fetchAllAssociative();
+        $results['anomalie_count'] = $conn->executeQuery(
+            "SELECT count(*) as total FROM ma_moulinette.anomalie"
+        )->fetchAllAssociative();
+        $results['mesure_signalement'] = $conn->executeQuery(
+            "SELECT sum(anomalie_total) as total FROM ma_moulinette.anomalie"
+        )->fetchAllAssociative();
+        $results['mesure_bug'] = $conn->executeQuery(
+            "SELECT sum(bug) as total FROM ma_moulinette.anomalie"
+        )->fetchAllAssociative();
+        $results['mesure_vulnerability'] = $conn->executeQuery(
+            "SELECT sum(vulnerability) as total FROM ma_moulinette.anomalie"
+        )->fetchAllAssociative();
+        $results['mesure_code_smell'] = $conn->executeQuery(
+            "SELECT sum(code_smell) as total FROM ma_moulinette.anomalie"
+        )->fetchAllAssociative();
+        $results['mesure_lines'] = $conn->executeQuery(
+            "SELECT count(DISTINCT project_name) as total FROM ma_moulinette.mesures"
+        )->fetchAllAssociative();
 
         $projetLines = 0;
         $projetTests = 0;
@@ -447,7 +478,9 @@ class StatistiqueController extends AbstractController
                 FROM ma_moulinette.mesures
                 GROUP BY project_name, lines, tests, date_enregistrement
                 ORDER BY date_enregistrement DESC
-                LIMIT " . $limit
+                LIMIT :limit",
+                ['limit' => $limit],
+                ['limit' => \Doctrine\DBAL\ParameterType::INTEGER]
             )->fetchAllAssociative();
             foreach ($rows as $row) {
                 $projetLines += (int)($row['lines'] ?? 0);
