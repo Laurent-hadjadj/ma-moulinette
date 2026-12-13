@@ -23,10 +23,39 @@ use Doctrine\Persistence\ManagerRegistry;
 class ActuatorInfoRepository extends ServiceEntityRepository
 {
     private static string $removeReturnLine = "/\s+/u";
+    private static string $noDataBase = 'La connexion à la base de données a échoué.';
 
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, ActuatorInfo::class);
+    }
+
+    /**
+     * [Description for handleDatabaseException]
+     *
+     * Même contrat que les autres repositories (voir DcScanRepository) — toute méthode SQL
+     * brut de cette classe catch \Throwable et délègue ici, jamais de retour inline dupliqué.
+     *
+     * @param \Throwable $e
+     *
+     * @return array{code: 500, erreur: string}|array{code: 23505, erreur: string}
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    public function handleDatabaseException(\Throwable $e): array
+    {
+        $message = $e->getMessage();
+
+        if ($e instanceof \Doctrine\DBAL\Exception\ConnectionException) {
+            $message = self::$noDataBase;
+        }
+
+        if ($e instanceof \Doctrine\DBAL\Exception\UniqueConstraintViolationException) {
+            return ['code' => 23505, 'erreur' => 'Les informations existent déjà.'];
+        }
+
+        return ['code' => 500, 'erreur' => $message];
     }
 
     /**
@@ -35,6 +64,7 @@ class ActuatorInfoRepository extends ServiceEntityRepository
      * @param array<int|string, mixed> $map
      *
      * @return array<int|string, mixed>
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
@@ -48,8 +78,8 @@ class ActuatorInfoRepository extends ServiceEntityRepository
             $stmt->bindValue(':actuator_id', $map['actuator_id']);
             $exec = $stmt->executeQuery();
             $liste = $exec->fetchAllAssociative();
-        } catch (\Doctrine\DBAL\Exception $e) {
-            return ['code' => 500, 'erreur' => $e->getMessage()];
+        } catch (\Throwable $e) {
+            return $this->handleDatabaseException($e);
         }
         return ['code' => 200, 'liste' => $liste, 'erreur' => ''];
     }
