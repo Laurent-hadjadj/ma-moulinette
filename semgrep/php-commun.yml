@@ -1,0 +1,454 @@
+# ============================================================================
+# Règles Semgrep Ma-Moulinette — pratiques PHP communes à tous les projets PHP.
+#
+# Chaque règle vient d'un incident réel constaté en conditions réelles sur ce
+# dépôt ou un projet apparenté.
+#
+# Usage :
+#   semgrep --config semgrep/php-commun.yml <path>
+#   semgrep --config auto --config semgrep/php-commun.yml <path>   # combiné
+#
+# Validation : semgrep --config semgrep/php-commun.yml --validate
+#              semgrep --test --config semgrep/php-commun.yml semgrep/php-commun.php
+# ============================================================================
+
+rules:
+
+  # --------------------------------------------------------------------------
+  # exit/die avec un message littéral : code de sortie 0 (succès) alors que
+  # l'intention est de signaler un échec — un pipeline CI ou un script
+  # appelant voit un succès malgré le message d'erreur affiché.
+  # --------------------------------------------------------------------------
+  - id: php-commun-exit-with-string-message
+    message: >
+      die()/exit() avec un message littéral se termine avec le code de sortie 0
+      (succès) — un pipeline ou un script appelant ne voit aucune erreur malgré
+      le message affiché. Utiliser fwrite(STDERR, $message) puis exit(1) (ou un
+      autre code non nul) pour signaler l'échec explicitement.
+    severity: WARNING
+    languages: [php]
+    metadata:
+      famille: commun
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    pattern-either:
+      - pattern: die("$MSG")
+      - pattern: exit("$MSG")
+      - pattern: die('$MSG')
+      - pattern: exit('$MSG')
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  # PHPUnit : un double (mock/stub) reconfiguré pour la même méthode à
+  # l'intérieur d'une même classe de test — PHPUnit évalue les stubs dans
+  # l'ordre d'enregistrement, le premier répond toujours en premier. Le test
+  # croit exercer le second comportement alors qu'il ne le fait jamais.
+  # --------------------------------------------------------------------------
+  - id: php-commun-phpunit-duplicate-mock-stub
+    message: >
+      Le même double est reconfiguré deux fois pour la même méthode dans cette
+      classe de test. PHPUnit évalue les stubs dans l'ordre d'enregistrement :
+      le premier posé répond toujours, le second est silencieusement ignoré —
+      le test ne vérifie jamais le comportement qu'il croit tester. Donner à
+      chaque test son propre double entièrement configuré, plutôt que de
+      réutiliser et reconfigurer un double partagé (ex. posé dans setUp()).
+    severity: WARNING
+    languages: [php]
+    metadata:
+      famille: commun
+      confiance: moyenne
+      outils: "aucun équivalent Sonar direct"
+    patterns:
+      - pattern-inside: |
+          class $TEST extends TestCase {
+            ...
+          }
+      - pattern: |
+          $MOCK->method($METHODNAME)->willReturn(...);
+          ...
+          $MOCK->method($METHODNAME)->willReturn(...);
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  # Famille "exceptions" : catch vide, aucune trace de l'erreur nulle part
+  # (pas de log, pas de relance) — le dysfonctionnement est invisible jusqu'à
+  # ce qu'un symptôme indirect, bien plus dur à relier à la cause, apparaisse.
+  # --------------------------------------------------------------------------
+  - id: php-commun-empty-catch-block
+    message: >
+      Bloc catch vide : l'exception est capturée puis totalement ignorée,
+      sans log ni relance. Le dysfonctionnement sous-jacent devient invisible
+      — logger l'exception au minimum (niveau adapté), même si le traitement
+      choisit volontairement de continuer.
+    severity: WARNING
+    languages: [php]
+    metadata:
+      famille: exceptions
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    pattern: |
+      try {
+        ...
+      } catch ($EXCTYPE $E) {
+      }
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-generic-exception-thrown
+    message: >
+      throw new Exception(...) utilise la classe de base la plus générique —
+      un appelant ne peut pas distinguer cette erreur d'une autre sans parser
+      le message. Lancer une exception spécifique au domaine (ou au moins une
+      sous-classe nommée), que l'appelant peut cibler dans un catch précis.
+    severity: INFO
+    languages: [php]
+    metadata:
+      famille: exceptions
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    pattern: throw new Exception(...);
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  # Famille "sécurité" — chaque motif reformulé depuis conventions/securite.md
+  # du dépôt skills partagé (OWASP ASVS).
+  # --------------------------------------------------------------------------
+  - id: php-commun-weak-password-hash-algorithm
+    message: >
+      MD5/SHA-1 pour un mot de passe : algorithmes rapides, vulnérables aux
+      tables arc-en-ciel et au brute-force GPU. Utiliser password_hash()
+      (Argon2id ou bcrypt), jamais un hachage générique à usage cryptographique
+      pour un mot de passe.
+    severity: ERROR
+    languages: [php]
+    metadata:
+      famille: securite
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    patterns:
+      - pattern-either:
+          - pattern: md5($PWD)
+          - pattern: sha1($PWD)
+          - pattern: hash("md5", $PWD)
+          - pattern: hash("sha1", $PWD)
+      - metavariable-regex:
+          metavariable: $PWD
+          regex: (?i).*(password|passwd|pwd|mdp|motdepasse).*
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-credentials-in-url-literal
+    message: >
+      Identifiants (utilisateur:mot de passe) en dur dans une URL littérale —
+      visibles dans les journaux HTTP, l'historique du navigateur et le code
+      source. Passer les identifiants par une en-tête d'authentification ou
+      une configuration externalisée, jamais dans l'URL elle-même.
+    severity: ERROR
+    languages: [php]
+    metadata:
+      famille: securite
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    patterns:
+      - pattern: "\"$URL\""
+      - metavariable-regex:
+          metavariable: $URL
+          regex: '^[a-zA-Z][a-zA-Z0-9+.-]*://[^/\s:]+:[^/\s@]+@'
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-sql-string-concatenation
+    message: >
+      Requête SQL concaténée directement avec un paramètre de requête HTTP ou
+      un superglobal : injection SQL si la valeur n'est pas liée. Utiliser une
+      requête paramétrée (PDO::prepare()/Connection::prepare() avec des
+      paramètres liés), jamais de concaténation, y compris pour un ORDER BY
+      ou un nom de colonne (liste blanche dans ce cas). Concaténer une liste
+      de noms de paramètres déjà liés ailleurs (ex. un IN (:v0, :v1...))
+      n'est pas concerné par cette règle — seule une valeur externe non liée
+      directement concaténée l'est.
+    severity: ERROR
+    languages: [php]
+    metadata:
+      famille: securite
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    patterns:
+      - pattern-either:
+          - pattern: '"$SQL" . $request->query->get(...)'
+          - pattern: '"$SQL" . $request->request->get(...)'
+          - pattern: '"$SQL" . $_GET[...]'
+          - pattern: '"$SQL" . $_POST[...]'
+      - metavariable-regex:
+          metavariable: $SQL
+          regex: '(?i)\b(SELECT|INSERT|UPDATE|DELETE)\b'
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-log-forging-request-parameter
+    message: >
+      Paramètre de requête HTTP journalisé directement, sans neutraliser les
+      retours à la ligne — un attaquant peut injecter de fausses lignes dans
+      le journal (log forging). Neutraliser \n/\r ou passer la valeur en
+      contexte structuré (tableau de contexte), jamais interpolée brute dans
+      le message.
+    severity: WARNING
+    languages: [php]
+    metadata:
+      famille: securite
+      confiance: moyenne
+      outils: "aucun équivalent Sonar direct"
+    patterns:
+      - pattern-either:
+          - pattern: $OBJ->logger->$METHOD($request->query->get(...))
+          - pattern: $OBJ->logger->$METHOD($request->request->get(...))
+          - pattern: $logger->$METHOD($request->query->get(...))
+          - pattern: $logger->$METHOD($request->request->get(...))
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(emergency|alert|critical|error|warning|notice|info|debug|log)$
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-open-redirect-from-parameter
+    message: >
+      Redirection vers une URL prise directement d'un paramètre de requête,
+      sans validation — un attaquant forge un lien vers ce site qui redirige
+      en fait vers un site malveillant (open redirect), utile pour du phishing.
+      Contrôler l'URL cible contre une liste blanche, ou se limiter à des
+      chemins relatifs connus.
+    severity: ERROR
+    languages: [php]
+    metadata:
+      famille: securite
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    pattern-either:
+      - pattern: 'header("Location: " . $request->query->get(...))'
+      - pattern: 'header("Location: " . $_GET[...])'
+      - pattern: new RedirectResponse($request->query->get(...))
+      - pattern: $this->redirect($request->query->get(...))
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-hardcoded-crypto-key
+    message: >
+      Clé de chiffrement/déchiffrement en dur dans le code : visible par
+      quiconque lit le code source (et son historique git), inchangeable
+      sans redéployer. Externaliser la clé (variable d'environnement,
+      gestionnaire de secrets), une par environnement.
+    severity: ERROR
+    languages: [php]
+    metadata:
+      famille: securite
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    pattern-either:
+      - pattern: openssl_encrypt($DATA, $CIPHER, "$KEY", ...)
+      - pattern: openssl_decrypt($DATA, $CIPHER, "$KEY", ...)
+      - pattern: sodium_crypto_secretbox($MSG, $NONCE, "$KEY")
+      - pattern: sodium_crypto_secretbox_open($MSG, $NONCE, "$KEY")
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-eval-usage
+    message: >
+      eval() exécute une chaîne comme du code PHP arbitraire — si cette
+      chaîne contient, même indirectement, une donnée externe, c'est une
+      exécution de code à distance. Quasiment jamais indispensable : revoir
+      la conception (configuration, callable, match/switch) plutôt que
+      construire du code à exécuter.
+    severity: ERROR
+    languages: [php]
+    metadata:
+      famille: securite
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    pattern: eval(...)
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-unserialize-without-allowed-classes
+    message: >
+      unserialize() sans options restreint les classes instanciables : sur
+      une donnée non fiable, c'est une désérialisation d'objet PHP arbitraire
+      (PHP Object Injection), potentiellement une exécution de code via un
+      gadget __destruct()/__wakeup(). Passer ['allowed_classes' => false]
+      (ou la liste explicite des classes attendues) en second argument, ou
+      préférer json_decode() si le format le permet.
+    severity: ERROR
+    languages: [php]
+    metadata:
+      famille: securite
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    pattern: unserialize($X)
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-shell-command-concatenation
+    message: >
+      Commande shell construite par concaténation de chaîne : injection de
+      commande si la partie concaténée vient, même indirectement, d'une
+      entrée externe. Utiliser un tableau d'arguments (Symfony Process,
+      proc_open() en tableau) plutôt qu'une chaîne assemblée à la main — et
+      échapper (escapeshellarg()) si une chaîne reste indispensable.
+    severity: ERROR
+    languages: [php]
+    metadata:
+      famille: securite
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    pattern-either:
+      - pattern: exec("$CMD" . $X)
+      - pattern: shell_exec("$CMD" . $X)
+      - pattern: system("$CMD" . $X)
+      - pattern: passthru("$CMD" . $X)
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  # Famille "journalisation" (voir aussi php-commun-exit-with-string-message
+  # ci-dessus, même logique : une sortie qui échappe au cadre de log normal).
+  # --------------------------------------------------------------------------
+  - id: php-commun-debug-output-left-in-code
+    message: >
+      var_dump()/print_r() laissé dans du code applicatif : échappe aux
+      niveaux de log, au format et au masquage, et finit potentiellement
+      dans la réponse HTTP envoyée au client. Retirer l'appel, ou le
+      remplacer par un appel au logger si l'information doit être conservée.
+    severity: WARNING
+    languages: [php]
+    metadata:
+      famille: journalisation
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    pattern-either:
+      - pattern: var_dump(...)
+      - pattern: print_r($X)
+    paths:
+      exclude:
+        - "bin/"
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-logger-string-concatenation
+    message: >
+      Message de logger construit par concaténation plutôt que par
+      placeholder ({$MSG} + tableau de contexte) : la chaîne est construite
+      même si le niveau de log est désactivé (coût payé pour rien), et le
+      message perd sa structure pour l'agrégation/recherche dans les
+      journaux. Utiliser $logger->info('...{cle}...', ['cle' => $valeur]).
+    severity: INFO
+    languages: [php]
+    metadata:
+      famille: journalisation
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    patterns:
+      - pattern-either:
+          - pattern: $OBJ->logger->$METHOD("$MSG" . $X, ...)
+          - pattern: $logger->$METHOD("$MSG" . $X, ...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(emergency|alert|critical|error|warning|notice|info|debug|log)$
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-sensitive-data-in-logger
+    message: >
+      Variable au nom évocateur d'un secret (mot de passe, jeton...) passée
+      directement à un logger. Un secret journalisé, même en debug, finit
+      dans un fichier conservé des mois et accédé par davantage de monde que
+      l'application elle-même. Ne jamais journaliser un secret — masquer ou
+      retirer la valeur avant l'appel au logger.
+    severity: ERROR
+    languages: [php]
+    metadata:
+      famille: journalisation
+      confiance: moyenne
+      outils: "aucun équivalent Sonar direct"
+    patterns:
+      - pattern-either:
+          - pattern: $OBJ->logger->$METHOD("$MSG" . $SENSITIVE)
+          - pattern: $logger->$METHOD("$MSG" . $SENSITIVE)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(emergency|alert|critical|error|warning|notice|info|debug|log)$
+      - metavariable-regex:
+          metavariable: $SENSITIVE
+          regex: (?i)^\$(password|passwd|pwd|mdp|motdepasse|secret|token|jeton|api_key|apikey|cvv|ssn)
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  # Famille "tests"
+  # --------------------------------------------------------------------------
+  - id: php-commun-phpunit-skip-without-reason
+    message: >
+      markTestSkipped() sans argument : le test est ignoré sans qu'on sache
+      pourquoi, ni quand le réactiver. Donner le motif en argument
+      (markTestSkipped("raison, ex. lien vers le ticket")) — un skip oublié
+      sans motif reste désactivé indéfiniment, personne ne sait s'il est
+      encore pertinent de le réactiver.
+    severity: WARNING
+    languages: [php]
+    metadata:
+      famille: tests
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    pattern: $this->markTestSkipped()
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
+
+  # --------------------------------------------------------------------------
+  - id: php-commun-phpunit-assert-true-with-equality
+    message: >
+      assertTrue($a == $b) au lieu de assertEquals($a, $b) (ou assertSame
+      pour du ===) : en cas d'échec, le message ne montre aucune des deux
+      valeurs ("Failed asserting that false is true"), juste qu'une
+      comparaison a échoué — assertEquals/assertSame affiche le diff exact
+      entre attendu et obtenu.
+    severity: INFO
+    languages: [php]
+    metadata:
+      famille: tests
+      confiance: haute
+      outils: "aucun équivalent Sonar direct"
+    pattern-either:
+      - pattern: $this->assertTrue($A == $B)
+      - pattern: $this->assertTrue($A === $B)
+      - pattern: self::assertTrue($A == $B)
+      - pattern: self::assertTrue($A === $B)
+    paths:
+      exclude:
+        - "semgrep/php-commun.php"
