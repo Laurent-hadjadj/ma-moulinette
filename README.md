@@ -1,12 +1,12 @@
 # 🧩 Ma-Moulinette
 
-[![Version](https://img.shields.io/badge/version-2.12.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.13.0-blue)](CHANGELOG.md)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.12-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![Symfony](https://img.shields.io/badge/Symfony-8.1.13-000000?logo=symfony&logoColor=white)](https://symfony.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Tests](https://img.shields.io/badge/tests-5035%20passed-success?logo=phpunit&logoColor=white)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
-[![Assertions](https://img.shields.io/badge/assertions-13103-success)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
-[![Coverage](https://img.shields.io/badge/coverage-82.47%25-brightgreen)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Tests](https://img.shields.io/badge/tests-5195%20passed-success?logo=phpunit&logoColor=white)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Assertions](https://img.shields.io/badge/assertions-13588-success)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Coverage](https://img.shields.io/badge/coverage-82.92%25-brightgreen)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
 [![PHPStan](https://img.shields.io/badge/PHPStan-level%207-blueviolet?logo=php&logoColor=white)](https://phpstan.org/)
 [![Licence](https://img.shields.io/badge/licence-AGPL%203.0-blue)](LICENSE)
 
@@ -15,7 +15,7 @@
 ┃┃┃┃┃┃━━┃┃━━┃┗━┛┃\
 ┃┗┛┗┛┃━━┃┃━━┃┏━━┛\
 ┗┓┏┓┏┛━┏┫┣┓━┃┃\
-━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.12.0 Release on December 2026 !
+━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.13.0 Release on December 2026 !
 
 **Ma-Moulinette** est une application web open-source dont l’objectif est de **simplifier la consultation et le suivi des indicateurs de qualité logicielle** collectés depuis un serveur **SonarQube**.
 
@@ -26,7 +26,7 @@ Elle s’appuie sur les **API publiques** de SonarQube et est **compatible** ave
 - SonarQube **10 LTA**
 - SonarQube **2024 LTA**
 - SonarQube **2025 LTA**
-- SonarQube **2026** (2026-10)
+- SonarQube **2026** (2026-12)
 
 > [!NOTE]
 > L'application est compatible pour la version 8 et 9 avec l'extension track-logger-method-1.4.0-RELEASE et avec la version track-logger-method-2.0.0-RELEASE pour SonarQube 10 , 2024, 2025 et 2026.
@@ -44,7 +44,7 @@ _
 > | `10` | 10.7 | Clôturée |
 > | `2024` | 24.12.0 | Clôturée |
 > | `2025` | 25.12.0 | Clôturée |
-> | `2026` | *(en cours — pas encore de LTA finale)* | Année en cours, voir ci-dessus |
+> | `2026` | *26.5.0* | Année en cours, voir ci-dessus |
 >
 > ⚠️ À mettre à jour lors du passage à l'année 2027 :\
 > Ajouter une ligne `2027` et fixer la LTA finale de la ligne 2026 dans ce tableau.
@@ -113,7 +113,7 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 Aujourd’hui, **Ma-Moulinette** est une application stable et évolutive, utilisée dans différents contextes (formation, évaluation continue, démonstration).
 
-La **version 2.12.0** corrige plusieurs anomalies signalées après la mise en production de la 2.11.0 : page Activity (message de fraîcheur en faux positif permanent, blocs « par heure »/« Semaine » vides en début de semaine), Dependency-Check (socle perdu sur ingest idempotent, historique illisible) et page Projet (dénombrement des violations faussé par les sévérités INFO) — voir [CHANGELOG.md](CHANGELOG.md).
+La **version 2.13.0** ajoute le module **Semgrep** (4ᵉ pipeline de sécurité, import manuel de rapport JSON, historique, dashboard et rapport PDF) et une nouvelle page **Sécurité** regroupant Dependency-Check/npm audit/Semgrep, en plus de correctifs sur `/statistiques/projet` (colonnes Dependency-Check) et sur Dependency-Check Mutualisables (filtre par socle) — voir [CHANGELOG.md](CHANGELOG.md).
 
 ### ✅ Fonctionnalités disponibles
 
