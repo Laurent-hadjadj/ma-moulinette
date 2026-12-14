@@ -1,12 +1,12 @@
 {
-    "generated_at": "2026-12-13T13:45:51+00:00",
+    "generated_at": "2026-12-14T17:58:13+00:00",
     "cloc": {
         "php": {
             "fichier": 370,
             "code": 64646,
-            "comment": 28739,
+            "comment": 28717,
             "vide": 11379,
-            "total": 104764
+            "total": 104742
         },
         "html": {
             "fichier": 178,
@@ -17,10 +17,10 @@
         },
         "js": {
             "fichier": 102,
-            "code": 11994,
-            "comment": 5034,
-            "vide": 1942,
-            "total": 18970
+            "code": 12019,
+            "comment": 5039,
+            "vide": 1949,
+            "total": 19007
         },
         "css": {
             "fichier": 43,
@@ -31,17 +31,17 @@
         },
         "sql": {
             "fichier": 93,
-            "code": 3591,
-            "comment": 1958,
+            "code": 3593,
+            "comment": 1960,
             "vide": 842,
-            "total": 6391
+            "total": 6395
         },
         "migration": {
-            "fichier": 35,
-            "code": 1785,
-            "comment": 562,
-            "vide": 349,
-            "total": 2696
+            "fichier": 37,
+            "code": 1855,
+            "comment": 586,
+            "vide": 361,
+            "total": 2802
         }
     },
     "tests": {

@@ -1,6 +1,6 @@
 # 🧩 Ma-Moulinette
 
-[![Version](https://img.shields.io/badge/version-2.13.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.13.1-blue)](CHANGELOG.md)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.12-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![Symfony](https://img.shields.io/badge/Symfony-8.1.13-000000?logo=symfony&logoColor=white)](https://symfony.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -15,7 +15,7 @@
 ┃┃┃┃┃┃━━┃┃━━┃┗━┛┃
 ┃┗┛┗┛┃━━┃┃━━┃┏━━┛
 ┗┓┏┓┏┛━┏┫┣┓━┃┃
-━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.13.0 Release on December 2026 !
+━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.13.1 Release on December 2026 !
 
 **Ma-Moulinette** est une application web open-source dont l’objectif est de **simplifier la consultation et le suivi des indicateurs de qualité logicielle** collectés depuis un serveur **SonarQube**.
 
@@ -86,7 +86,7 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 Aujourd’hui, **Ma-Moulinette** est une application stable et évolutive, utilisée dans différents contextes (formation, évaluation continue, démonstration).
 
-La **version 2.13.0** ajoute le module **Semgrep** (4ᵉ pipeline de sécurité, import manuel de rapport JSON, historique, dashboard et rapport PDF) et une nouvelle page **Sécurité** regroupant Dependency-Check/npm audit/Semgrep, en plus de correctifs sur `/statistiques/projet` (colonnes Dependency-Check) et sur Dependency-Check Mutualisables (filtre par socle) — voir [CHANGELOG.md](CHANGELOG.md).
+La **version 2.13.1** corrige 6 pages où un attribut `onclick`/`onchange`/`onsubmit` inline restait bloqué silencieusement par le CSP (`script-src` sans `unsafe-inline`) : filtres Dependency-Check/Semgrep sans effet, confirmation de suppression Actuator jamais déclenchée — remplacés par des gestionnaires jQuery `.on(...)`. La **version 2.13.0** ajoute le module **Semgrep** (4ᵉ pipeline de sécurité, import manuel de rapport JSON, historique, dashboard et rapport PDF) et une nouvelle page **Sécurité** regroupant Dependency-Check/npm audit/Semgrep, en plus de correctifs sur `/statistiques/projet` (colonnes Dependency-Check) et sur Dependency-Check Mutualisables (filtre par socle) — voir [CHANGELOG.md](CHANGELOG.md).
 
 ### ✅ Fonctionnalités disponibles
 

@@ -4,6 +4,18 @@ Toutes les évolutions notables de Ma-Moulinette sont documentées dans ce fichi
 
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), et ce projet adhère (au mieux, l'historique antérieur à cette convention restant dans son style d'origine) au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.13.1] - 14-12-2026
+
+### Corrigé
+
+- onclick/onchange inline interdits par le CSP sur les pages :
+
+  - **dependency_check/dashboard.html.twig** : filtres socle + groupe → onchange retirés, gestionnaire `$('#socle-filter, #groupe-filter').on('change', ...)` ajouté dans `index-dependency-check-dashboard.js`.
+  - **dependency_check/projet_history.html.twig** : case « show-no-change » → gestionnaire ajouté dans `index-dependency-check-history.js`.
+  - **semgrep/historique.html.twig** : même case, même pattern → `index-semgrep-historique.js`.
+  - **actuator/index.html.twig** : `onsubmit="return confirm(...)"` retiré, remplacé par une classe `js-form-supprimer-actuator` sur le `<form>` et un `$('.js-form-supprimer-actuator').on('submit', ...)` avec `e.preventDefault()` si annulé, dans `index-actuator.js` — la confirmation avant suppression refonctionne.
+  - **clean-code/synthese.html.twig** + **owasp/detail.html.twig** : `onclick="history.back()"` sur le lien « Retour » → gestionnaire `.on('click', ...)` ajouté dans `index-clean-code.js` et `index-owasp.js`.
+
 ## [2.13.0] - 13-12-2026
 
 ### Ajouté
