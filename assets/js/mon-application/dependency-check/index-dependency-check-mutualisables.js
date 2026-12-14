@@ -77,6 +77,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
+/* Filtres : soumission automatique du formulaire au changement */
+$('#socle-filter, #hide-via-socle').on('change', function () {
+    this.form.submit();
+});
+
 /* Ouverture de la modale "Méthode de calcul du JH" */
 $('.js-ouvrir-methodology-jh').on('click', () => {
     modalSafe.open('#dc-jh-methodology-modal');

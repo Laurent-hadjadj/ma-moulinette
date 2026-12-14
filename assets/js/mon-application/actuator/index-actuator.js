@@ -26,3 +26,10 @@ import 'motion-ui';
 
 import '../../common/foundation.js';
 import '../../auth/details.js';
+
+/* Confirmation avant suppression définitive d'une fiche Actuator */
+$('.js-form-supprimer-actuator').on('submit', function (e) {
+    if (!window.confirm('Supprimer définitivement cette fiche Actuator ?')) {
+        e.preventDefault();
+    }
+});

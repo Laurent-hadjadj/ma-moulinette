@@ -133,7 +133,7 @@ https://github.com/Laurent-hadjadj/ma-moulinette
         <form method="GET" action="{{ path('dc_projet_history', {'group': project_group, 'artifact': project_artifact}) }}" class="margin-bottom-1">
             <div class="display-flex gap-05 flex-align-items-center dc-checkbox-row-height">
                 <input type="checkbox" id="show-no-change" name="show_no_change" value="1"
-                    {{ show_no_change ? 'checked' : '' }} onchange="this.form.submit()"
+                    {{ show_no_change ? 'checked' : '' }}
                     class="margin-bottom-0">
                 <label for="show-no-change" class="open-sans margin-bottom-0 cursor-pointer">
                     Voir le détail de tous les scans <span class="badge-level unknown">Y COMPRIS SANS CHANGEMENT</span>

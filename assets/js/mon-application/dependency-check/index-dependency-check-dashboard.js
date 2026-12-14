@@ -356,6 +356,11 @@ const buildDonut = function(d) {
   });
 }
 
+/* Filtres : soumission automatique du formulaire au changement */
+$('#socle-filter, #groupe-filter').on('change', function () {
+  this.form.submit();
+});
+
 /* Ouverture / fermeture des modales "Applications impactées" (une par CVE récente) */
 $('.js-ouvrir-dc-new-cve').on('click', function () {
   modalSafe.open(`#${$(this).data('modal-id')}`);

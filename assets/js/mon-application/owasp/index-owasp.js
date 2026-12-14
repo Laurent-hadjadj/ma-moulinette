@@ -1517,3 +1517,9 @@ $('#bouton-ouvrir-comparaison-owasp').on('click', function () {
 $('#bouton-fermer-comparaison-owasp').on('click', function () {
   modalSafe.close('#compare-owasp-modal');
 });
+
+/** Retour à la page précédente (historique navigateur) plutôt que le href statique */
+$('#bouton-retour-precedent').on('click', function (e) {
+  e.preventDefault();
+  history.back();
+});
