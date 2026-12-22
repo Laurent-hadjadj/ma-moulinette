@@ -14,6 +14,7 @@
 namespace App\Controller\DependencyCheck;
 
 use App\Controller\Traits\AppUserAware;
+use App\Entity\DcScan;
 use App\Repository\{DcCveRepository, DcDependencyRepository, DcFindingRepository, DcScanRepository};
 use App\Service\DependencyCheck\{DcExecutiveAnalyticsService, SocleVersionParser};
 use App\Service\{MesProjets, PdfExportService};
@@ -34,7 +35,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * MODIF 2026-05-08 : pages web OWASP DependencyCheck.
  *
  * 3 pages :
- *  - /dependency-check                                  -> index : liste projets scannes
+ *  - /dependency-check                                 -> index : liste projets scannes
  *  - /dependency-check/projet/{group}/{artifact}/{vers} -> detail d'un scan
  *  - /dependency-check/dashboard                        -> vue agrégée cross-projets
  *
@@ -600,6 +601,9 @@ class DependencyCheckPageController extends AbstractController
         $topCwes = $this->dcAnalytics->computeTopCwes($findings, 10);
         $topFamilies = $this->dcAnalytics->computeFamilyDepsBreakdown($findings, 10);
 
+        // MODIF 2026-12-20 : dépendances ajoutées par rapport au socle - même calcul que la page exécutive.
+        $archetypeData = $this->computeArchetypeDependencyData($scan, $findings);
+
         /**
          * alignement avec generateSuiviPdf."?type=... pilote la mention bas-de-page
          * + texte du filigrane. "?watermark=on|off prime sur RAPPORT_PDF_WATERMARK_MODE (env). */
@@ -622,6 +626,9 @@ class DependencyCheckPageController extends AbstractController
                 'top_deps'         => $topDeps,
                 'top_cwes'         => $topCwes,
                 'top_families'     => $topFamilies,
+                'archetype_scan'             => $archetypeData['archetype_scan'],
+                'archetype_new_deps_grouped' => $archetypeData['archetype_new_deps_grouped'],
+                'archetype_extra_dep_count'  => $archetypeData['archetype_extra_dep_count'],
             ],
             $documentType,
             $watermarkOverride,
@@ -1678,10 +1685,7 @@ class DependencyCheckPageController extends AbstractController
          * MODIF 2026-05-12 : retrouve le scan archetype/parent-POM correspondant pour afficher
          * un lien dans la cellule "Archetype" du bloc Contexte. null si l'app est standalone
          * (pas de parent_label) ou si le scan archetype n'est pas en base (cas SCAN MISSING). */
-        $render['archetype_scan'] = $this->scanRepository->findArchetypeScan(
-            $scan->getParentLabel(),
-            $scan->getParentVersion()
-        );
+        $render = array_merge($render, $this->computeArchetypeDependencyData($scan, $findings));
 
         // Sections analytiques (déléguées à DcExecutiveAnalyticsService)
         $render['severity_counts']   = $this->dcAnalytics->computeCriticityCounts($findings);
@@ -1768,6 +1772,53 @@ class DependencyCheckPageController extends AbstractController
             return [];
         }
         return $result['liste'];
+    }
+
+    /**
+     * [Description for computeArchetypeDependencyData]
+     *
+     * MODIF 2026-12-20 : dépendances ajoutées par l'équipe de dev par rapport au socle — réutilise
+     * computeScanDiff() (déjà en place pour les diffs intra/inter-versions de la page exécutive)
+     * avec le scan du socle comme référence au lieu d'un scan antérieur, puis
+     * computeTopDepsBreakdown() pour regrouper par dépendance (1 ligne/dépendance, sévérité max +
+     * compteurs par sévérité) plutôt qu'1 ligne par CVE. Ne couvre que les dépendances portant au
+     * moins une CVE (seules celles-ci sont persistées à l'ingestion, cf.
+     * DependencyCheckIngester) ; archetype_extra_dep_count (dep_count_total, lui, compte aussi les
+     * dépendances saines). Partagé entre la page exécutive et le rapport PDF (même tableau).
+     *
+     * @param DcScan $scan
+     * @param array<int, array<string, mixed>> $findings
+     *
+     * @return array{archetype_scan: ?DcScan, archetype_dependency_diff: ?array<string, mixed>, archetype_new_deps_grouped: array<int, array<string, mixed>>, archetype_extra_dep_count: ?int}
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    private function computeArchetypeDependencyData(DcScan $scan, array $findings): array
+    {
+        $archetypeScan = $this->scanRepository->findArchetypeScan(
+            $scan->getParentLabel(),
+            $scan->getParentVersion()
+        );
+
+        if ($archetypeScan === null) {
+            return [
+                'archetype_scan' => null,
+                'archetype_dependency_diff' => null,
+                'archetype_new_deps_grouped' => [],
+                'archetype_extra_dep_count' => null,
+            ];
+        }
+
+        $archetypeFindings = $this->fetchFindingsOrEmpty((int) $archetypeScan->getId());
+        $dependencyDiff    = $this->dcAnalytics->computeScanDiff($archetypeFindings, $findings);
+
+        return [
+            'archetype_scan' => $archetypeScan,
+            'archetype_dependency_diff' => $dependencyDiff,
+            'archetype_new_deps_grouped' => $this->dcAnalytics->computeTopDepsBreakdown($dependencyDiff['new'], PHP_INT_MAX),
+            'archetype_extra_dep_count' => $scan->getDepCountTotal() - $archetypeScan->getDepCountTotal(),
+        ];
     }
 
     /**

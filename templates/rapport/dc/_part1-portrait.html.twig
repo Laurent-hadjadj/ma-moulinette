@@ -3,220 +3,265 @@
 {% set top_deps = data.top_deps ?? [] %}
 {% set top_cwes = data.top_cwes ?? [] %}
 {% set top_families = data.top_families ?? [] %}
+{% set archetype_scan = data.archetype_scan ?? null %}
+{% set archetype_new_deps_grouped = data.archetype_new_deps_grouped ?? [] %}
+{% set archetype_extra_dep_count = data.archetype_extra_dep_count ?? null %}
 {% set project_label = data.project_group ~ ':' ~ data.project_artifact ~ ':' ~ data.project_version %}
 
 <!DOCTYPE html>
 <html lang="fr" dir="ltr">
 
-<head>
-    <meta charset="UTF-8">
-    <title>Rapport DC — Portrait 1</title>
-    {{ include('rapport/dc/_styles.html.twig') }}
-</head>
+    <head>
+        <meta charset="UTF-8">
+        <title>Rapport DC — Portrait 1</title>
+        {{ include('rapport/dc/_styles.html.twig') }}
+    </head>
 
-<body>
+    <body>
 
-    {# === Page de garde === #}
-    <div class="cover">
-        <img class="logo-cover" src="data:image/png;base64,{{ logoBase64 }}" alt="Logo">
-        <h1>Rapport OWASP<br>DependencyCheck</h1>
-        <div class="subtitle">Analyse des vulnérabilités de dépendances</div>
+        {# === Page de garde === #}
+        <div class="cover">
+            <img class="logo-cover" src="data:image/png;base64,{{ logoBase64 }}" alt="Logo">
+            <h1>Rapport OWASP<br>DependencyCheck</h1>
+            <div class="subtitle">Analyse des vulnérabilités de dépendances</div>
 
-        <div class="project-block">
-            <div class="pname">{{ data.project_artifact }}</div>
-            <div class="pgroup">{{ data.project_group }}</div>
-            <div class="pversion">Version {{ data.project_version }}</div>
+            <div class="project-block">
+                <div class="pname">{{ data.project_artifact }}</div>
+                <div class="pgroup">{{ data.project_group }}</div>
+                <div class="pversion">Version {{ data.project_version }}</div>
+            </div>
+
+            {% if scan %}
+            <div class="meta">
+                Scan effectué le {{ scan.scanDate|date('d/m/Y à H:i') }}
+                {% if scan.engineVersion %}
+                — Engine OWASP DC
+                {{ scan.engineVersion }}
+                {% endif %}
+            </div>
+            {% endif %}
+            <div class="meta">Document généré le {{ "now"|date('d/m/Y à H:i') }}</div>
         </div>
 
         {% if scan %}
-        <div class="meta">
-            Scan effectué le {{ scan.scanDate|date('d/m/Y à H:i') }}
-            {% if scan.engineVersion %}
-            — Engine OWASP DC
-            {{ scan.engineVersion }}
+
+        {# === Executive summary (nouvelle page) === #}
+        <div class="page-break-before">
+            <header class="header">
+                <img class="logo" src="data:image/png;base64,{{ logoBase64 }}" alt="Logo">
+                <div class="header-title">
+                    <h2>Synthèse executive</h2>
+                    <div class="subtitle">{{ project_label }}</div>
+                </div>
+            </header>
+
+            {% if data.findings_error is defined and data.findings_error %}
+            <div class="warning-box">
+                <strong>⚠️ Données incomplètes.</strong> La récupération des vulnérabilités a échoué au moment de la génération de ce rapport. La liste des vulnérabilités et les indicateurs qui en dépendent peuvent être incomplets ou vides.
+            </div>
+            {% endif %}
+
+            <h2>Identification</h2>
+            <table class="info-grid">
+                <th></th>
+                <tr>
+                    <td class="label">Projet</td>
+                    <td><strong>{{ data.project_artifact }}</strong></td>
+                </tr>
+                <tr>
+                    <td class="label">Group ID</td>
+                    <td>{{ data.project_group }}</td>
+                </tr>
+                <tr>
+                    <td class="label">Version</td>
+                    <td>{{ data.project_version }}</td>
+                </tr>
+                <tr>
+                    <td class="label">Date du scan</td>
+                    <td>{{ scan.scanDate|date('d/m/Y H:i') }}</td>
+                </tr>
+                <tr>
+                    <td class="label">Engine OWASP DependencyCheck</td>
+                    <td>{{ scan.engineVersion ?: '—' }}</td>
+                </tr>
+            </table>
+
+            <h2>Synthèse globale</h2>
+            <table class="synthese">
+                <tr>
+                    <th>Indicateur</th>
+                    <th class="stat-value">Valeur</th>
+                </tr>
+                <tr>
+                    <td>Dépendances analysées</td>
+                    <td class="stat-value">{{ scan.depCountTotal }}</td>
+                </tr>
+                <tr>
+                    <td>Dépendances vulnérables</td>
+                    <td class="stat-value">{{ scan.depCountVulnerable }}</td>
+                </tr>
+                <tr>
+                    <td>Total CVE détectées</td>
+                    <td class="stat-value">{{ scan.cveCountTotal }}</td>
+                </tr>
+            </table>
+
+            <h2>Répartition par sévérité</h2>
+            <table class="synthese">
+                <tr>
+                    <th>Sévérité</th>
+                    <th class="stat-value">Nombre</th>
+                </tr>
+                <tr>
+                    <td><span class="sev sev-critical">CRITICAL</span></td>
+                    <td class="stat-value">{{ scan.cveCountCritical }}</td>
+                </tr>
+                <tr>
+                    <td><span class="sev sev-high">HIGH</span></td>
+                    <td class="stat-value">{{ scan.cveCountHigh }}</td>
+                </tr>
+                <tr>
+                    <td><span class="sev sev-medium">MEDIUM</span></td>
+                    <td class="stat-value">{{ scan.cveCountMedium }}</td>
+                </tr>
+                <tr>
+                    <td><span class="sev sev-low">LOW</span></td>
+                    <td class="stat-value">{{ scan.cveCountLow }}</td>
+                </tr>
+                <tr>
+                    <td><span class="sev sev-info">INFO</span></td>
+                    <td class="stat-value">{{ scan.cveCountInfo }}</td>
+                </tr>
+            </table>
+
+            {% if top_deps|length > 0 %}
+            <h2>Top {{ top_deps|length }} des dépendances vulnérables</h2>
+            <p class="footnote">Classement par nombre de CVE détectées sur ce scan.</p>
+            <table class="top-table">
+                <thead>
+                    <tr>
+                        <th class="num">#</th>
+                        <th>Dépendance</th>
+                        <th class="version-col">Version</th>
+                        <th class="nb">Nb CVE</th>
+                        <th class="nb">Dont critique</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in top_deps %}
+                    <tr>
+                        <td class="num">{{ loop.index }}</td>
+                        <td><strong>{{ d.label }}</strong></td>
+                        <td class="version-col">{{ d.version ?: '—' }}</td>
+                        <td class="nb">{{ d.nb_cves }}</td>
+                        <td class="nb">{{ d.nb_critical }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            {% if top_cwes|length > 0 %}
+            <h2 class="page-break-before">Top {{ top_cwes|length }} des familles CWE</h2>
+            <p class="footnote">CWE = catégorie type de faiblesse logicielle (cf. glossaire).</p>
+            <table class="top-table">
+                <thead>
+                    <tr>
+                        <th class="num">#</th>
+                        <th>CWE</th>
+                        <th class="nb">Occurrences</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in top_cwes %}
+                    <tr>
+                        <td class="num">{{ loop.index }}</td>
+                        <td><strong>{{ c.cwe }}</strong></td>
+                        <td class="nb">{{ c.nb }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            {% if top_families|length > 0 %}
+            <h2>Top {{ top_families|length }} des familles de dépendances</h2>
+            <p class="footnote">Regroupement par famille technologique (ex. Spring Framework, Jackson, Apache CXF).
+                Classement par nombre total de CVE (pas par CVSS).</p>
+            <table class="top-table">
+                <thead>
+                    <tr>
+                        <th class="num">#</th>
+                        <th>Famille</th>
+                        <th>Dépendances</th>
+                        <th class="nb">Nb CVE</th>
+                        <th class="nb">Dont critique</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fam in top_families %}
+                    <tr>
+                        <td class="num">{{ loop.index }}</td>
+                        <td><strong>{{ fam.family }}</strong></td>
+                        <td>
+                            {% for d in fam.deps %}
+                                {{ d.label }}{{ d.version ? ' ' ~ d.version : '' }}{{ not loop.last ? ', ' : '' }}
+                            {% endfor %}
+                        </td>
+                        <td class="nb">{{ fam.nb_cves }}</td>
+                        <td class="nb">{{ fam.nb_critical }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+
+            {# === Dépendances ajoutées par rapport au socle (MODIF 2026-12-14) === #}
+            {% if scan.parentLabel is not null and scan.parentVersion is not null %}
+            <h2 class="page-break-before">Dépendances ajoutées par rapport au socle</h2>
+            {% if archetype_scan is null %}
+            <div class="warning-box">
+                <strong>⚠️ Comparaison indisponible.</strong> Socle déclaré ({{ scan.parentLabel }}
+                v{{ scan.parentVersion }}) mais son scan n'est pas en base.
+            </div>
+            {% else %}
+            <p class="footnote"><strong>{{ archetype_extra_dep_count }}</strong> dépendance{{ archetype_extra_dep_count != 1 ? 's' }}
+                en plus par rapport au socle ({{ archetype_scan.depCountTotal }} dépendances), dont <strong>{{ archetype_new_deps_grouped|length }}</strong> avec au moins une CVE connue (détail ci-dessous)
+                — les autres sont saines, non détaillées individuellement.</p>
+            {% if archetype_new_deps_grouped|length == 0 %}
+            <p class="footnote">Aucune dépendance vulnérable ajoutée par rapport au socle.</p>
+            {% else %}
+            <table class="top-table">
+                <thead>
+                    <tr>
+                        <th>Dépendance</th>
+                        <th class="version-col">Version</th>
+                        <th>Sév. max</th>
+                        <th class="nb">CRITICAL</th>
+                        <th class="nb">HIGH</th>
+                        <th class="nb">MEDIUM</th>
+                        <th class="nb">LOW</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in archetype_new_deps_grouped %}
+                    <tr>
+                        <td><strong>{{ d.product }}</strong></td>
+                        <td class="version-col">{{ d.version ?: '—' }}</td>
+                        <td><span class="sev sev-{{ d.sev_max|lower }}">{{ d.sev_max }}</span></td>
+                        <td class="nb">{{ d.nb_critical }}</td>
+                        <td class="nb">{{ d.nb_high }}</td>
+                        <td class="nb">{{ d.nb_medium }}</td>
+                        <td class="nb">{{ d.nb_low }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+            {% endif %}
             {% endif %}
         </div>
         {% endif %}
-        <div class="meta">Document généré le {{ "now"|date('d/m/Y à H:i') }}</div>
-    </div>
 
-    {% if scan %}
-
-    {# === Executive summary (nouvelle page) === #}
-    <div class="page-break-before">
-        <header class="header">
-            <img class="logo" src="data:image/png;base64,{{ logoBase64 }}" alt="Logo">
-            <div class="header-title">
-                <h2>Synthèse executive</h2>
-                <div class="subtitle">{{ project_label }}</div>
-            </div>
-        </header>
-
-        {% if data.findings_error is defined and data.findings_error %}
-        <div class="warning-box">
-            <strong>⚠️ Données incomplètes.</strong> La récupération des vulnérabilités a échoué au moment de la
-            génération de ce rapport. La liste des vulnérabilités et les indicateurs qui en dépendent peuvent être
-            incomplets ou vides.
-        </div>
-        {% endif %}
-
-        <h2>Identification</h2>
-        <table class="info-grid">
-            <th></th>
-            <tr>
-                <td class="label">Projet</td>
-                <td><strong>{{ data.project_artifact }}</strong></td>
-            </tr>
-            <tr>
-                <td class="label">Group ID</td>
-                <td>{{ data.project_group }}</td>
-            </tr>
-            <tr>
-                <td class="label">Version</td>
-                <td>{{ data.project_version }}</td>
-            </tr>
-            <tr>
-                <td class="label">Date du scan</td>
-                <td>{{ scan.scanDate|date('d/m/Y H:i') }}</td>
-            </tr>
-            <tr>
-                <td class="label">Engine OWASP DependencyCheck</td>
-                <td>{{ scan.engineVersion ?: '—' }}</td>
-            </tr>
-        </table>
-
-        <h2>Synthèse globale</h2>
-        <table class="synthese">
-            <tr>
-                <th>Indicateur</th>
-                <th class="stat-value">Valeur</th>
-            </tr>
-            <tr>
-                <td>Dépendances analysées</td>
-                <td class="stat-value">{{ scan.depCountTotal }}</td>
-            </tr>
-            <tr>
-                <td>Dépendances vulnérables</td>
-                <td class="stat-value">{{ scan.depCountVulnerable }}</td>
-            </tr>
-            <tr>
-                <td>Total CVE détectées</td>
-                <td class="stat-value">{{ scan.cveCountTotal }}</td>
-            </tr>
-        </table>
-
-        <h2>Répartition par sévérité</h2>
-        <table class="synthese">
-            <tr>
-                <th>Sévérité</th>
-                <th class="stat-value">Nombre</th>
-            </tr>
-            <tr>
-                <td><span class="sev sev-critical">CRITICAL</span></td>
-                <td class="stat-value">{{ scan.cveCountCritical }}</td>
-            </tr>
-            <tr>
-                <td><span class="sev sev-high">HIGH</span></td>
-                <td class="stat-value">{{ scan.cveCountHigh }}</td>
-            </tr>
-            <tr>
-                <td><span class="sev sev-medium">MEDIUM</span></td>
-                <td class="stat-value">{{ scan.cveCountMedium }}</td>
-            </tr>
-            <tr>
-                <td><span class="sev sev-low">LOW</span></td>
-                <td class="stat-value">{{ scan.cveCountLow }}</td>
-            </tr>
-            <tr>
-                <td><span class="sev sev-info">INFO</span></td>
-                <td class="stat-value">{{ scan.cveCountInfo }}</td>
-            </tr>
-        </table>
-
-        {% if top_deps|length > 0 %}
-        <h2>Top {{ top_deps|length }} des dépendances vulnérables</h2>
-        <p class="footnote">Classement par nombre de CVE détectées sur ce scan.</p>
-        <table class="top-table">
-            <thead>
-                <tr>
-                    <th class="num">#</th>
-                    <th>Dépendance</th>
-                    <th class="version-col">Version</th>
-                    <th class="nb">Nb CVE</th>
-                    <th class="nb">Dont critique</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for d in top_deps %}
-                <tr>
-                    <td class="num">{{ loop.index }}</td>
-                    <td><strong>{{ d.label }}</strong></td>
-                    <td class="version-col">{{ d.version ?: '—' }}</td>
-                    <td class="nb">{{ d.nb_cves }}</td>
-                    <td class="nb">{{ d.nb_critical }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% endif %}
-
-        {% if top_cwes|length > 0 %}
-        <h2 class="page-break-before">Top {{ top_cwes|length }} des familles CWE</h2>
-        <p class="footnote">CWE = catégorie type de faiblesse logicielle (cf. glossaire).</p>
-        <table class="top-table">
-            <thead>
-                <tr>
-                    <th class="num">#</th>
-                    <th>CWE</th>
-                    <th class="nb">Occurrences</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for c in top_cwes %}
-                <tr>
-                    <td class="num">{{ loop.index }}</td>
-                    <td><strong>{{ c.cwe }}</strong></td>
-                    <td class="nb">{{ c.nb }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% endif %}
-
-        {% if top_families|length > 0 %}
-        <h2>Top {{ top_families|length }} des familles de dépendances</h2>
-        <p class="footnote">Regroupement par famille technologique (ex. Spring Framework, Jackson, Apache CXF).
-            Classement par nombre total de CVE (pas par CVSS).</p>
-        <table class="top-table">
-            <thead>
-                <tr>
-                    <th class="num">#</th>
-                    <th>Famille</th>
-                    <th>Dépendances</th>
-                    <th class="nb">Nb CVE</th>
-                    <th class="nb">Dont critique</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for fam in top_families %}
-                <tr>
-                    <td class="num">{{ loop.index }}</td>
-                    <td><strong>{{ fam.family }}</strong></td>
-                    <td>
-                        {% for d in fam.deps %}
-                            {{ d.label }}{{ d.version ? ' ' ~ d.version : '' }}{{ not loop.last ? ', ' : '' }}
-                        {% endfor %}
-                    </td>
-                    <td class="nb">{{ fam.nb_cves }}</td>
-                    <td class="nb">{{ fam.nb_critical }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {% endif %}
-    </div>
-    {% endif %}
-
-</body>
-
+    </body>
 </html>

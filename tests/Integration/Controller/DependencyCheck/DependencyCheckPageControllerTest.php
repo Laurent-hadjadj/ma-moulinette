@@ -245,6 +245,40 @@ class DependencyCheckPageControllerTest extends WebTestCase
         $this->assertGreaterThan(1000, strlen($body), 'Un PDF valide fait au moins quelques KB');
     }
 
+    public function testProjetPdfIncludesArchetypeDependenciesSectionWhenSocleDeclared(): void
+    {
+        $this->seedScanWithSocle(
+            'fr.ma-moulinette',
+            'socle-test',
+            '9.0',
+            '2026-05-01T08:00:00+02:00',
+            parentLabel: '',
+            parentVersion: '',
+        );
+        $socleScan = $this->em->getRepository(DcScan::class)->findOneBy([
+            'projectGroup' => 'fr.ma-moulinette', 'projectArtifact' => 'socle-test', 'projectVersion' => '9.0',
+        ]);
+        $this->assertNotNull($socleScan);
+        $socleScan->setDepCountTotal(40);
+        $this->em->flush();
+
+        $this->seedMinimalFixture();
+        $scan = $this->em->getRepository(DcScan::class)->findOneBy([
+            'projectGroup' => 'fr.ma-moulinette', 'projectArtifact' => 'demo', 'projectVersion' => '1.0',
+        ]);
+        $this->assertNotNull($scan);
+        $scan->setParentLabel('fr.ma-moulinette:socle-test')->setParentVersion('9.0');
+        $this->em->flush();
+
+        $this->client->request('GET', '/dependency-check/projet/fr.ma-moulinette/demo/1.0/pdf');
+        $response = $this->client->getResponse();
+
+        $this->assertSame(200, $response->getStatusCode());
+        $body = (string) $response->getContent();
+        $this->assertStringStartsWith('%PDF-', $body, 'Le contenu doit commencer par les magic bytes PDF');
+        $this->assertGreaterThan(1000, strlen($body), 'Un PDF valide fait au moins quelques KB');
+    }
+
     /* MODIF 2026-05-10 : meme règle 403 sur le PDF
      * project-scoped (anti-IDOR). */
     public function testProjetPdfReturns403ForProjectOutsideAcl(): void
@@ -538,6 +572,60 @@ class DependencyCheckPageControllerTest extends WebTestCase
         $body = (string) $this->client->getResponse()->getContent();
         $this->assertStringContainsString('Comparaison vs version antérieure', $body);
         $this->assertStringContainsString('1.0', $body, 'La version précédente doit apparaître');
+    }
+
+    public function testExecutiveShowsExtraDependenciesVsSocleWhenArchetypeScanExists(): void
+    {
+        // Socle : scan sans finding, 40 dépendances au total (seedScanWithSocle met 50 par
+        // défaut - surchargé juste après pour avoir un écart non nul avec l'app).
+        $this->seedScanWithSocle(
+            'fr.ma-moulinette',
+            'socle-test',
+            '9.0',
+            '2026-05-01T08:00:00+02:00',
+            parentLabel: '',
+            parentVersion: '',
+        );
+        $socleScan = $this->em->getRepository(DcScan::class)->findOneBy([
+            'projectGroup' => 'fr.ma-moulinette', 'projectArtifact' => 'socle-test', 'projectVersion' => '9.0',
+        ]);
+        $this->assertNotNull($socleScan);
+        $socleScan->setDepCountTotal(40);
+        $this->em->flush();
+
+        // App héritant du socle : 50 dépendances, 1 finding absent du socle.
+        $this->seedMinimalFixture();
+        $scan = $this->em->getRepository(DcScan::class)->findOneBy([
+            'projectGroup' => 'fr.ma-moulinette', 'projectArtifact' => 'demo', 'projectVersion' => '1.0',
+        ]);
+        $this->assertNotNull($scan);
+        $scan->setParentLabel('fr.ma-moulinette:socle-test')->setParentVersion('9.0');
+        $this->em->flush();
+
+        $this->client->request('GET', '/dependency-check/projet/fr.ma-moulinette/demo/1.0/executive');
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $body = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('Dépendances ajoutées par rapport au socle', $body);
+        $this->assertStringContainsString('10</strong> dépendance', $body); // 50 - 40
+        // Regroupé par dépendance (pas 1 ligne par CVE) : le produit apparaît, pas l'id de CVE brut.
+        $this->assertStringContainsString('amqp-client', $body);
+    }
+
+    public function testExecutiveShowsCalloutWhenSocleDeclaredButScanMissing(): void
+    {
+        $this->seedMinimalFixture();
+        $scan = $this->em->getRepository(DcScan::class)->findOneBy([
+            'projectGroup' => 'fr.ma-moulinette', 'projectArtifact' => 'demo', 'projectVersion' => '1.0',
+        ]);
+        $this->assertNotNull($scan);
+        // Socle déclaré mais jamais scanné en base (cas "SCAN MISSING").
+        $scan->setParentLabel('fr.ma-moulinette:socle-jamais-scanne')->setParentVersion('1.0');
+        $this->em->flush();
+
+        $this->client->request('GET', '/dependency-check/projet/fr.ma-moulinette/demo/1.0/executive');
+        $this->assertSame(200, $this->client->getResponse()->getStatusCode());
+        $body = (string) $this->client->getResponse()->getContent();
+        $this->assertStringContainsString('scan n\'est pas en base', $body);
     }
 
     /* ====================================================================
