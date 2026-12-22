@@ -64,6 +64,19 @@ class CodeApplicationJsonExporter
             'project_key' => $r['maven_key'],
             'code_apli'   => $r['code_app'],
         ], $result['liste']);
+        $nbCodes = count($rows);
+
+        /**
+         * Entrée de traçabilité en tête de fichier - sans project_key ni
+         * code_apli valides, donc ignorée silencieusement par
+         * UpdateSonarqubeTagsCommand::loadBusinessTagMap() (comme toute
+         * entrée incomplète), sans aucune modification de son côté. Permet
+         * de distinguer un fichier régénéré ici d'un fichier déposé à la main.
+         */
+        array_unshift($rows, [
+            '_genere_le'  => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->format('c'),
+            '_genere_par' => 'Page /admin/codes-applicatifs (CodeApplicationJsonExporter)',
+        ]);
 
         $json = json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
         if ($json === false) {
@@ -78,7 +91,7 @@ class CodeApplicationJsonExporter
 
         $this->logger->info('[CodeApplication] ℹ️ Fichier de tags métier régénéré.', [
             'path' => $this->path,
-            'nb_codes' => count($rows),
+            'nb_codes' => $nbCodes,
         ]);
 
         return ['code' => 200, 'erreur' => ''];

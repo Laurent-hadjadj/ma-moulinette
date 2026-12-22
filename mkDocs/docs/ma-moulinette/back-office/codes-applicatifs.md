@@ -7,15 +7,19 @@ Page d'administration du code applicatif (« code APP ») par projet, poussé co
 <!-- markdownlint-disable MD046 -->
 ```mermaid
 flowchart LR
+    Refresh["🔄 Actualiser (Accueil)<br/>ROLE_REFERENTIAL"] --> Projets[("💾 liste_projet<br/>maven_key, name, tags")]
+    Refresh --> Sync["syncFromListeProjetTags()"]
+    Sync -->|"tags[1], si jamais<br/>édité depuis la page"| Db
     Home["🏠 Accueil /admin<br/>ROLE_BATCH"] --> Page["🏷️ /admin/codes-applicatifs"]
     Page -->|GET| List["📋 /api/secure/admin/codes-applicatifs/list"]
     Page -->|POST| Save["💾 /api/secure/admin/codes-applicatifs/enregistrer"]
-    List --> Projets[("💾 liste_projet<br/>maven_key, name, tags")]
+    List --> Projets
     List --> Db[("💾 code_application")]
     Save --> Db
     Save --> Export["CodeApplicationJsonExporter"]
     Export --> Fichier[("📄 var/liste_code_appli.json")]
     Fichier --> Cron["⏰ app:sonar:update-tags<br/>quotidien, 00h30"]
+    Cron -->|"remplace les tags<br/>(pas un ajout)"| Projets
 ```
 <!-- markdownlint-enable MD046 -->
 
@@ -54,6 +58,11 @@ Modale "Code applicatif"
 
 Une ligne par projet ayant un code renseigné (`maven_key`, `code_app`, `modifie_par`, `date_modification`).
 **Pas de clé étrangère vers `liste_projet`** : cette table est entièrement vidée puis réinsérée à chaque rafraîchissement depuis l'API SonarQube (bouton « Actualiser » de l'Accueil) — une FK bloquerait ce rafraîchissement ou perdrait les codes déjà saisis. La jointure (nom, tags, code) se fait uniquement côté application, par `maven_key`, à l'affichage.
+
+**Synchronisation automatique** : à chaque « Actualiser », `CodeApplicationRepository::syncFromListeProjetTags()` aligne `code_app` sur le 2<sup>e</sup> tag SonarQube (`tags[1]`) courant — ajout, changement de valeur, ou suppression (`code_app` repasse alors à NULL) — mais **uniquement pour les projets jamais édités depuis cette page** (ligne absente, ou créée par cette synchronisation elle-même, repérée via `modifie_par = sonarqube-sync@ma-moulinette.fr`). La source de vérité dépend de qui a touché en dernier :
+
+- **Jamais édité depuis la page** → SonarQube reste la référence : tout changement de son tag métier remonte au refresh suivant, sans ça un tag posé/modifié/retiré directement sur SonarQube ne serait jamais reflété ici, et finirait par être écrasé silencieusement par `app:sonar:update-tags` (remplacement intégral des tags du projet, pas un ajout).
+- **Déjà édité depuis la page** (`modifie_par` = un vrai compte) → c'est l'inverse, la page pilote désormais SonarQube via le fichier JSON : un refresh ne touche plus jamais cette ligne, même si le tag est retouché à la main sur SonarQube entre-temps.
 
 ## 4️⃣ 📄 Régénération du fichier JSON
 

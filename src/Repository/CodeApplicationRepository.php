@@ -29,6 +29,9 @@ class CodeApplicationRepository extends ServiceEntityRepository
 {
     private static string $noDataBase = 'La connexion à la base de données a échoué.';
 
+    /** Auteur conventionnel des lignes créées par backfillFromListeProjetTags(), jamais une saisie manuelle. */
+    private static string $sonarSyncAuteur = 'sonarqube-sync@ma-moulinette.fr';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, CodeApplication::class);
@@ -175,5 +178,81 @@ class CodeApplicationRepository extends ServiceEntityRepository
         }
 
         return ['code' => 200, 'erreur' => ''];
+    }
+
+    /**
+     * [Description for syncFromListeProjetTags]
+     *
+     * Aligne code_application sur le 2e tag SonarQube (tags[1], le tag métier)
+     * de chaque projet de liste_projet, mais UNIQUEMENT pour les projets dont la
+     * ligne n'existe pas encore, ou dont la ligne existante a été créée par cette
+     * même synchronisation (modifie_par = l'auteur conventionnel ci-dessus) -
+     * jamais une ligne éditée depuis /admin/codes-applicatifs par un vrai compte.
+     * Un 3e tag éventuel est ignoré.
+     *
+     * Tant qu'un projet n'a jamais été repris en main depuis la page,
+     * SonarQube reste la source de vérité : tout changement de son tag métier
+     * (ajout, modification, ou suppression - code_app repasse alors à NULL)
+     * doit remonter au refresh suivant, sinon on afficherait un code qui n'a
+     * plus cours sur SonarQube. Dès qu'un humain édite la ligne depuis la page,
+     * c'est l'inverse : la page pilote SonarQube via le fichier JSON +
+     * app:sonar:update-tags, un refresh ne doit plus jamais écraser ce choix,
+     * même si le tag est retouché à la main sur SonarQube entre-temps.
+     *
+     * À appeler après chaque rafraîchissement de liste_projet (bouton Actualiser
+     * de l'Accueil).
+     *
+     * @return array{code: 200, nb_modifies: int, erreur: string}|array{code: 500, erreur: string}|array{code: 23505, erreur: string}
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    public function syncFromListeProjetTags(): array
+    {
+        $connection = $this->getEntityManager()->getConnection();
+
+        try {
+            $rows = $connection->executeQuery(
+                <<<SQL
+                    SELECT lp.maven_key, lp.tags, ca.code_app AS code_app_actuel
+                    FROM ma_moulinette.liste_projet lp
+                    LEFT JOIN ma_moulinette.code_application ca ON ca.maven_key = lp.maven_key
+                    WHERE ca.maven_key IS NULL OR ca.modifie_par = :auteur_sync
+                    SQL,
+                ['auteur_sync' => self::$sonarSyncAuteur]
+            )->fetchAllAssociative();
+
+            $nbModifies = 0;
+            foreach ($rows as $row) {
+                $tags = json_decode((string) $row['tags'], true) ?: [];
+                $tagMetier = (isset($tags[1]) && $tags[1] !== '') ? (string) $tags[1] : null;
+
+                if ($tagMetier === $row['code_app_actuel']) {
+                    continue;
+                }
+
+                $connection->executeStatement(
+                    <<<SQL
+                        INSERT INTO ma_moulinette.code_application (maven_key, code_app, modifie_par, date_modification)
+                        VALUES (:maven_key, :code_app, :modifie_par, CURRENT_TIMESTAMP(0))
+                        ON CONFLICT (maven_key) DO UPDATE SET
+                            code_app = EXCLUDED.code_app,
+                            modifie_par = EXCLUDED.modifie_par,
+                            date_modification = EXCLUDED.date_modification
+                        WHERE ma_moulinette.code_application.modifie_par = :modifie_par
+                        SQL,
+                    [
+                        'maven_key'   => $row['maven_key'],
+                        'code_app'    => $tagMetier,
+                        'modifie_par' => self::$sonarSyncAuteur,
+                    ]
+                );
+                $nbModifies++;
+            }
+        } catch (\Throwable $e) {
+            return $this->handleDatabaseException($e);
+        }
+
+        return ['code' => 200, 'nb_modifies' => $nbModifies, 'erreur' => ''];
     }
 }

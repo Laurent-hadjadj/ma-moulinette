@@ -20,7 +20,8 @@ use \Symfony\Component\Routing\Attribute\Route;
 use Psr\Log\LoggerInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\{ListeProjet, Properties};
-use App\Service\{ClientService, UrlBuilderService};
+use App\Repository\CodeApplicationRepository;
+use App\Service\{ClientService, CodeApplicationJsonExporter, UrlBuilderService};
 
 /**
  * [Description ApiAccueilController]
@@ -43,6 +44,8 @@ class ApiAccueilController extends AbstractController
         private LoggerInterface $logger,
         private EntityManagerInterface $em,
         private UrlBuilderService $urlBuilder,
+        private CodeApplicationRepository $codeApplicationRepository,
+        private CodeApplicationJsonExporter $codeApplicationJsonExporter,
     ) {}
 
     /**
@@ -235,6 +238,37 @@ class ApiAccueilController extends AbstractController
             'private' => $private,
             'sans_tags' => $emptyTags
         ]);
+
+        /**
+         * MODIF 2026-12-22 : aligne les codes applicatifs jamais édités depuis
+         * /admin/codes-applicatifs sur le 2e tag SonarQube courant (tag métier) -
+         * SonarQube reste leur source de vérité tant qu'aucun utilisateur ne les a
+         * repris en main. Sans ça, un tag métier posé/modifié/retiré directement
+         * sur SonarQube ne remonterait jamais, et app:sonar:update-tags finirait
+         * par l'effacer (remplacement intégral des tags, pas un
+         * ajout). Best-effort : un échec ici ne doit jamais faire échouer le
+         * rafraîchissement principal de la liste des projets.
+         */
+        $sync = $this->codeApplicationRepository->syncFromListeProjetTags();
+        if ($sync['code'] !== 200) {
+            $this->logger->warning('[Accueil-projet] ⚠️ Échec de la synchronisation des codes applicatifs.', [
+                'code' => $sync['code'],
+                'erreur' => $sync['erreur'],
+            ]);
+        } elseif ($sync['nb_modifies'] > 0) {
+            $this->logger->info('[Accueil-projet] ℹ️ Codes applicatifs alignés depuis SonarQube.', [
+                'nb_modifies' => $sync['nb_modifies'],
+            ]);
+
+            /** Fichier régénéré seulement si la synchronisation a réellement changé une ligne. */
+            $export = $this->codeApplicationJsonExporter->export();
+            if ($export['code'] !== 200) {
+                $this->logger->warning('[Accueil-projet] ⚠️ Échec de la régénération du fichier de tags métier.', [
+                    'code' => $export['code'],
+                    'erreur' => $export['erreur'],
+                ]);
+            }
+        }
 
         return new JsonResponse([
             'code' => 200,

@@ -178,7 +178,8 @@ class CodeApplicationControllerTest extends WebTestCase
         $exportPath = static::getContainer()->getParameter('sonar_tags.business_tag_file_path');
         $this->assertFileExists($exportPath);
         $exported = json_decode((string) file_get_contents($exportPath), true);
-        $ligne = current(array_filter($exported, static fn(array $r) => $r['project_key'] === self::MAVEN_KEY));
+        $this->assertArrayHasKey('_genere_le', $exported[0], 'La 1ère entrée doit être la traçabilité de génération.');
+        $ligne = current(array_filter($exported, static fn(array $r) => ($r['project_key'] ?? null) === self::MAVEN_KEY));
         $this->assertNotFalse($ligne, 'Le fichier régénéré doit contenir le projet enregistré.');
         $this->assertSame('App Test', $ligne['code_apli']);
     }
