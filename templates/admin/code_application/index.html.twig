@@ -1,0 +1,79 @@
+{% set title = "Codes applicatifs" %}
+{% set description = "Code applicatif (tag métier Sonar) par projet" %}
+{% set bottom = "footer-fixed footer-fixed-small" %}
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+    {# Chargement de la section HEAD #}
+    <head>
+        <title>{{ title }}</title>
+        {{ include('head.html.twig') }}
+        {# Chargement des assets JS et CSS #}
+        {% block importmap %}
+            {{ importmap('code-application') }}
+        {% endblock %}
+    </head>
+
+    <body dir="ltr">
+        {# no-script #}
+        {{ include('no-script.html.twig') }}
+        {# Chargement de la section header #}
+        {{ include('header.html.twig') }}
+
+        {# Message d'information php #}
+        {{ include('_message.html.twig') }}
+
+        <header class="grid-container margin-top-2">
+            <nav id="fil-ariane" aria-label="Fil d'Ariane, vous êtes ici">
+                <ol class="claire-hand breadcrumbs">
+                    <li><a href="{{ path('accueil', {}) }}">Accueil</a></li>
+                    <li aria-current="page">Codes applicatifs</li>
+                </ol>
+            </nav>
+        </header>
+
+        <main id="main-content" class="code-application margin-bottom-4">
+            <div class="grid-container">
+                <h2 class="h4 claire-hand"><span aria-hidden="true">🏷️</span> Codes applicatifs</h2>
+
+                <div class="callout alert-callout-border info margin-bottom-1">
+                    <p class="open-sans font-size-085 margin-bottom-0">
+                        <span aria-hidden="true">ℹ️</span> Code applicatif ("code APP") par projet, poussé comme tag métier sur SonarQube par <code>app:sonar:update-tags</code>.
+                        <br>
+                        Un enregistrement ici régénère directement le fichier de tags métier lu par cette commande — plus besoin de le déposer à la main.
+                    </p>
+                </div>
+
+                <div class="grid-x grid-margin-x margin-bottom-1">
+                    <div class="cell medium-6">
+                        <label for="code-application-filtre-projet" class="open-sans"><strong>Filtrer par projet</strong></label>
+                        <input type="text" id="code-application-filtre-projet" class="open-sans" placeholder="ex. Miam">
+                    </div>
+                    <div class="cell medium-6">
+                        <label for="code-application-filtre-tag" class="open-sans"><strong>Filtrer par tag</strong></label>
+                        <input type="text" id="code-application-filtre-tag" class="open-sans" placeholder="ex. ma-moulinette">
+                    </div>
+                </div>
+
+                <table id="code-application-table" class="open-sans hover">
+                    <thead>
+                        <tr>
+                            <th class="code-application-col-maven">Clé Maven</th>
+                            <th class="code-application-col-projet">Projet</th>
+                            <th class="code-application-col-tag">Tag</th>
+                            <th class="code-application-col-code">Code APP</th>
+                            <th class="code-application-col-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="js-code-application-tbody"
+                        data-csrf-token="{{ csrf_token('code_application') }}">
+                        <tr><td colspan="5">Chargement…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+
+        {{ include('admin/code_application/_modal_code_application.html.twig') }}
+
+        {{ include('footer.html.twig') }}
+    </body>
+</html>

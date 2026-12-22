@@ -1,0 +1,7 @@
+---
+# Surcharge test : chemin d'écriture dédié pour CodeApplicationJsonExporter.
+# Sans cette surcharge, les tests Integration écraseraient le vrai
+# var/liste_code_appli.json (donnée client, jamais versionnée) - %kernel.project_dir%
+# est le même répertoire quel que soit APP_ENV, seul ce fichier change.
+parameters:
+    sonar_tags.business_tag_file_path: '%kernel.project_dir%/var/liste_code_appli.test.json'

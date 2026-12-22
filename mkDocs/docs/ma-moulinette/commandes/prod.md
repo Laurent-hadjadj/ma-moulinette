@@ -140,6 +140,12 @@ Le groupe SonarQube d'un projet est détecté **directement par son nom**, parmi
     ⚠️ **Confidentialité** : ce fichier contient de vraies clés Maven client. `var/` est ignoré par git (sûr), mais `migrations/` est versionné et **public** (dépôt GitHub) — `liste_code_appli.json` y est exclu par précaution dans `migrations/.gitignore`, mais aucun autre fichier contenant de vraies données client ne doit jamais y être enregistré.
     <!-- markdownlint-enable MD046 -->
 
+    **Page d'administration (`/admin/codes-applicatifs`, `ROLE_BATCH`)** : depuis la version 2.14.0, ce fichier n'a plus besoin d'être déposé/édité à la main — la page liste les projets de `liste_projet` (nom, clé
+    Maven, tags) avec un champ de saisie pour le code applicatif, et régénère `var/liste_code_appli.json` à chaque enregistrement (`CodeApplicationJsonExporter`, table `code_application`).
+    La commande `app:sonar:update-tags` elle-même n'a eu aucune modification, elle relit le même fichier qu'avant. Migration ponctuelle des codes déjà présents dans le fichier vers la table :
+    `bin/console app:code-application:import-legacy` (une seule fois, au déploiement de cette page - sans elle, le 1er enregistrement fait depuis la page régénérerait le fichier sans les codes déjà renseignés).
+    Le dépôt manuel du fichier reste possible en secours (ex. restauration d'urgence), la commande ne fait aucune distinction entre les deux origines.
+
 ## 6️⃣ 🔁 `app:collecte:run`
 
 **Objectif** : déclenche les traitements automatiques Ma-Moulinette en appelant l'API publique de l'application (récupère la liste des traitements non démarrés, puis démarre chacun). Pensé pour être piloté par un ordonnanceur externe via son code de retour.

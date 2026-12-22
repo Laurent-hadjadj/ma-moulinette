@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##           Create INDEXES                       ##
-##           V2.10.0 - 13/12/2026                  ##
+##           V2.11.0 - 20/12/2026                  ##
 ##                                                ##
 ####################################################*/
 
@@ -27,6 +27,7 @@
 --- 2026-10-26 : Ajout des indexes pour la table accessibility.
 --- 2026-11-24 : Ajout des indexes pour la table cron_supervision
 --- 2026-12-13 : Ajout des indexes pour la table semgrep_rule, semgrep_scan, semgrep_finding.
+--- 2026-12-20 : Ajout des indexes pour la table code_application.
 
 
 -- ⚠️ Le script doit être lancé avec l'utilisateur propriétaire du schema
@@ -377,3 +378,10 @@ CREATE INDEX IF NOT EXISTS idx_semgrep_scan_recent ON ma_moulinette.semgrep_scan
 CREATE INDEX IF NOT EXISTS idx_semgrep_finding_scan ON ma_moulinette.semgrep_finding(scan_id);
 CREATE INDEX IF NOT EXISTS idx_semgrep_finding_rule ON ma_moulinette.semgrep_finding(rule_id);
 CREATE INDEX IF NOT EXISTS idx_semgrep_finding_severity ON ma_moulinette.semgrep_finding(severity_at_scan);
+
+-- ===============================================
+-- INDEXES: ma_moulinette.code_application (ajouté 20/12/2026)
+-- ===============================================
+
+-- Index sur maven_key (déjà couvert par la contrainte UNIQUE, indexé explicitement par cohérence)
+CREATE INDEX IF NOT EXISTS idx_code_application_maven_key ON ma_moulinette.code_application(maven_key);

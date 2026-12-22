@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##           Create COMMENTS                      ##
-##           V3.9.0 - 13/12/2026                  ##
+##           V3.10.0 - 20/12/2026                 ##
 ##                                                ##
 ####################################################*/
 
@@ -34,6 +34,7 @@
 --- 2026-10-27 : Remplacement des commentaires des 60 colonnes a1..a10/aN_blocker..minor + source de la table owasp par categories/module_frontend/backend/autre.
 --- 2026-11-24 : Ajout de la table cron_supervision.
 --- 2026-12-13 : Ajout des commentaires pour la table semgrep_rule, semgrep_scan, semgrep_finding.
+--- 2026-12-20 : Ajout des commentaires pour la table code_application.
 
 
 -- ⚠️ Le script doit être lancé avec l'utilisateur propriétaire du schema
@@ -1389,3 +1390,12 @@ COMMENT ON COLUMN ma_moulinette.semgrep_scan.nb_rules_checked IS 'Nombre de règ
 COMMENT ON TABLE  ma_moulinette.semgrep_finding IS 'Jointure binaire scan x rule (pas de dimension "dependency" comme DependencyCheck/npm audit : un finding Semgrep est un emplacement de code, pas une dépendance).';
 COMMENT ON COLUMN ma_moulinette.semgrep_finding.severity_at_scan IS 'Sévérité Semgrep native (ERROR/WARNING/INFO), distincte de semgrep_rule.rule_severity (Critical/Major/Minor).';
 COMMENT ON COLUMN ma_moulinette.semgrep_finding.resolution_reason IS 'Motif de triage saisi avec le commentaire obligatoire au marquage faux positif (sera_corrige/faux_positif/ne_sera_pas_corrige/autre) - stats et piste d''audit.';
+
+-- ============================================
+-- TABLE code_application (ajouté 20/12/2026)
+-- ============================================
+
+COMMENT ON TABLE  ma_moulinette.code_application IS 'Code applicatif ("code APP") par projet, utilisé comme tag métier par app:sonar:update-tags - remplace le dépôt manuel du JSON. Pas de FK vers liste_projet (table vidée/réinsérée à chaque rafraîchissement SonarQube).';
+COMMENT ON COLUMN ma_moulinette.code_application.code_app IS 'Code applicatif saisi par un gestionnaire - NULL/vide = pas de tag métier pour ce projet.';
+COMMENT ON COLUMN ma_moulinette.code_application.modifie_par IS 'Courriel de l''utilisateur ayant saisi/modifié le code pour la dernière fois.';
+COMMENT ON COLUMN ma_moulinette.code_application.date_modification IS 'Date de la dernière modification du code applicatif.';

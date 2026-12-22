@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##           Create TABLES                        ##
-##           V2.5.0 - 13/12/2026                  ##
+##           V2.6.0 - 20/12/2026                  ##
 ##                                                ##
 ####################################################*/
 
@@ -15,6 +15,7 @@
 --- 2026-10-15 : Correction clé d'unicité zap_rule (alert_ref au lieu de pluginid).
 --- 2026-11-24 : Ajout de la table cron_supervision.
 --- 2026-12-13 : Ajout des indexes pour la table semgrep_rule etsemgrep_finding.
+--- 2026-12-20 : Ajout de la contrainte d'unicité pour la table code_application.
 
 
 -- ⚠️ Le script doit être lancé avec l'utilisateur propriétaire du schema
@@ -71,7 +72,8 @@ ALTER TABLE ma_moulinette.batch
 ADD CONSTRAINT ck_batch_execution
   CHECK (execution IN ('ON','OFF'));
 
-/* MODIF 2026-05-05 : alignement DDL <-> entity Doctrine.
+/**
+ * MODIF 2026-05-05 : alignement DDL <-> entity Doctrine.
  * GroupeUtilisateur::$groupeUtilisateur (#[ORM\Column(unique: true)]) et
  * GroupeUtilisateur::$groupeId (#[ORM\Column(unique: true)]) annotes UNIQUE cote ORM,
  * mais aucune contrainte UNIQUE n'existait au niveau DDL. */
@@ -294,3 +296,9 @@ ALTER TABLE ma_moulinette.semgrep_finding
     REFERENCES ma_moulinette.semgrep_scan(id) ON DELETE CASCADE,
   ADD CONSTRAINT fk_semgrep_finding_rule FOREIGN KEY (rule_id)
     REFERENCES ma_moulinette.semgrep_rule(id) ON DELETE RESTRICT;
+
+-- code_application (ajouté 20/12/2026) : 1 ligne par projet (maven_key unique).
+-- Pas de FK vers liste_projet, volontairement : cette table est entièrement
+-- vidée/réinsérée à chaque rafraîchissement depuis l'API SonarQube.
+ALTER TABLE ma_moulinette.code_application
+  ADD CONSTRAINT uq_code_application_maven_key UNIQUE (maven_key);
