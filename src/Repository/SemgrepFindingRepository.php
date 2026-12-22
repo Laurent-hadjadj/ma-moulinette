@@ -194,16 +194,16 @@ class SemgrepFindingRepository extends ServiceEntityRepository
     /**
      * [Description for groupByRule]
      *
-     * Un finding Semgrep réel est souvent répété des dizaines de fois sur un même projet
-     * (même règle, fichiers différents) : la liste brute devient vite illisible. Vue groupée
-     * par règle — une ligne par rule_reference, avec son nombre d'occurrences actives et de
-     * faux positifs — pour l'affichage par défaut. Une règle entièrement traitée en faux
-     * positif (occurrences actives = 0) reste listée : sinon plus aucun moyen de la
-     * retrouver pour décocher.
+     * Un finding Semgrep réel est souvent répété des dizaines de fois sur un même
+     * projet (même règle, fichiers différents) : la liste brute devient vite
+     * illisible. Vue groupée par règle — une ligne par rule_reference, avec son
+     * nombre d'occurrences actives et de faux positifs — pour l'affichage par
+     * défaut. Une règle entièrement traitée en faux positif (occurrences actives =
+     * 0) reste listée : sinon plus aucun moyen de la retrouver pour décocher.
      *
      * @param int $scanId
      *
-     * @return array{code: 200, liste: array<int, array<string, mixed>>, erreur: string}|array {code: 500, erreur: string}|array{code: 23505, erreur: string}
+     * @return array{code: 200, liste: array<int, array<string, mixed>>, erreur: string}|array{code: 500, erreur: string}|array{code: 23505, erreur: string}
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
