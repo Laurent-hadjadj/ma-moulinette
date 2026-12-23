@@ -18,7 +18,7 @@ use App\Entity\InformationProjet;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * [Description IsValideMavenKey]
+ * Valide le format d'une clé Maven et vérifie sa présence en base (`information`/`historique`).
  */
 class IsValideMavenKey
 {
@@ -27,7 +27,6 @@ class IsValideMavenKey
     ) {}
 
     /**
-     * [Description for isValide]
      * Vérifie si le projet est présent dans la base
      * @http 200 : ok
      * @http 404 : pas de projet trouvé
@@ -52,8 +51,6 @@ class IsValideMavenKey
     }
 
     /**
-     * [Description for isValideHistorique]
-     *
      * @param string $mavenKey
      *
      * @return array<int|string, mixed>

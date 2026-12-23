@@ -14,8 +14,6 @@
 namespace App\Exception;
 
 /**
- * [Description LogDirectoryNotFoundException]
- *
  * Le dossier des journaux configuré est introuvable ou illisible.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>

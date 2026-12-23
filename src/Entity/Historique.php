@@ -19,7 +19,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * [Description Historique]
+ * Historique des mesures qualité par version de projet (une ligne par
+ * maven_key + version + date_version), alimentée depuis les tables snapshot
+ * à l'enregistrement.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -83,7 +85,7 @@ class Historique
     // -------------------------
     // Version du serveur SonarQube
     // -------------------------
-    /* MODIF 2026-10-08 : nommée 'sonarqube_server_version', pas 'version_sonar' */
+    /* Nommée 'sonarqube_server_version', pas 'version_sonar'. */
     #[ORM\Column(
         name: 'sonarqube_server_version',
         type: Types::STRING,
@@ -290,9 +292,7 @@ class Historique
     #[Assert\PositiveOrZero]
     private ?int $xmlTodo = null;
 
-    /**
-     * MODIF 2026-05-06 : SonarQube remonte aussi des Web:S1135 (HTML/JSP/templates).
-     * Avant : compte agrège les "web_to.do" côté batch mais pas de persistance. */
+    /* SonarQube remonte aussi des Web:S1135 (HTML/JSP/templates). */
     #[ORM\Column(
         name: 'web_todo',
         type: Types::INTEGER,
@@ -364,9 +364,6 @@ class Historique
     #[Assert\PositiveOrZero]
     private ?int $ncloc = null;
 
-    /**
-     * MODIF 2026-05-05 : ajout de ncloc_language_distribution (présent en DDL historique.sql:62
-     * mais absent de l'entité). */
     #[ORM\Column(
         name: 'ncloc_language_distribution',
         type: Types::TEXT,
@@ -455,14 +452,6 @@ class Historique
     )]
     private ?float $branchCoverage = null;
 
-    /* MODIF 2026-05-16 : ajout propriété
-     * coverageRating, oubliée dans l’entité alors qu'elle existe dans le DDL
-     * (migrations/POSTGRESQL/20_tables/historique.sql) et qu'elle
-     * est référencée dans HistoriqueRepository::insertHistoriqueAjoutProjet
-     * (whitelist + $historiqueRatingColumns).
-     * Consequence du drift : doctrine:schema:update ne creait pas la colonne
-     * en DB test, et l'INSERT plantait avec SQLSTATE[42703] "colonne
-     * coverage_rating n'existe pas". */
     #[ORM\Column(
         name: 'coverage_rating',
         type: Types::STRING,
@@ -473,12 +462,8 @@ class Historique
     #[Assert\Choice(choices: ['A', 'B', 'C', 'D', 'E'])]
     private ?string $coverageRating = null;
 
-    /**
-     * MODIF 2026-05-06 : SonarQube renvoie line_coverage en pourcentage (ex: 18.2),
-     * et non pas en nombre de lignes. Bug : type INT + commentaire "Nombre total de
-     * ligne couverte" incohérents. Bascule en FLOAT/DOUBLE PRECISION pour aligner
-     * avec coverage et branch_coverage (qui sont aussi des pourcentages).
-     * Bug remonté le 2026-05-06 via SQLSTATE[22P02] sur la valeur '18.2'. */
+    /* SonarQube renvoie line_coverage en pourcentage (ex: 18.2), pas en nombre de
+     * lignes — type FLOAT, aligné avec coverage et branch_coverage. */
     #[ORM\Column(
         name: 'line_coverage',
         type: Types::FLOAT,
@@ -613,10 +598,6 @@ class Historique
     #[Assert\Range(min: 0, max: 100)]
     private ?float $duplicatedLinesDensity = null;
 
-    /**
-     * MODIF 2026-05-16 : ajout propriété duplicatedLinesRating, même bug que coverageRating
-     * (cf commentaire). Colonne présente dans le DDL (historique.sql l.93) et utilisée dans
-     * HistoriqueRepository whitelist + ratingColumns, mais absente de l'entité. */
     #[ORM\Column(
         name: 'duplicated_lines_rating',
         type: Types::STRING,
@@ -803,8 +784,8 @@ class Historique
     #[Assert\PositiveOrZero]
     private ?int $infoViolations = null;
 
-    /* MODIF 2026-10-06 : répartition par portée SonarQube (MAIN = code source,
-     * TEST = code de test), globale et par catégorie d'anomalie. */
+    /* Répartition par portée SonarQube (MAIN = code source, TEST = code de test),
+     * globale et par catégorie d'anomalie. */
     #[ORM\Column(name: 'scope_main', type: Types::INTEGER, nullable: true, options: ['comment' => 'Nombre total de problèmes sur le code source (scope MAIN)'])]
     #[Assert\PositiveOrZero]
     private ?int $scopeMain = null;
@@ -940,10 +921,8 @@ class Historique
     #[Assert\PositiveOrZero]
     private ?int $codeSmellInfo = null;
 
-    /**
-     * MODIF 2026-05-05 : DDL stocke en VARCHAR(255) (chaîne d'indicateurs SonarQube 10).
-     * Aligné depuis Types::INTEGER vers Types::STRING(255). Cohérent avec les autres *_issues
-     * de l'entité Historique qui sont déjà en STRING(255). */
+    /* Stocké en VARCHAR(255) (chaîne d'indicateurs SonarQube 10), cohérent avec
+     * les autres *_issues de l'entité. */
     #[ORM\Column(
         name: 'maintainability_issues',
         type: Types::STRING,
@@ -1295,10 +1274,9 @@ class Historique
     #[Assert\PositiveOrZero]
     private ?float $securityHotspotsReviewed = null;
 
-    /** MODIF 2026-10-11 : métriques "optionnelles" apparues entre SonarQube 26.3.0 et 26.9.0,
-     * pas encore documentées/LTS par SonarSource — valeur brute, pas de note A-E.
-     * Collectées via un appel séparé non bloquant (cf. BatchCollecteMesureController),
-     * donc toujours nullable. */
+    /* Métrique "optionnelle" (SonarQube 26.3-26.9, pas encore LTS) : valeur brute,
+     * pas de note A-E. Collectée via un appel séparé non bloquant
+     * (cf. BatchCollecteMesureController), donc toujours nullable. */
     #[ORM\Column(
         name: 'maintainability_issue_severity',
         type: Types::INTEGER,
@@ -1451,7 +1429,6 @@ class Historique
     private ?int $loggerDebug = null;
 
     // -----------------------------------------------
-    // MODIF 2026-05-17
     // Indicateurs SonarQube 10+ (clean code taxonomy)
     // -----------------------------------------------
     #[ORM\Column(name: 'cc_consistent', type: Types::INTEGER, nullable: true)]
@@ -1617,10 +1594,8 @@ class Historique
     #[Assert\Choice(choices: ['A', 'B', 'C', 'D', 'E'])]
     private ?string $ecoPythonRating = null;
 
-    // MODIF 2026-10-27 : accessibility_* (indicateur Accessibilité, tag SonarQube
-    // `accessibility`), global + détail par langage css/web/javascript/typescript —
-    // oublié lors de l'ajout initial de l'indicateur (colonnes présentes dans
-    // historique.sql/la whitelist du repository, mais jamais mappées ici).
+    // accessibility_* : indicateur Accessibilité (tag SonarQube `accessibility`),
+    // global + détail par langage css/web/javascript/typescript.
     #[ORM\Column(name: 'accessibility_anomalies', type: Types::INTEGER, nullable: true, options: ['comment' => "Accessibilité : nombre d'anomalies (OPEN, tag SonarQube accessibility), tous langages confondus"])]
     private ?int $accessibilityAnomalies = null;
 
@@ -1686,9 +1661,8 @@ class Historique
     // -------------------------
     // Mode de collecte et utilisateur
     // -------------------------
-    /** MODIF 2026-05-06 : ajout de REBUILD à la liste des modes de collecte possibles.
-     * REBUILD = version reconstituée depuis l'API SonarQube search_history (indicateurs partiels) ;
-     * COLLECTE = collecte à chaud (indicateurs complets) ;
+    /* REBUILD = version reconstituée depuis l'API SonarQube search_history
+     * (indicateurs partiels) ; COLLECTE = collecte à chaud (indicateurs complets) ;
      * TRAITEMENT MANUEL/AUTOMATIQUE = batch (indicateurs complets). */
     #[ORM\Column(
         name: 'mode_collecte',
@@ -1728,7 +1702,6 @@ class Historique
     #[Assert\NotNull]
     private \DateTimeImmutable $dateEnregistrement;
 
-    /* MODIF 2026-05-17 : getters/setters clean code */
     public function getCcConsistent(): ?int
     {
         return $this->ccConsistent;
@@ -2325,123 +2298,39 @@ class Historique
         return $this->mavenKey;
     }
 
-    /*
-     * Le générateur d'entity ne génère pas le setter pour une clé multiple
-        public function setMavenKey(string $mavenKey): self
-        {
-            $this->mavenKey = $mavenKey;
-            return $this;
-        }
-    */
-
-    /*
-     * Le générateur d'entity ne génère pas le setter pour une clé multiple
-        public function setVersion(string $version): self
-        {
-            $this->version = $version;
-            return $this;
-        }
-    */
-
-    /*
-     * Le générateur d'entity ne génère pas le setter pour une clé multiple
-        public function setDateVersion(string $dateVersion): self
-        {
-            $this->dateVersion = $dateVersion;
-            return $this;
-        }
-    */
-
-    /**
-     * [Description for setMavenKey]
-     *
-     * @param string $mavenKey
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setMavenKey(string $mavenKey): \App\Entity\Historique
     {
         $this->mavenKey = $mavenKey;
         return $this;
     }
 
-    /**
-     * [Description for setVersion]
-     *
-     * @param string $version
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setVersion(string $version): \App\Entity\Historique
     {
         $this->version = $version;
         return $this;
     }
 
-    /**
-     * [Description for setDateVersion]
-     *
-     * @param string $dateVersion
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setDateVersion(string $dateVersion): \App\Entity\Historique
     {
         $this->dateVersion = $dateVersion;
         return $this;
     }
 
-    /**
-     * [Description for getVersion]
-     *
-     * @return string|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getVersion(): ?string
     {
         return $this->version;
     }
 
-    /**
-     * [Description for getDateVersion]
-     *
-     * @return string|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getDateVersion(): ?string
     {
         return $this->dateVersion;
     }
 
-    /**
-     * [Description for getSonarqubeServerVersion]
-     *
-     * @return string
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getSonarqubeServerVersion(): string
     {
         return $this->sonarqubeServerVersion;
     }
 
-    /**
-     * [Description for setSonarqubeServerVersion]
-     *
-     * @param string $sonarqubeServerVersion
-     *
-     * @return static
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setSonarqubeServerVersion(string $sonarqubeServerVersion): static
     {
         $this->sonarqubeServerVersion = $sonarqubeServerVersion;
@@ -2449,27 +2338,11 @@ class Historique
         return $this;
     }
 
-    /**
-     * [Description for getNomProjet]
-     *
-     * @return string|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getNomProjet(): ?string
     {
         return $this->nomProjet;
     }
 
-    /**
-     * [Description for setNomProjet]
-     *
-     * @param string $nomProjet
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setNomProjet(string $nomProjet): \App\Entity\Historique
     {
         $this->nomProjet = $nomProjet;
@@ -2753,7 +2626,6 @@ class Historique
         return $this;
     }
 
-    /* MODIF 2026-05-05 : getter/setter ncloc_language_distribution. */
     public function getNclocLanguageDistribution(): ?string
     {
         return $this->nclocLanguageDistribution;
@@ -2864,7 +2736,6 @@ class Historique
         return $this;
     }
 
-    // MODIF 2026-05-16 : getter/setter pour la propriété coverageRating ajoutée (cf. commentaire en-tête de la propriété).
     public function getCoverageRating(): ?string
     {
         return $this->coverageRating;
@@ -3433,7 +3304,6 @@ class Historique
         return $this;
     }
 
-    /* MODIF 2026-05-05 : type aligné sur DDL VARCHAR(255). */
     public function getMaintainabilityIssues(): ?string
     {
         return $this->maintainabilityIssues;

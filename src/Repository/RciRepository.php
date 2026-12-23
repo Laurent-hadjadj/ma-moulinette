@@ -17,11 +17,10 @@ use App\Entity\Rci;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-/* MODIF 2026-09-25 : repository pour le détail par module (frontend/backend/
- * autre/inconnu) du RCI (Risk Criticality Index, plugin sonar-rci porté en
- * PHP). Snapshot courant, sur le modèle de CleanCodeRepository. */
-
 /**
+ * Détail par module (frontend/backend/autre/inconnu) du RCI (Risk Criticality Index, plugin
+ * sonar-rci porté en PHP). Snapshot courant, sur le modèle de CleanCodeRepository.
+ *
  * @extends ServiceEntityRepository<Rci>
  */
 class RciRepository extends ServiceEntityRepository
@@ -36,7 +35,7 @@ class RciRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -67,7 +66,6 @@ class RciRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for deleteRciMavenKey]
      * Supprime le détail RCI par module du projet.
      *
      * @param array<int|string, mixed> $map
@@ -95,7 +93,6 @@ class RciRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectMesuresRci]
      * Retourne le détail RCI par module d'un projet.
      *
      * @param array<int|string, mixed> $map
@@ -124,7 +121,6 @@ class RciRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertRci]
      * Insère le détail RCI par module d'un projet.
      *
      * @param array<int|string, mixed> $map

@@ -20,36 +20,18 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * [Description SecurityHeadersSubscriber]
+ * Pose les en-têtes de sécurité HTTP (CSP, anti-clickjacking, X-Content-Type-Options)
+ * et retire la fuite de version PHP (X-Powered-By). `script-src` est relâché
+ * uniquement en dev (`kernel.debug`) car la Web Debug Toolbar Symfony injecte du
+ * JS inline sans nonce ; absente en prod, la politique auditée n'est pas affaiblie.
  *
- * Pose les en-têtes de sécurité HTTP absents jusqu'ici (CSP, anti-clickjacking,
- * X-Content-Type-Options) et retire la fuite de version PHP (X-Powered-By) —
- * écarts confirmés par un scan ZAP actif complet le 16/10/2026 (voir
- * mkDocs/docs/ma-moulinette/developpement/securite.md). `script-src` est
- * relâché uniquement en dev (`kernel.debug`) car la Web Debug Toolbar Symfony
- * injecte du JS inline sans nonce — elle est déjà absente en prod, donc la
- * politique réellement auditée n'est pas affaiblie.
- *
- * MODIF 03/11/2026 : BUG CORRIGÉ — `script-src 'self'` (sans nonce ni
- * `'unsafe-inline'`) bloquait en réalité TOUT le JS applicatif en
- * environnement PROD sans debug (CSP active). asset-mapper rend `<script
- * type="importmap">` et le point d'entrée `<script type="module">` en
- * INLINE (pas de `src="..."`, vérifié dans `ImportMapRenderer::render()`),
- * jamais couvert par `'self'`. Reproduit sur la page de login, bouton
- * « Afficher le mot de passe » totalement inopérant, aucune anomalie dans
- * l'onglet Réseau des DevTools — le blocage CSP a lieu avant toute requête
- * HTTP, contrairement à un 404.
- *
- * Fix : un nonce (voir `App\Security\CspNonceProvider`, une valeur par
- * requête) est ajouté à `script-src` ET injecté dans le corps de la réponse
- * HTML sur ces 2 balises précises, par remplacement ciblé (pas de nonce côté
- * Twig : `ImportMapRenderer`, qui les génère, est une classe `@final` du
- * composant asset-mapper — l'étendre pour lui faire porter un attribut
- * supplémentaire casserait la règle PHPStan `class.extendsFinalByPhpDoc`.
- * Le polyfill `es-module-shims` (3ᵉ bloc de script inline, sans rapport
- * avec `<script type="importmap">`/`type="module">`) est désactivé par
- * ailleurs (`config/packages/asset_mapper.yaml`, `importmap_polyfill: false`)
- * — inutile sur les navigateurs réellement ciblés, ça évite d'avoir à le couvrir aussi.
+ * asset-mapper rend `<script type="importmap">` et le point d'entrée `<script
+ * type="module">` en INLINE (pas de `src="..."`), donc jamais couvert par
+ * `script-src 'self'` seul — un nonce (App\Security\CspNonceProvider, une valeur
+ * par requête) est ajouté à `script-src` ET injecté dans le corps de la réponse
+ * sur ces 2 balises, par remplacement ciblé plutôt que côté Twig : `ImportMapRenderer`,
+ * qui les génère, est `@final` dans asset-mapper (l'étendre casserait la règle
+ * PHPStan `class.extendsFinalByPhpDoc`).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -80,8 +62,6 @@ class SecurityHeadersSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * [Description for onKernelResponse]
-     *
      * @param ResponseEvent $event
      *
      * @return void
@@ -115,17 +95,11 @@ class SecurityHeadersSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * [Description for injectScriptNonce]
-     * Ajoute l'attribut `nonce` (même valeur que dans la CSP) sur toute
-     * balise <script> du rendu qui n'en porte pas déjà un — pas seulement
-     * les 2 balises inline générées par asset-mapper (`type="importmap"`/
-     * `type="module"`). Nécessaire aussi pour les balises <script src="...">
-     * rendues par du code vendor qu'on ne maîtrise pas (ex. EasyAdmin) :
-     * avec `'strict-dynamic'` actif, l'allow-listing par origine ('self')
-     * est désactivé par la CSP elle-même, seul un nonce/hash fait encore foi
-     * — voir le docblock de classe pour le pourquoi de cette approche par
-     * remplacement plutôt que par décoration de `ImportMapRenderer`
-     * (`@final`).
+     * Ajoute l'attribut `nonce` sur toute balise <script> du rendu qui n'en
+     * porte pas déjà un — y compris celles rendues par du code vendor non
+     * maîtrisé (ex. EasyAdmin) : avec `'strict-dynamic'` actif, la CSP
+     * désactive l'allow-listing par origine ('self'), seul un nonce/hash
+     * fait encore foi.
      *
      * @param Response $response
      *

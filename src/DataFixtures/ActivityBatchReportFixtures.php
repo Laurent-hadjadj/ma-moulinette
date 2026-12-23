@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : creation ActivityBatchReportFixtures
  * Contrat : 1 ligne avec task_count=12 et task_done=11 pour satisfaire
  * ActivityBatchReportKernelTest (findOneBy taskCount=12 : 1 résultat ;
  * findBy taskDone=11 : assertCount(1)).

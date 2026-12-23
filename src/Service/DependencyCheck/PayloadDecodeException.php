@@ -14,8 +14,7 @@
 namespace App\Service\DependencyCheck;
 
 /**
- * [Description PayloadDecodeException]
- * MODIF 2026-05-08 : exception portant un statut HTTP traduisible
+ * exception portant un statut HTTP traduisible
  * directement par le controller en JsonResponse.
  *
  * Permet a PayloadDecoder de remonter un code semantiquement correct

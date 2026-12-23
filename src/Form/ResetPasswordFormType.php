@@ -28,8 +28,6 @@ use App\Entity\Utilisateur;
 class ResetPasswordFormType extends AbstractType
 {
     /**
-     * [Description for buildForm]
-     *
      * @param FormBuilderInterface<Utilisateur|null> $builder
      * @param array<string, mixed> $options
      *
@@ -101,8 +99,6 @@ class ResetPasswordFormType extends AbstractType
     }
 
     /**
-     * [Description for configureOptions]
-     *
      * @param OptionsResolver $resolver
      *
      * @return void

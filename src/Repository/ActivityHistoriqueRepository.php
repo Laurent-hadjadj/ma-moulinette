@@ -58,7 +58,6 @@ class ActivityHistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertHistoriqueActivity]
      * On insère la liste de toutes les activités qui sont envoyé
      *
      * @param array<int, array{day: int, analyse: int, analyse_average: int|float, success: int,
@@ -101,7 +100,6 @@ class ActivityHistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for updateHistoriqueActivity]
      * On insérer la liste de toute les activities qui sont envoyé
      *
      * @param array<int, array{day: int, analyse: int, analyse_average: int|float, success: int,
@@ -148,7 +146,6 @@ class ActivityHistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectActivity]
      * On récupère la liste de toute les activities
      *
      * @return array<int|string, mixed>
@@ -184,7 +181,6 @@ class ActivityHistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countOlderThan]
      * Compte les lignes de activity_historique plus anciennes que $days jours
      * (purge RGPD, voir mkDocs/docs/ma-moulinette/conformite/rgpd.md section 13).
      *
@@ -207,7 +203,6 @@ class ActivityHistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for purge]
      * Supprime les lignes de activity_historique plus anciennes que $days jours
      * (purge RGPD).
      *

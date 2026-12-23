@@ -20,17 +20,16 @@ use App\Entity\{InformationProjet, Logger, LoggerDetail};
 use App\Service\{ClientService, UrlBuilderService, GetSonarVersionService};
 
 /**
- * [Description BatchCollecteLoggerController]
+ * Collecte les logs instrumentés par le plugin SonarQube track-logger-method
+ * (info/warn/error/debug), agrégés et en détail par fichier/framework.
  */
 class BatchCollecteLoggerController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = "sonar.url";
     private static string $trackLoggerMethod = 'track-logger-method:';
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -44,7 +43,6 @@ class BatchCollecteLoggerController extends AbstractController
     ) {}
 
     /**
-     * [Description for makeRequest]
      * Fonction générique pour executer une requête et retourner le résultat dans un tableau
      *
      * @param array<int|string, mixed> $queryParams
@@ -56,17 +54,9 @@ class BatchCollecteLoggerController extends AbstractController
      */
     private function makeRequest(array $queryParams): array
     {
-        /** Sécurisation de l'URL
-         * MODIF 2026-05-15 : endpoint corrigé.
-         * `/api/project_analyses/search` ne supporte PAS les paramètres
-         * `statuses=OPEN` + `rules=...` (qui appartiennent à
-         * `/api/issues/search`). En Sonar 9, l'API était permissive et
-         * silencieusement tolérait ces paramètres ignorés. En Sonar 10+
-         * la validation est stricte et retourne 400 :
-         * "Value of parameter 'statuses' (OPEN) must be one of: [P, U, L]".
-         * Le bon endpoint pour compter les issues d'une règle est
-         * `/api/issues/search` qui existe en Sonar 7+ et reste compatible
-         * 9 / 10 / 11+. */
+        // /api/project_analyses/search ne supporte pas statuses=OPEN + rules=... (propres
+        // à /api/issues/search) : toléré en Sonar 9, 400 en Sonar 10+. /api/issues/search
+        // est le bon endpoint, compatible 7+.
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/issues/search',
@@ -89,11 +79,8 @@ class BatchCollecteLoggerController extends AbstractController
             ];
         }
 
-        /**
-         * MODIF 2026-05-15 : on remonte aussi le tableau
-         * des issues (jusqu'a `ps=500`). En plus du `total` pour la table
-         * `logger` aggregate, ces issues serviront a peupler `logger_details`
-         * (1 ligne par occurrence, drill-down par fichier + framework). */
+        // Le tableau d'issues (jusqu'à ps=500) sert à peupler logger_details
+        // (1 ligne par occurrence, drill-down par fichier + framework).
         return [
             'total'  => $result['json']['paging']['total'] ?? -1,
             'issues' => $result['json']['issues'] ?? [],
@@ -101,9 +88,8 @@ class BatchCollecteLoggerController extends AbstractController
     }
 
     /**
-     * MODIF 2026-05-15 : parse une issue Sonar en row
-     * `logger_details`. Retourne null si la row est invalide (sans level
-     * ou sans file_path qui sont NOT NULL en BDD).
+     * Parse une issue Sonar en row `logger_details`. Retourne null si la row
+     * est invalide (sans level ou sans file_path qui sont NOT NULL en BDD).
      *
      * Défensif (compat plugin v1.x) : framework et line_number peuvent être
      * null sans rejeter la row.
@@ -149,10 +135,8 @@ class BatchCollecteLoggerController extends AbstractController
         $fileName  = basename($filePath);
         $className = pathinfo($fileName, PATHINFO_FILENAME); // ex: ApplicationExceptionHandler.java -> ApplicationExceptionHandler
 
-        // MODIF 07/11/2026 : BUG CORRIGÉ — `line` est absent (jamais `null`,
-        // absent de la clé) sur certaines issues SonarQube —
-        // la ligne reste pourtant connue de SonarQube, exposée via
-        // `textRange.startLine`. Replis sur ce champ avant d'abandonner.
+        // `line` est absent (jamais null, absent de la clé) sur certaines issues ;
+        // la ligne reste exposée via `textRange.startLine`, repli avant d'abandonner.
         $lineNumber = isset($issue['line'])
             ? (int) $issue['line']
             : (isset($issue['textRange']['startLine']) ? (int) $issue['textRange']['startLine'] : null);
@@ -175,7 +159,7 @@ class BatchCollecteLoggerController extends AbstractController
     }
 
     /**
-     * [Description for BatchCollecteLogger]
+     * Collecte les logs track-logger-method du projet et les insère dans Logger (+ LoggerDetail).
      *
      * @param string $maven_key
      * @param string $mode_collecte
@@ -197,7 +181,6 @@ class BatchCollecteLoggerController extends AbstractController
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** On regarde si le plugin Track-Logger-Method est activé */
         $loggerPlugin = $this->getParameter('track.logger.method');
         if ((bool)$loggerPlugin === false || $loggerPlugin === 'false' || $loggerPlugin === 'False') {
             $this->logger->info("[Batch Logger] ⚠️ Collecte non lancée : plugin désactivé (TRACK_LOGGER_METHOD=false)", [
@@ -216,17 +199,14 @@ class BatchCollecteLoggerController extends AbstractController
             ];
         }
 
-        /* Liste des différents Logger */
         $method = [
             'track-info-method',
             'track-warn-method',
             'track-error-method',
             'track-debug-method'
         ];
-        /* MODIF 2026-10-11 : componentKeys renommée components depuis SonarQube 10.2 ;
-         * statuses renommée issueStatuses depuis la 10.4 (valeur alignée sur
-         * OPEN,CONFIRMED,REOPENED / OPEN,CONFIRMED,ACCEPTED, pas seulement OPEN, cf.
-         * GetSonarVersionService::issueStatusParam() et projet.md pour la règle). */
+        // componentKeys renommée components depuis SonarQube 10.2, statuses renommée
+        // issueStatuses depuis la 10.4 (cf. GetSonarVersionService::issueStatusParam()).
         $componentKeyParam = $this->sonarVersion->componentKeyParam();
         $issueStatus = $this->sonarVersion->issueStatusParam();
         $queryParams = [
@@ -260,7 +240,6 @@ class BatchCollecteLoggerController extends AbstractController
             ]
         ];
 
-        /** Appels API et vérification des retours */
         $results = [];
         foreach ($method as $tracker) {
             $this->logger->debug("[Batch Logger] 🛠️ Appel API Sonar : {$tracker}", [
@@ -282,7 +261,6 @@ class BatchCollecteLoggerController extends AbstractController
             }
         }
 
-        /** Suppression des anciens enregistrements */
         $map = ['maven_key' => $maven_key];
         $delete = $loggerRepos->deleteLoggerMavenKey($map);
         if ($delete['code'] !== 200) {
@@ -297,7 +275,6 @@ class BatchCollecteLoggerController extends AbstractController
             ];
         }
 
-        /** Enregistrement en base */
         $date = new \DateTimeImmutable('now', new \DateTimeZone("Europe/Paris"));
         $loggerData = [
             'maven_key' => $maven_key,
@@ -324,18 +301,9 @@ class BatchCollecteLoggerController extends AbstractController
             ];
         }
 
-        /**
-         * MODIF 2026-05-15 : peuplement de la table
-         * `logger_details` pour le drill-down par fichier + framework.
-         * 1 ligne par occurrence parsée depuis les `issues` retournées
-         * par chaque appel (makeRequest renvoie maintenant aussi 'issues').
-         * Compat plugin v1.x : framework et line_number peuvent être null,
-         * la row est insérée quand meme (filtre défensif uniquement sur
-         * level + file_path qui sont NOT NULL en BDD).
-         *
-         * Stratégie DELETE + batch INSERT (1 SQL pour N rows). Non bloquant :
-         * si l'insertion échoue, on log mais on ne fait pas planter la
-         * collecte (la table `logger` aggregate est deja a jour). */
+        // Peuplement de logger_details pour le drill-down par fichier + framework (1 ligne
+        // par occurrence, DELETE + batch INSERT). Non bloquant : un échec est loggé sans
+        // faire planter la collecte (la table `logger` aggregate est déjà à jour).
         $detailsRepos = $this->em->getRepository(LoggerDetail::class);
         $delete = $detailsRepos->deleteLoggerDetailMavenKey(['maven_key' => $maven_key]);
         if ($delete['code'] !== 200) {
@@ -344,16 +312,13 @@ class BatchCollecteLoggerController extends AbstractController
                 'erreur' => $delete['erreur'],
             ]);
         } else {
-            /**
-             * MODIF 2026-05-15 : recuperation de la version
-             * courante depuis information_projet pour la stocker dans chaque
-             * row logger_details (utile pour le drill-down "loggers de la
-             * version X"). En cas d'échec/absence on garde null, ce qui
-             * reste valide (colonne nullable). */
+            // Version courante depuis information_projet, stockée dans chaque row
+            // logger_details (drill-down "loggers de la version X"). Null si absente
+            // (colonne nullable), c'est valide.
             $projectVersion = null;
             $informationProjetRepos = $this->em->getRepository(InformationProjet::class);
             $versionResult = $informationProjetRepos->selectInformationProjetVersion(['maven_key' => $maven_key]);
-            // MODIF 2026-06-10 — fetchAssociative() retourne un tableau plat, pas [0]
+            // fetchAssociative() retourne un tableau plat, pas [0].
             if (($versionResult['code'] ?? 500) === 200 && !empty($versionResult['info']['version'])) {
                 $projectVersion = (string) $versionResult['info']['version'];
             }
@@ -387,7 +352,6 @@ class BatchCollecteLoggerController extends AbstractController
             }
         }
 
-        /** Log de succès */
         $this->logger->info("[Batch Logger] ℹ️ Collecte réussie", [
             'maven_key' => $maven_key,
             'info' => $loggerData['logger_info'],
@@ -396,16 +360,10 @@ class BatchCollecteLoggerController extends AbstractController
             'debug' => $loggerData['logger_debug']
         ]);
 
-        /**
-         * MODIF 2026-05-15 : breakdown level × framework
-         * exposé au front. Forme : { info: { SLF4J: N, Commons Logging: M, "—": K },
-         * warn: {...}, error: {...}, debug: {...} }. Les frameworks null
-         * (plugin v1.x non parsable) sont consolidés sous la clé "—" pour
-         * conserver le compte sans clé string-null en JSON. Si aucun
-         * logger_details n'a été inséré (échec ou aucune occurrence), le
-         * breakdown reste vide. */
+        // Breakdown level × framework exposé au front : { info: { SLF4J: N, "—": K }, ... }.
+        // Les frameworks null (plugin v1.x non parsable) sont consolidés sous la clé "—"
+        // (pas de clé string-null en JSON). Vide si aucun logger_details inséré.
         $breakdown = ['info' => [], 'warn' => [], 'error' => [], 'debug' => []];
-        /* MODIF 2026-05-20 : $detailsRepos toujours défini (getRepository non-null). */
         $breakdownResult = $detailsRepos->countByMavenKeyGroupedByLevelAndFramework($maven_key);
         if ($breakdownResult['code'] === 200) {
             foreach ($breakdownResult['liste'] as $row) {
@@ -419,14 +377,12 @@ class BatchCollecteLoggerController extends AbstractController
             }
         }
 
-        /** Données à retourner */
         $historique = [
             'maven_key' => $maven_key,
             'logger_info' => $loggerData['logger_info'],
             'logger_warn' => $loggerData['logger_warn'],
             'logger_error' => $loggerData['logger_error'],
             'logger_debug' => $loggerData['logger_debug'],
-            // MODIF 2026-05-15 : breakdown par level × framework
             'breakdown' => $breakdown,
         ];
 

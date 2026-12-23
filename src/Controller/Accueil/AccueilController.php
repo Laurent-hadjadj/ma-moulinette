@@ -15,7 +15,6 @@ namespace App\Controller\Accueil;
 
 use App\Controller\Traits\AppUserAware;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\{JsonResponse, Response};
 use \Symfony\Component\Routing\Attribute\Route;
@@ -27,7 +26,8 @@ use App\Service\UserAgent\UserAgentTrackingFacade;
 use App\Service\UserAgent\UserAgentAnalysisService;
 
 /**
- * [Description AccueilController]
+ * Page d'accueil : synchronise les compteurs projets/profils entre SonarQube et
+ * la base locale (table `properties`), affiche les favoris de l'utilisateur.
  */
 class AccueilController extends AbstractController
 {
@@ -48,7 +48,7 @@ class AccueilController extends AbstractController
     private int $userAgentBatch;
 
     /**
-     * [Description for __construct]
+     * Charge les paramètres d'affichage communs à la page.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
@@ -74,7 +74,7 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Valeurs par défaut communes à tous les rendus de cette page.
      *
      * @return array<int|string, mixed>
      *
@@ -94,7 +94,7 @@ class AccueilController extends AbstractController
         ];
     }
 
-    /************ getter méthode private  ****************/
+    // Accesseurs publics vers les méthodes privées ci-dessous, pour les tests Unit.
     public function getCountProjetBD(): int
     {
         return $this->countProjetBD();
@@ -126,11 +126,8 @@ class AccueilController extends AbstractController
         return $this->getVersion();
     }
 
-    /****************** FIN *********************** */
-
     /**
-     * [Description for countProjetBD]
-     * Récupère le nombre de projet enregistré en base
+     * Nombre de projets enregistrés en base (table `liste_projet`).
      *
      * @return int
      *
@@ -140,10 +137,7 @@ class AccueilController extends AbstractController
     private function countProjetBD(): int
     {
         $this->logger->info('[Accueil] ℹ️ Récupération du nombre de projets en base.');
-        /** On instancie l'entityRepository */
         $listeProjetRepository = $this->em->getRepository(ListeProjet::class);
-
-        /* On récupère le nombre de projet depuis la table liste_projet */
         $nombre = $listeProjetRepository->countListeProjet();
 
         if ($nombre['code'] !== 200 || empty($nombre['request'])) {
@@ -154,8 +148,7 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for countProjetSonar]
-     * Récupère le nombre de projet disponible sur le serveur SonarQube
+     * Nombre de projets disponibles sur le serveur SonarQube, hors projets tagués -SVN.
      *
      * @return int
      *
@@ -164,7 +157,6 @@ class AccueilController extends AbstractController
      */
     private function countProjetSonar(): int
     {
-        /** Sécurisation de l'URL */
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/components/search',
@@ -188,9 +180,7 @@ class AccueilController extends AbstractController
             return -1;
         }
 
-        /**
-         * On compte le nombre de projet si la table n'est pas vide.
-         */
+        // Exclut les projets tagués -SVN (doublons historiques).
         $count = 0;
         if (isset($result['json']['components'])) {
             foreach ($result['json']['components'] as $component) {
@@ -207,8 +197,7 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for countProfilBD]
-     * Récupère le nombre de profil enregistré en base
+     * Nombre de profils enregistrés en base.
      *
      * @return int
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -217,7 +206,6 @@ class AccueilController extends AbstractController
     private function countProfilBD(): int
     {
         $this->logger->info('[Accueil] ℹ️ Récupération du nombre de profils en base.');
-        /** On instancie l'entityRepository */
         $profilesRepository = $this->em->getRepository(Profiles::class);
 
         $nombre = $profilesRepository->countProfiles();
@@ -229,8 +217,7 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for countProfilSonar]
-     * Récupère le nombre de profil disponible sur SonarQube
+     * Nombre de profils qualité disponibles sur SonarQube.
      *
      * @return int
      *
@@ -239,7 +226,6 @@ class AccueilController extends AbstractController
      */
     private function countProfilSonar(): int
     {
-        /** Sécurisation de l'URL */
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/qualityprofiles/search',
@@ -257,7 +243,6 @@ class AccueilController extends AbstractController
             return -1;
         }
 
-        /** Si les profils custom n'existent pas on envoi 0 */
         $count = 0;
         if (isset($result['json']['profiles'])) {
             $count = count($result['json']['profiles']);
@@ -270,8 +255,7 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for majProperties]
-     * On met à jour la table de référence
+     * Met à jour les compteurs de la table `properties` (projet ou profil selon $type).
      *
      * @param string $type
      * @param int $bd
@@ -289,10 +273,7 @@ class AccueilController extends AbstractController
             'bd' => $bd,
             'sonar' => $sonar
         ]);
-        /** On instancie l'entityRepository */
         $propertiesRepos = $this->em->getRepository(Properties::class);
-
-        /** On met à jour la date de modification */
         $date = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
 
         $map = [
@@ -312,8 +293,8 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for getProperties]
-     * Récupère les properties
+     * Lit les compteurs persistés dans `properties`, initialisés à 0 si la table
+     * est vide.
      *
      * @return array<int|string, mixed>
      *
@@ -324,11 +305,8 @@ class AccueilController extends AbstractController
     {
         $this->logger->info('[Accueil] ℹ️ Récupération des propriétés projets/profils.');
         $propertiesRepos = $this->em->getRepository(Properties::class);
-
-        /** On récupère le nombre de projet et de profil */
         $getProperties = $propertiesRepos->getProperties('properties');
 
-        /** La table est vide. On initialise les valeurs */
         if (!$getProperties['request']) {
             $this->logger->warning('[Accueil] ⚠️ Table properties vide, initialisation.');
 
@@ -376,8 +354,7 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for getVersion]
-     * On récupère le numéro de version en base
+     * Version de ma-moulinette enregistrée en base (fallback '0.0.0' si absente).
      *
      * @return string
      *
@@ -396,7 +373,7 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for getSonarQubeVersion]
+     * Version du serveur SonarQube interrogé (-1 si l'appel échoue).
      *
      * @return int|string
      *
@@ -407,7 +384,6 @@ class AccueilController extends AbstractController
     {
         $this->logger->info("[Accueil] ℹ️ Récupération de la version de l'application SonarQube.");
 
-        /** Sécurisation de l'URL */
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/server/version',
@@ -438,8 +414,8 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for getListeFavoriProjet]
-     * Récupère la liste des projets favoris.
+     * Liste des projets favoris de l'utilisateur, avec détection de
+     * désynchronisation (favori en préférence mais absent de l'historique).
      *
      * @return JsonResponse
      *
@@ -448,13 +424,8 @@ class AccueilController extends AbstractController
      */
     private function getListeFavoriProjet(): JsonResponse
     {
-        /** On instancie l'entityRepository */
         $historiqueRepos = $this->em->getRepository(Historique::class);
-
-        /** On récupère le nombre de favori que l'on souhaite afficher au max (10) */
         $nombreProjetFavori = $this->params->get('nombre.favori');
-
-        /** On récupère l'objet User du contexte de sécurité */
         $user = $this->appUser();
         $preference = $user->getPreference();
 
@@ -468,7 +439,6 @@ class AccueilController extends AbstractController
         $listeProjet = '';
         $desync = [];
 
-        /** Si la liste de favoris pour les projets est activée et que le nombre de projet > 0  */
         if ($statutFavoriProjet === true && count($listeFavoriProjet) > 0) {
             $map = [
                 'liste_projet' => array_values(array_map('strval', $listeFavoriProjet)),
@@ -476,11 +446,8 @@ class AccueilController extends AbstractController
             ];
             $listeProjet = $historiqueRepos->selectHistoriqueProjetFavori($map);
 
-            /**
-             * Désynchronisation : un projet favori des préférences peut ne plus exister
-             * dans l'historique (changement de serveur SonarQube, purge SQL). On calcule
-             * les clés maven présentes en préférence mais absentes de l'historique.
-             */
+            // Un projet favori peut ne plus exister dans l'historique (changement de
+            // serveur SonarQube, purge SQL) : clés maven en préférence mais absentes.
             $mavenPresents = array_column((array) ($listeProjet['liste'] ?? []), 'mavenkey');
             $desync = array_values(array_diff(
                 array_map('strval', $listeFavoriProjet),
@@ -500,9 +467,8 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for getListeFavoriVersion]
-     * Récupération de la liste des projets par version (limité à 4).
-     *
+     * Liste des projets favoris par version (limité à 4 versions), avec
+     * détection de désynchronisation.
      *
      * @return JsonResponse
      *
@@ -511,25 +477,21 @@ class AccueilController extends AbstractController
      */
     private function getListeFavoriVersion(): JsonResponse
     {
-        /** On instancie l'entityRepository */
         $historiqueRepos = $this->em->getRepository(Historique::class);
-
-        /** On récupère l'objet User du contexte de sécurité */
         $preference = $this->appUser()->getPreference();
         $statutFavoriVersion = $preference['statut']['favori_version'];
         $listeFavoriVersion = $preference['favori_version'];
 
         $liste = [];
         $desync = [];
-        /** Si la liste de favoris pour les versions est activée et que le nombre de projet > 0  */
         if ($statutFavoriVersion === true && count($listeFavoriVersion) > 0) {
-            /** Structure attendue : [{maven_key: [version1, version2, ...]}, ...] */
+            // Structure attendue : [{maven_key: [version1, version2, ...]}, ...]
             foreach ($listeFavoriVersion as $entry) {
                 $mavenKey = (string) array_key_first($entry);
                 $versions = array_map('strval', (array) $entry[$mavenKey]);
                 $resultat = $historiqueRepos->getProjetFavori($mavenKey, $versions);
                 $liste[] = $resultat;
-                /** Aucune version d'historique remontée pour ce favori → désynchronisé. */
+                // Aucune version d'historique remontée pour ce favori -> désynchronisé.
                 if (empty($resultat['version'])) {
                     $desync[] = $mavenKey;
                 }
@@ -547,11 +509,8 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for flashDesyncFavori]
-     * Signale à l'utilisateur une désynchronisation : un ou plusieurs favoris présents
-     * dans ses préférences n'ont plus de correspondance dans l'historique (changement de
-     * serveur SonarQube ou purge SQL). On l'oriente vers les deux corrections possibles :
-     * relancer une collecte du projet, ou retirer le favori depuis la page Préférences.
+     * Signale à l'utilisateur un favori sans correspondance dans l'historique
+     * (changement de serveur SonarQube ou purge SQL).
      *
      * @param array<int, string> $orphelins Clés maven orphelines.
      *
@@ -577,8 +536,9 @@ class AccueilController extends AbstractController
     }
 
     /**
-     * [Description for index]
-     * Affiche ma page d'accueil
+     * Page d'accueil : si `properties` est à jour (maj du jour), relit ses
+     * valeurs ; sinon interroge SonarQube, compare au référentiel local et
+     * remet `properties` à jour si les deux concordent.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
@@ -586,17 +546,6 @@ class AccueilController extends AbstractController
     #[Route('/accueil', name: 'accueil', methods: 'GET')]
     public function index(): Response
     {
-        /**
-         * Description du processus :
-         * 1 - On regarde si la base locale a déjà été mise à jour, i.e.
-         *     si la base locale a été mise à jour dans la journée alors les propriétés
-         *     sont à jour. Alors on renvoi les valeurs de la tables properties, sinon
-         * 2 - On récupère le nombre de projet et le nombre de profil disponible sur le serveur
-         *     SonarQube. Si les valeurs sont identiques, on renvoi les valeurs récupérés et on
-         *     met à jour la date de la table de propriétés. Sinon,
-         * 3 - On met à jour la table liste_projet et/ou profiles et on met à jour la table
-         *     properties.
-         */
         $this->tracking->track('ACCUEIL');
         $exec = $this->analysis->runBatch($this->userAgentBatch);
 
@@ -612,10 +561,7 @@ class AccueilController extends AbstractController
 
         $date = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
 
-        /** On récupère les properties des projets et profils */
         $properties = $this->getProperties();
-
-        /** On initialise le tableau */
         $render = $this->genericRender();
         $render += array_fill_keys([
             'refresh_bd',
@@ -632,20 +578,14 @@ class AccueilController extends AbstractController
             'nombre_tag'
         ], 0);
 
-        /**
-         * La version du serveur SonarQube est un texte, pas un compteur : on lui
-         * donne un défaut « inconnu » explicite (et non 0), écrasé plus bas si
-         * l'appel aboutit. Ainsi les retours anticipés (properties en erreur ou
-         * SonarQube injoignable) affichent « Inconnu » au lieu d'un « 0 » trompeur.
-         */
+        // Défaut explicite (pas 0) pour un retour anticipé (properties en erreur ou
+        // SonarQube injoignable), écrasé plus bas si l'appel aboutit.
         $render['version_serveur_sonar'] = 'Version inconnue.';
 
-        /** Le tableau des properties et il y a un code 500 */
         if (!empty($properties) && array_key_exists('code', $properties) && $properties['code'] !== 200) {
             return $this->render(self::$page, $render);
         }
 
-        /** 1 - Les Dates  */
         $dateModificationProjet = $properties['date_modification_projet'];
         $dateModificationProfil = $properties['date_modification_profil'];
 
@@ -655,41 +595,28 @@ class AccueilController extends AbstractController
         $dateVerificationProjet = false;
         $dateVerificationProfil = false;
 
-        /** ----- Projet ------ */
-        /** Si la base n'a pas été mise à jour, on récupère le nombre de projet */
-        // $dateModProjet doit être de type DateTimeInterface.
         if (
             date_diff($dateModProjet, $date)->format('%a') >=
             $this->getParameter('maj.projet')
         ) {
             $this->logger->info('[Accueil] ℹ️ Vérification projet requise.');
-            /** On récupère le nombre de projet depuis le serveur sonar */
             $projetSonar = $this->getCountProjetSonar();
             if ($projetSonar === -1) {
                 return $this->render(self::$page, $render);
             }
-            /** On récupère le nombre de projet en base */
             $projetBd = $this->getCountProjetBD();
             $dateVerificationProjet = true;
         } else {
-            /** Sinon, on récupère les valeurs de la table de properties */
             $projetBd = $properties['projet_bd'];
             $projetSonar = $properties['projet_sonar'];
         }
 
-        /** ---- Profil ----- */
-        /**
-         * Si la base n'a pas été mise à jour, on récupère le nombre de projet
-         */
         if (
             date_diff($dateModProfil, $date)->format('%a') >=
             $this->getParameter('maj.profil')
         ) {
             $this->logger->info('[Accueil] ℹ️ Vérification profil requise.');
-            /** On récupère le nombre de profil en base. */
             $profilBd = $this->getCountProfilBD();
-
-            /** On récupère le nombre de projet depuis le serveur sonar */
             $profilSonar = $this->getCountProfilSonar();
 
             if ($profilSonar === -1) {
@@ -697,17 +624,11 @@ class AccueilController extends AbstractController
             }
             $dateVerificationProfil = true;
         } else {
-            /** Sinon, on récupère les valeurs de la table de properties */
             $profilBd = $properties['profil_bd'];
             $profilSonar = $properties['profil_sonar'];
         }
 
-        /** 2 - Projet */
-        /** Si le référentiel local est différent de celui sur le serveur. */
         if ($dateVerificationProjet && $projetSonar !== $projetBd) {
-            /**
-             * Si le nombre de projetSonar est différent de projetBD alors on envoi un message à l'utilisateur pour qu'il mette à jour.
-             */
             $this->addFlash(
                 'info',
                 [
@@ -717,21 +638,13 @@ class AccueilController extends AbstractController
                 ]
             );
         } elseif ($dateVerificationProjet && $projetSonar === $projetBd && $projetSonar !== $properties['projet_sonar']) {
-            /**
-             * Si le référentiel sonar est égale de celui sur le serveur et que la table de properties n'est pas à jour, on met à jour la table.
-             */
             $this->majProperties('projet', $projetBd, $projetSonar);
-            // MODIF 2026-05-26 : else terminal requis par S126 (branche intentionnellement vide).
+            // Else requis par la règle SonarQube S126 (pas de if sans else).
         } else {
             $this->logger->debug('[Accueil] 🔍 Référentiel PROJET : aucune condition vérifiée, aucune action requise.');
         }
 
-        /** 3 - PROFIL  */
-        /** Si les properties ne sont pas à jour. */
         if ($dateVerificationProfil && $profilSonar !== $profilBd) {
-            /**
-             * Si le nombre de projetSonar est différent de projetBD alors on envoi un message à l'utilisateur pour qu'il mette à jour.
-             */
             $this->addFlash(
                 'info',
                 [
@@ -741,29 +654,19 @@ class AccueilController extends AbstractController
                 ]
             );
         } elseif ($dateVerificationProfil && $profilSonar === $profilBd && $profilSonar !== $properties['profil_sonar']) {
-            /**
-             * Si le référentiel sonar est égale de celui sur le serveur et que la table de properties n'est pas à jour, on met à jour la table.
-             */
             $this->majProperties('profil', $profilBd, $profilSonar);
-            // MODIF 2026-05-26 : else terminal requis par S126 (branche intentionnellement vide).
+            // Else requis par la règle SonarQube S126 (pas de if sans else).
         } else {
             $this->logger->debug('[Accueil] 🔍 Référentiel PROFIL : aucune condition vérifiée, aucune action requise.');
         }
 
-        /** 4 - Visibility   */
         $public = $listeProjetRepo->countListeProjetVisibility('public')['request'][0]['visibility'] ?? 0;
         $private = $listeProjetRepo->countListeProjetVisibility('private')['request'][0]['visibility'] ?? 0;
-
-        /** 5 - Tags  */
-        /** Renvoi le nombre de projet et le nombre de tags */
         $tag = $listeProjetRepo->countListeProjetTags();
 
-        /** 6 - VERSION  */
-        /** On récupère le numero de version en base et de l'application*/
         $versionBd = $this->getGetVersion();
         $versionApp = $this->getParameter('version');
 
-        /** si la dernière version en base est inférieure, on renvoie une alerte ; */
         if ($versionApp !== $versionBd) {
             $this->addFlash(
                 'notice',
@@ -774,16 +677,11 @@ class AccueilController extends AbstractController
             );
         }
 
-        /** On va chercher les projets favoris ou les versions des projets */
         $favoriProjetContent = $this->getListeFavoriProjet()->getContent();
         $favoriVersionContent = $this->getListeFavoriVersion()->getContent();
         $favoriProjet = json_decode($favoriProjetContent === false ? '' : $favoriProjetContent);
         $favoriVersion = json_decode($favoriVersionContent === false ? '' : $favoriVersionContent);
 
-        /** On a choisi la liste des projets favori
-         *  sinon la liste des versions
-         *  sinon rien
-         */
         if ($favoriProjet->statut && $favoriProjet->code !== 500) {
             $favori = $favoriProjet->liste_favori;
             $nombreProjet = $favoriProjet->nombre_projet;
@@ -800,13 +698,9 @@ class AccueilController extends AbstractController
             $composant = 'vide';
         }
 
-        /** On récupère la version du serveur SonarQube */
         $sonar_version = $this->getSonarQubeVersion();
-
-        /** On récupère le rôle de l'utilisateur  */
         $refreshBD = $this->isGranted('ROLE_GESTIONNAIRE');
 
-        /** On met à jour les données avant d'afficher la page */
         $render['refresh_bd'] = $refreshBD;
         $render['projet_bd'] = $projetBd;
         $render['projet_sonar'] = $projetSonar;

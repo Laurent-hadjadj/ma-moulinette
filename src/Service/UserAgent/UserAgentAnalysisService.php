@@ -20,7 +20,7 @@ use DeviceDetector\DeviceDetector;
 use App\Exception\SqlRequestException;
 
 /**
- * [Description UserAgentAnalysisService]
+ * Analyse les User-Agents collectés par lots (navigateur, OS, appareil).
  */
 class UserAgentAnalysisService
 {
@@ -36,7 +36,6 @@ class UserAgentAnalysisService
 
 
     /**
-     * [Description for runBatch]
      * Lance un batch d'analyse des User-Agents
      *
      * @param int $limit
@@ -114,7 +113,6 @@ class UserAgentAnalysisService
     }
 
     /**
-     * [Description for analyzeUserAgent]
      * Analyse un User-Agent via Matomo DeviceDetector
      *
      * @param string $userAgent

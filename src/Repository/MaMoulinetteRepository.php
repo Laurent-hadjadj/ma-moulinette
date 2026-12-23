@@ -31,7 +31,7 @@ class MaMoulinetteRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -62,8 +62,8 @@ class MaMoulinetteRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for  getMaMoulinetteVersion]
-     * Récupère la version de Ma Moulinette
+     * Récupère la dernière version connue de Ma-Moulinette.
+     *
      * @return array<int|string, mixed>
      * @author    Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

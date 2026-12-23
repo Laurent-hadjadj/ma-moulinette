@@ -13,8 +13,6 @@
 
 declare(strict_types=1);
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Dev. */
-
 namespace App\Command\Dev;
 
 use App\Entity\DcProcessingQueue;
@@ -30,20 +28,18 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Ulid;
 
 /**
- * MODIF 2026-05-12 : commande locale d'enqueue
- * de rapports DependencyCheck pour les campagnes qualité (audit, tests).
+ * Commande locale d'enqueue de rapports DependencyCheck pour les campagnes
+ * qualité (audit, tests).
  *
  * Alternative au POST /api/secure/dependency-check/upload : insère directement
  * une row DcProcessingQueue (status=queued) en lisant des fichiers locaux
  * (.json, .zip ou .tgz/.tar.gz). Le worker `app:dependency-check:process` les
  * traite ensuite normalement.
  *
- * Reproduit fidèlement le pattern de ApiDependencyCheckUploadController,
- * y compris le passage par PayloadDecoder (MODIF 2026-11-24 : avant cette
- * date, cette commande dupliquait sa propre lecture JSON et ne touchait
- * jamais PayloadDecoder — aucun test local ne pouvait donc exercer le
- * décodage zip/tgz, ce qui a laissé passer en production un bug de
- * détection des .tgz, cf. PayloadDecoderTest) :
+ * Reproduit fidèlement le pattern de ApiDependencyCheckUploadController, y
+ * compris le passage par PayloadDecoder (sans lui, aucun test local n'exerce
+ * le décodage zip/tgz — un bug de détection des .tgz est passé en production
+ * pour cette raison, cf. PayloadDecoderTest) :
  *   - ULID base32 unique
  *   - payload gzippé (gzencode niveau 6)
  *   - sha256 du JSON décompresse
@@ -85,8 +81,6 @@ class DcIngestLocalCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -97,7 +91,6 @@ class DcIngestLocalCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io   = new SymfonyStyle($input, $output);
-        // MODIF 2026-05-21 : garde-fou env=dev (ingest local = campagnes qualité).
         if ($this->appEnv !== 'dev') {
             $io->error(sprintf('❌ Cette commande est réservée à env=dev (env courant : %s).', $this->appEnv));
             return Command::FAILURE;
@@ -116,8 +109,9 @@ class DcIngestLocalCommand extends Command
         }
 
         /**
-         * MODIF 2026-05-12 : lecture optionnelle d'un sidecar `dc-metadata.json`
-         * situé dans le même dossier que les rapports. Format :
+         * Lecture optionnelle d'un sidecar `dc-metadata.json` situé dans le même
+         * dossier que les rapports, pour simuler les headers HTTP X-Parent-* /
+         * X-Archetype-Version envoyés par la CI en prod. Format :
          *   { "ma-moulinette-1.0.0-RELEASE.json": {
          *       "parent_label": "springboot-socle-config",
          *       "parent_version": "1.2.0-RC1",
@@ -125,8 +119,7 @@ class DcIngestLocalCommand extends Command
          *     },
          *     ...
          *   }
-         * Permet de simuler les headers HTTP X-Parent-* / X-Archetype-Version
-         * envoyés par la CI en prod, pour les campagnes qualité. */
+         */
         $metadataDir  = is_dir($path) ? $path : dirname($path);
         $metadataPath = rtrim($metadataDir, '/\\') . DIRECTORY_SEPARATOR . 'dc-metadata.json';
         $metadataMap  = [];
@@ -159,13 +152,7 @@ class DcIngestLocalCommand extends Command
                     throw new PayloadDecodeException(400, 'Fichier vide ou illisible.');
                 }
 
-                /**
-                 * MODIF 2026-11-24 : lecture déléguée à PayloadDecoder (même
-                 * pipeline que ApiDependencyCheckUploadController, json/zip/tgz
-                 * compris) — avant cette date, cette commande ne gérait que le
-                 * JSON brut, sans jamais exercer le décodage zip/tgz :
-                 * un bug de détection des .tgz (cf. PayloadDecoderTest) est ainsi resté
-                 * invisible en local et n'a été découvert qu'en production. */
+                // Même pipeline que ApiDependencyCheckUploadController (json/zip/tgz compris).
                 $decoded = $this->payloadDecoder->decode($rawBody, null);
 
                 $meta = $metadataMap[$name] ?? [];
@@ -230,10 +217,8 @@ class DcIngestLocalCommand extends Command
     }
 
     /**
-     * [Description for trimMeta]
-     *
-     * MODIF 2026-05-12 : nettoie une valeur de sidecar.
-     * Retourne null si null/vide/non-string, tronque à la longueur cible.
+     * Nettoie une valeur de sidecar : retourne null si null/vide/non-string,
+     * tronque à la longueur cible.
      *
      * @param mixed $raw
      * @param int $maxLength
@@ -255,8 +240,6 @@ class DcIngestLocalCommand extends Command
     }
 
     /**
-     * [Description for findReportFiles]
-     *
      * Liste, dans un dossier (non récursif), tous les fichiers dont
      * l'extension est l'une de self::EXTENSIONS (json/zip/tgz/tar.gz),
      * triés par nom pour un ordre d'exécution reproductible.

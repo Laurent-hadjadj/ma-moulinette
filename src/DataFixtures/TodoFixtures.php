@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création TodoFixtures.
  * Contrat :
  *  - TodoKernelTest : findOneBy mavenKey ma-moulinette + findBy même clé = 3.
  *  - TodoRepositoryTest : deleteTodoMavenKey / selectTodoRuleGroupByRule /

@@ -19,12 +19,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\Historique;
 use App\Service\GetSonarVersionService;
 
-/** Class API Batch */
-
 use App\Controller\Batch\{BatchCollecteInformationProjetController, BatchCollecteMesureController, BatchCollecteOwaspController, BatchCollecteHotspotController, BatchCollecteAnomalieController, BatchCollecteAnomalieDetailController, BatchCollecteHotspotOwaspController, BatchCollecteHotspotDetailController, BatchCollecteNoSonarController, BatchCollecteTodoController, BatchCollecteActuatorController};
 
 /**
- * [Description CollecteController]
+ * Point d'entrée unique du pipeline de collecte (batch/cron et manuel) : enchaîne tous les Batch*Controller
+ * pour un projet en un seul appel serveur et consolide leurs résultats dans la table historique.
  */
 class CollecteController extends AbstractController
 {
@@ -33,15 +32,13 @@ class CollecteController extends AbstractController
     private static string $noMessage = 'Aucun message remonté.';
     private static string $noError = 'Aucune erreur remontée.';
     private static string $jeNeSaisPas = 'Je ne sais pas.';
-    // MODIF 2026-05-26 : extraction des string literals HTML dupliqués (S1192).
+    // Constantes HTML réutilisées pour éviter la duplication de literals (S1192).
     private static string $htmlSectionOpen  = "\n            <section>\n                <p>";
     private static string $htmlSectionClose = "</li>\n                </ul>\n            </section>";
     private static string $htmlDetteMinute  = "</li>\n                    <li><span>Dette en minute : </span>";
-    /* MODIF 2026-05-04 : suppression $erreurFinTraitement (uniquement utilisé par les blocs notes retirés) */
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author    Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -68,7 +65,7 @@ class CollecteController extends AbstractController
     ) {}
 
     /**
-     * [Description for generateHtmlForItem]
+     * Génère le tableau HTML de détail d'une menace OWASP (compte-rendu de collecte).
      *
      * @param array<int|string, mixed> $item
      *
@@ -125,7 +122,7 @@ class CollecteController extends AbstractController
     }
 
     /**
-     * [Description for generateHtmlErrorContain]
+     * Génère le bloc HTML d'erreur (code/message/erreur) du compte-rendu de collecte.
      *
      * @param string $code
      * @param string $message
@@ -152,7 +149,7 @@ class CollecteController extends AbstractController
     }
 
     /**
-     * [Description for collecte]
+     * Collecte un projet SonarQube indicateur par indicateur et consolide le résultat dans la table historique.
      *
      * @return array<int|string, mixed>
      *
@@ -161,19 +158,15 @@ class CollecteController extends AbstractController
      */
     public function collecte(string $portefeuille, string $maven_key, string $mode_collecte, string $utilisateur_collecte): array
     {
-        /** On instancie l'entityRepository */
         $historiqueRepos = $this->em->getRepository(Historique::class);
 
-        /** On initialise la log */
         $collecte = [];
 
-        /** On nettoie les variables du POST */
         $maven_key = htmlspecialchars($maven_key, ENT_QUOTES, 'UTF-8');
         $mode_collecte = htmlspecialchars($mode_collecte, ENT_QUOTES, 'UTF-8');
         $getVersionSonar = $this->getSonarVersionService->getSonarQubeVersion();
         $sonarqube_server_version = (empty($getVersionSonar) || is_array($getVersionSonar)) ? 'inconnu' : $getVersionSonar;
 
-        /** On démarre la mesure du traitement */
         $debutTraitement = new \DateTime('now', new \DateTimeZone(self::$europeParis));
         $this->logger->info("[Batch] ℹ️ Démarrage du traitement différé en mode {$mode_collecte}.");
 
@@ -191,7 +184,6 @@ class CollecteController extends AbstractController
                 </div>
             </div>';
 
-        /** On récupère les données du projet */
         $mergeHistorique = [];
 
         /** Informations du projet (nom, type de version) */
@@ -205,7 +197,6 @@ class CollecteController extends AbstractController
             $utilisateur_collecte
         );
 
-        /** Tout vas bien, on peut lancer la collecte */
         if ($informationProjet['code'] === 200) {
             $item = $informationProjet['historique'];
             $collecte[] = self::$htmlSectionOpen . $informationProjet['message'] . '</p>
@@ -222,14 +213,13 @@ class CollecteController extends AbstractController
                     <li><span>Nombre total (sonar) : </span>' . $item['version_sonar'] . '</li>
                     <li><span>Nombre Release (sonar) : </span>' . $item['version_release_sonar'] . self::$htmlSectionClose;
 
-            /** On met à jour le tableau des données pour la table historique */
             $mergeHistorique = array_merge($mergeHistorique, $informationProjet['historique']);
         }
 
         /** Le projet existe déjà, il est à jour, on arrête la collecte ou on met à jour les informations. */
         if ($informationProjet['code'] === 100) {
             $this->logger->info('[Batch] ℹ️ Mise à jour pour le projet inutile.');
-            /** Pas de mise à jour local = historique = SonarQube */
+            // Pas de mise à jour locale = historique = SonarQube.
             $item = $informationProjet['historique'];
             if (isset($informationProjet['historique']) && isset($informationProjet['historique']['Locale'])) {
                 $collecte[] = self::$htmlSectionOpen . $informationProjet['message'] . '</p>
@@ -256,7 +246,6 @@ class CollecteController extends AbstractController
             </div>';
             }
 
-            /** On continue le traitement */
             $compte_rendu = implode("\n", $collecte);
             return [
                 'code' => 202,
@@ -389,7 +378,6 @@ class CollecteController extends AbstractController
                 <li><span>Mode de collecte : </span>' . $item['mode_collecte'] . '</li>
                 <li><span>Utilisateur de collecte : </span>' . $item['utilisateur_collecte'] . self::$htmlSectionClose;
 
-            /** On met à jour le tableau des données pour la table historique */
             $mergeHistorique = array_merge($mergeHistorique, $mesure['historique']);
         } else {
             $this->logger->info('[Batch] ❌ Erreur lors du traitement des mesures du projet.', [
@@ -447,7 +435,6 @@ class CollecteController extends AbstractController
                     <li><span>Nombre d’anomalie en info: </span>' . $item['info'] . '</li>
                     <li><span>Nombre d’anomalie mineur: </span>' . $item['minor'] . self::$htmlSectionClose;
 
-            /** On met à jour le tableau des données pour la table historique */
             $mergeHistorique = array_merge($mergeHistorique, $anomalie['historique']);
         } else {
             $this->logger->error('[Batch] ❌ Erreur lors du traitement des anomalies du projet.', [
@@ -515,7 +502,6 @@ class CollecteController extends AbstractController
                 </section>';
             }
 
-            /** On met à jour le tableau des données pour la table historique */
             $mergeHistorique = array_merge($mergeHistorique, $anomalieDetail['historique']);
         } else {
             $this->logger->error('[Batch] ❌ Erreur lors du traitement du détail des anomalies du projet.', [
@@ -626,7 +612,6 @@ class CollecteController extends AbstractController
                     (htmlspecialchars($item['menace_potentielle_reviewed_low']) ?: self::$jeNeSaisPas) . '</li>
                     </ul>
                 </section>';
-                /** On met à jour le tableau des données pour la table historique */
                 $mergeHistorique = array_merge($mergeHistorique, $hotspotDetails['historique']);
             }
         } else {
@@ -673,7 +658,6 @@ class CollecteController extends AbstractController
                     <li><span>Nombre de menace 2021  : </span>' . $owasp['owasp2021'] . '</li>
                 </ul>
             </section>';
-                //<li><span>Nombre de menace 2025  : </span>' . isset($owasp['owasp2025']) ? $owasp['owasp2025'] : "Non disponible pour le moment" . '</li>
 
             /** Pas de données historisées */
         } else {
@@ -731,7 +715,6 @@ class CollecteController extends AbstractController
                     </div>
                     <p>Détail</p>
                     <div class="callout">' . $html . '</div>';
-                    //# <li><span>Nombre de menace 2025  : </span>' . $hotspotOwasp['owasp_2025'] ?? "Non disponible pour le moment" . '</li> #}
                 }
             } else {
                 $this->logger->error('[Batch] ❌ Erreur lors du traitement des menaces OWASP potentielles du projet.', [
@@ -787,7 +770,6 @@ class CollecteController extends AbstractController
                 </ul>
             </div>' . self::$htmlSectionClose;
 
-            /** On met à jour le tableau des données pour la table historique */
             $mergeHistorique = array_merge($mergeHistorique, $noSonar['historique']);
         } else {
             $this->logger->error('[Batch] ❌ Erreur lors du traitement des annotations noSonar/suppressWarning du projet.', [
@@ -842,7 +824,6 @@ class CollecteController extends AbstractController
                 </ul>
             </div>';
 
-            /** On met à jour le tableau des données pour la table historique */
             $mergeHistorique = array_merge($mergeHistorique, $todo['historique']);
         } else {
             $this->logger->error('[Batch] ❌ Erreur lors du traitement des todo du projet.', [
@@ -876,11 +857,10 @@ class CollecteController extends AbstractController
         $actuatorInfo = $this->batchCollecteActuator->BatchCollecteActuatorInfo($maven_key);
 
         /**
-         * MODIF 2026-07-23 : Actuator est "best effort" — seule une erreur interne
-         * Ma-Moulinette (recherche du point d'accès en base, clé 'fatal') stoppe la
-         * collecte du projet, comme les autres étapes. Un point d'accès injoignable
-         * ou en erreur HTTP ne bloque plus rien : le JSON d'échec est stocké tel quel
-         * dans l'historique (pastille rouge côté page Projet) et la collecte continue. */
+         * Actuator est "best effort" : seule une erreur interne (clé 'fatal') stoppe la collecte du projet.
+         * Un point d'accès injoignable ou en erreur HTTP ne bloque rien : le JSON d'échec est stocké tel
+         * quel dans l'historique (pastille rouge côté page Projet) et la collecte continue.
+         */
         if (!empty($actuatorInfo['fatal'])) {
             $this->logger->error('[Batch] ❌ Erreur lors du traitement des informations actuator du projet.', [
                 'code' => $actuatorInfo['code'],
@@ -907,7 +887,7 @@ class CollecteController extends AbstractController
 
         $collecte[] = '<p>' . ($actuatorInfo['message'] ?? self::$noMessage) . '</p>';
 
-        /** Information a joindre dans l'historique ([] si pas de point d'accès déclaré) */
+        /** [] si pas de point d'accès Actuator déclaré pour ce projet. */
         $json = $actuatorInfo['json'];
 
         /** Logger dans le projet (info, warn, error, debug) */
@@ -931,7 +911,6 @@ class CollecteController extends AbstractController
                     <li><span>Nombre de Logger ERROR : </span>' . $item['logger_error'] . '</li>
                     <li><span>Nombre de Logger DEBUG : </span>' . $item['logger_debug'] . self::$htmlSectionClose;
 
-            /** On met à jour le tableau des données pour la table historique */
             $mergeHistorique = array_merge($mergeHistorique, $loggerJava['historique']);
         } else {
             $this->logger->error('[Batch] ❌ Erreur lors du traitement des Logger Java pour le projet.', [
@@ -966,7 +945,6 @@ class CollecteController extends AbstractController
 
         $date_historique = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
 
-        /** Consolidation des données */
         $mergeHistorique = array_merge(
             $mergeHistorique,
             [
@@ -980,13 +958,10 @@ class CollecteController extends AbstractController
         );
 
         /**
-         * MODIF 2026-09-25 : RCI global + par module (frontend/backend/autre/inconnu).
-         * MODIF 2026-09-28 : BatchCollecteRciController::buildRciMeasures()
-         * calcule ET persiste (delete puis insert) dans la table rci — plus
-         * besoin d'appeler RciRepository ici, seul le report des indicateurs
-         * dans historique reste à faire.
-         * Échec non bloquant : les colonnes rci_* restent null plutôt que de
-         * faire échouer toute la collecte pour un indicateur secondaire. */
+         * RCI global + par module (frontend/backend/autre/inconnu) : buildRciMeasures() calcule ET persiste
+         * (delete puis insert) dans la table rci, seul le report des indicateurs dans historique reste à faire.
+         * Échec non bloquant : les colonnes rci_* restent null plutôt que de faire échouer toute la collecte.
+         */
         $rciMeasures = $this->batchCollecteRci->buildRciMeasures($maven_key, $mode_collecte, $utilisateur_collecte);
         if (($rciMeasures['code'] ?? null) === 200) {
             $item = $rciMeasures['historique'];
@@ -1020,11 +995,10 @@ class CollecteController extends AbstractController
         }
 
         /**
-         * MODIF 2026-10-08 : Empreinte Écologique (plugins SonarQube Creedengo).
-         * BatchCollecteEmpreinteEcologique() calcule ET persiste (delete puis
-         * insert) dans la table eco_conception.
-         * code 404 = CREEDENGO_ENABLED=false, non bloquant : colonnes eco_*
-         * laissées à null comme un échec générique. */
+         * Empreinte Écologique (plugins SonarQube Creedengo) : calcule ET persiste (delete puis insert) dans
+         * eco_conception. Code 404 = CREEDENGO_ENABLED=false, non bloquant comme un échec générique (colonnes
+         * eco_* laissées à null).
+         */
         $empreinteEcologique = $this->batchCollecteEmpreinteEcologique->BatchCollecteEmpreinteEcologique($maven_key, $mode_collecte, $utilisateur_collecte);
         if (($empreinteEcologique['code'] ?? null) === 200) {
             $mergeHistorique = array_merge($mergeHistorique, $empreinteEcologique['historique']);
@@ -1036,11 +1010,10 @@ class CollecteController extends AbstractController
         }
 
         /**
-         * MODIF 26/10/2026 : Accessibilité (tag SonarQube accessibility).
-         * BatchCollecteAccessibility() calcule ET persiste (delete puis
-         * insert) dans la table accessibility. Pas de feature-flag
-         * (contrairement à Empreinte Écologique) : un échec reste traité
-         * de façon générique, colonnes accessibility_* laissées à null. */
+         * Accessibilité (tag SonarQube accessibility) : calcule ET persiste (delete puis insert) dans la
+         * table accessibility. Pas de feature-flag (contrairement à Empreinte Écologique) : un échec reste
+         * traité de façon générique, colonnes accessibility_* laissées à null.
+         */
         $accessibility = $this->batchCollecteAccessibility->BatchCollecteAccessibility($maven_key, $mode_collecte, $utilisateur_collecte);
         if (($accessibility['code'] ?? null) === 200) {
             $mergeHistorique = array_merge($mergeHistorique, $accessibility['historique']);

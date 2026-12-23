@@ -33,7 +33,7 @@ class PropertiesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -64,7 +64,6 @@ class PropertiesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for getProperties]
    * Récupère la liste des properties
    *
    * @param string $type
@@ -90,7 +89,6 @@ class PropertiesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertProperties]
    * Ajoute les properties
    *
    * @param array<int|string, mixed> $map
@@ -137,7 +135,6 @@ class PropertiesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for updatePropertiesProjet]
    * Mise à jour des properties pour les projets
    *
    * @param array<int|string, mixed> $map
@@ -171,7 +168,6 @@ class PropertiesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for updatePropertiesProfiles]
    * Mise à jour des properties pour les profils
    *
    * @param array<int|string, mixed> $map

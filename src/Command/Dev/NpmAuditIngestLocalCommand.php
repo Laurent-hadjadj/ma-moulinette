@@ -75,7 +75,6 @@ class NpmAuditIngestLocalCommand extends Command
     }
 
     /**
-     * [Description for readOptionalJsonFile]
      * Lit, décode et valide un fichier JSON optionnel (prod-only/installed) —
      * factorisé pour éviter de tripler la même logique. `$failed` distingue
      * "option absente" (retour null, `$failed` reste false, l'appelant
@@ -127,8 +126,6 @@ class NpmAuditIngestLocalCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

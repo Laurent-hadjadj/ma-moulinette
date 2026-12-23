@@ -26,7 +26,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * MODIF 2026-12-02 : corrige les lignes `dc_scan.parent_label` encore au format
+ * Corrige les lignes `dc_scan.parent_label` encore au format
  * "groupId:artifactId" (ex. "fr.acme:java-config"), un défaut de parsing côté script CI
  * (cf. mkDocs/docs/ma-moulinette/dependency-check/exploitation.md) qui faisait apparaître le
  * même socle sous 2 libellés différents dans les sélecteurs (mutualisables/dashboard), selon
@@ -56,8 +56,6 @@ class DcNormalizeParentLabelCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -74,8 +72,6 @@ class DcNormalizeParentLabelCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

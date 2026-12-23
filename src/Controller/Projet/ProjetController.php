@@ -26,7 +26,7 @@ use App\Service\{MesProjets};
 use App\Service\UserAgent\{UserAgentTrackingFacade, UserAgentAnalysisService};
 
 /**
- * [Description ProjetController]
+ * Page /projet et /projet/mes-projets (liste des projets de l'utilisateur).
  */
 class ProjetController extends AbstractController
 {
@@ -67,7 +67,7 @@ class ProjetController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes à toutes les pages de ce contrôleur.
      *
      * @return array<int|string, mixed>
      *
@@ -88,8 +88,7 @@ class ProjetController extends AbstractController
     }
 
     /**
-     * [Description for index]
-     * Affiche la page projet
+     * Affiche la page projet.
      *
      * @return Response
      *
@@ -115,15 +114,11 @@ class ProjetController extends AbstractController
 
         $render = $this->genericRender();
 
-        /** On récupère la version du serveur SonarQube */
-        /** MODIF 12/07/2026 : getenv ne fonctionne pas toujours, on utilise la méthode de récupération des paramètres depuis service.yml */
         $sonar_version = (int) ($this->sonarVersion ?: 0);
         $render['version_serveur_sonar'] = ($sonar_version != 0) ? $sonar_version : 8;
 
-        /* MODIF 2026-10-25 : présentation de la page Projet (tuiles vs 3 colonnes),
-         * réglable dans /preferences — clé absente des préférences existantes tant
-         * que l'utilisateur n'a pas basculé l'option, repli explicite sur false
-         * (présentation classique). */
+        // Présentation de la page (tuiles vs 3 colonnes), réglable dans /preferences ;
+        // repli sur false (classique) tant que l'utilisateur n'a pas basculé l'option.
         $render['presentation_tuile'] = (bool) ($this->appUser()->getPreference()['statut']['presentation_projet'] ?? false);
 
         $this->logger->info('[Projet] ℹ️ Affichage de la page projet.');
@@ -131,7 +126,7 @@ class ProjetController extends AbstractController
     }
 
     /**
-     * [Description for mesProjets]
+     * Liste des projets visibles par l'utilisateur (page /projet/mes-projets).
      *
      * @return Response
      *
@@ -143,16 +138,13 @@ class ProjetController extends AbstractController
     {
         $this->tracking->track('MES_PROJETS');
 
-        /** On instancie l'entityRepository */
         $historiqueRepos = $this->em->getRepository(Historique::class);
 
         $render = $this->genericRender();
         $groupes = $this->appUser()->getListeGroupeFonctionnel();
         $debug = '';
 
-        /** Si l'utilisateur n'est pas rattaché à un groupe fonctionnel on ne charge rien */
         if (empty($groupes)) {
-            /** On envoi un message à l'utilisateur */
             $render['liste_projet'] = [];
             $this->addFlash('notice', [
                 'type' => 'warning',
@@ -173,7 +165,6 @@ class ProjetController extends AbstractController
             return $this->render(self::$page, $render);
         }
 
-        /** Liste des maven_keys des projets visibles par l'utilisateur */
         $mavenKeys = array_values(array_map(
             static fn(array $projet): string => (string) $projet['id'],
             $mes_projets['projets']

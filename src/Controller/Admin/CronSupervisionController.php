@@ -27,18 +27,12 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * [Description CronSupervisionController]
- *
  * Page de supervision des commandes planifiées via Supercronic
  * (docker/etc/cron/ma-moulinette) : pastille vert/gris (dernière exécution
  * réelle, fichier heartbeat var/health/, écrit par CronSupervisionGuard quel
  * que soit l'état actif/inactif) + switch pour désactiver silencieusement
  * une commande sans toucher à la crontab ni redéployer (exécution ignorée,
  * message tracé sur le channel "cron", ce n'est pas un échec du job Supercronic).
- *
- * Jusqu'ici, rien ne permettait de savoir si Supercronic appelle réellement
- * une commande (crontab cassée, conteneur down...) ni de la désactiver sans
- * redéployer.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -56,8 +50,6 @@ class CronSupervisionController extends AbstractController
     private string $dateCopyright;
 
     /**
-     * EXPECTED_INTERVALS
-     *
      * Intervalle maximal attendu (secondes) entre deux exécutions réelles
      * avant de considérer la pastille comme grise - couplé 1:1 à
      * docker/etc/cron/ma-moulinette, à maintenir à la main si la crontab
@@ -83,8 +75,6 @@ class CronSupervisionController extends AbstractController
     ];
 
     /**
-     * SCHEDULE_LABELS
-     *
      * Libellé de planification lisible, affiché tel quel sur la page -
      * même source de vérité que docker/etc/cron/ma-moulinette (texte, pas
      * une ré-interprétation de l'expression cron).
@@ -123,7 +113,7 @@ class CronSupervisionController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Valeurs par défaut communes à tous les rendus de cette page.
      *
      * @return array<string, mixed>
      *
@@ -144,7 +134,7 @@ class CronSupervisionController extends AbstractController
     }
 
     /**
-     * [Description for index]
+     * Page de supervision des commandes planifiées.
      *
      * @return Response
      *
@@ -158,8 +148,6 @@ class CronSupervisionController extends AbstractController
     }
 
     /**
-     * [Description for list]
-     *
      * Renvoie, pour chaque commande planifiée (EXPECTED_INTERVALS), sa
      * dernière exécution réelle (heartbeat), la pastille vert/gris qui en
      * découle, et son état actif/inactif.
@@ -196,8 +184,6 @@ class CronSupervisionController extends AbstractController
     }
 
     /**
-     * [Description for toggle]
-     *
      * Active ou désactive une commande. Upsert (une commande jamais encore
      * basculée n'a pas de ligne en base — fail-open côté CronSupervisionGuard).
      *
@@ -260,8 +246,6 @@ class CronSupervisionController extends AbstractController
     }
 
     /**
-     * [Description for readHeartbeat]
-     *
      * Lit var/health/<commande>.txt. Absent (jamais exécutée) = sentinelle
      * 01/01/1980, sans pré-création de fichier nécessaire (cf.
      * CronSupervisionGuard).

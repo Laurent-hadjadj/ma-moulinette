@@ -16,7 +16,7 @@ namespace App\Exception;
 use RuntimeException;
 
 /**
- * [Description SqlRequestException]
+ * Échec d'une requête SQL brute, avec le code et le message d'erreur du driver.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

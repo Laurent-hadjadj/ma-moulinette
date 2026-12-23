@@ -52,7 +52,7 @@ class SecuritePageController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes à toutes les pages de ce contrôleur.
      *
      * @return array<string, mixed>
      *
@@ -73,7 +73,7 @@ class SecuritePageController extends AbstractController
     }
 
     /**
-     * [Description for index]
+     * Page /securite : liste des liens vers les modules de sécurité transverses.
      *
      * @return Response
      *

@@ -23,10 +23,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description ZapPurgeCommand]
- *
- * MODIF 2026-10-15 : purge des lignes terminées (done|failed) de la
- * queue ZAP (DAST).
+ * Purge des lignes terminées (done|failed) de la queue ZAP (DAST).
  *
  * Pas de purge des status queued/processing :
  *  - queued ancien = anomalie à investiguer (worker en panne ?)
@@ -49,8 +46,7 @@ class ZapPurgeCommand extends Command
 {
     public function __construct(
         private readonly ZapProcessingQueueRepository $queueRepository,
-        /* MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
-         * (cf. config/packages/monolog.yaml, channel "cron"). */
+        // Log dédié aux commandes de la crontab Docker (channel "cron").
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
     ) {
@@ -58,8 +54,6 @@ class ZapPurgeCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -84,8 +78,6 @@ class ZapPurgeCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

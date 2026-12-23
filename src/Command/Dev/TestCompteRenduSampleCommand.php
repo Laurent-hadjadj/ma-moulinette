@@ -11,8 +11,6 @@
 *  https://www.gnu.org/licenses/agpl-3.0.html
 */
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Dev. */
-
 namespace App\Command\Dev;
 
 use App\Entity\BatchExecutionJournal;
@@ -25,7 +23,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description TestCompteRenduSampleCommand]
  */
 #[AsCommand(
     name: 'app:test-compte-rendu',
@@ -42,8 +39,6 @@ class TestCompteRenduSampleCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -54,7 +49,6 @@ class TestCompteRenduSampleCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        // MODIF 2026-05-21 : garde-fou env=dev (test lecture compte_rendu).
         $io = new SymfonyStyle($input, $output);
         if ($this->appEnv !== 'dev') {
             $io->error(sprintf('❌ Cette commande est réservée à env=dev (env courant : %s).', $this->appEnv));

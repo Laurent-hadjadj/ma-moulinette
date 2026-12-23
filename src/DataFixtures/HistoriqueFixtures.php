@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : creation HistoriqueFixtures.
  * Contrat : 2 lignes Historique partageant la meme maven_key
  * (fr.ma-moulinette:ma-moulinette) avec deux couples (version, date_version)
  * distincts, conformément a la clé composite (maven_key, version, date_version).

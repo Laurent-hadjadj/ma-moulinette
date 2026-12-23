@@ -30,7 +30,8 @@ use App\Service\PdfExportService;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description ActivityController]
+ * Page Activité : KPI/tableaux de fréquence d'analyse SonarQube (lecture 100%
+ * locale) et export PDF du même rapport.
  */
 class ActivityController extends AbstractController
 {
@@ -64,7 +65,7 @@ class ActivityController extends AbstractController
     private string $dateCopyright;
 
     /**
-     * [Description for __construct]
+     * Injection des dépendances du contrôleur.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
@@ -87,7 +88,7 @@ class ActivityController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Valeurs par défaut communes à tous les rendus de cette page.
      *
      * @return array<int|string, mixed>
      *
@@ -108,7 +109,8 @@ class ActivityController extends AbstractController
     }
 
     /**
-     * [Description for index]
+     * Page Activité : tableaux locaux (toujours affichés) + vérification de
+     * disponibilité de SonarQube et de fraîcheur de la collecte.
      *
      * @return Response
      *
@@ -121,15 +123,12 @@ class ActivityController extends AbstractController
     {
         $this->tracking->track('ACTIVITY');
 
-        /** On instancie l'EntityRepository */
         $activityRepos = $this->em->getRepository(Activity::class);
         $activityHistoriqueRepos = $this->em->getRepository(ActivityHistorique::class);
 
-        // On récupère l'année actuelle
         $actualDate = new \DateTime('now', new \DateTimeZone(self::$timezone));
         $actualYear = $actualDate->format('Y');
 
-        // Initialise les valeurs par défaut
         $data = [
             'year' => '---',
             'day' => '---',
@@ -145,19 +144,15 @@ class ActivityController extends AbstractController
         $render = $this->genericRender();
         $render['data'] = [$data];
 
-        /**
-         * MODIF 2026-10-16 : KPI + tableaux semaine/mois/top10, calculés dès maintenant (lecture 100%
-         * locale, table `activity`) pour qu'ils s'affichent même si l'appel SonarQube ci-dessous échoue
-         * — ce contenu n'a aucune dépendance au serveur SonarQube. */
+        // Calculés dès maintenant (lecture 100% locale) pour s'afficher même si l'appel SonarQube
+        // ci-dessous échoue : ce contenu n'a aucune dépendance au serveur SonarQube.
         $render += $this->buildTableauxLocaux($activityRepos);
 
-        /** On récupère la dernière task (rtrim : éviter un double slash si SONAR_URL finit par « / ») */
         $sonarUrl = $this->getParameter(self::$sonarUrl);
-        $url = rtrim(is_string($sonarUrl) ? $sonarUrl : '', '/');
+        $url = rtrim(is_string($sonarUrl) ? $sonarUrl : '', '/'); // évite un double slash si SONAR_URL finit par "/"
         $queryParams = ['ps' => 1];
         $result = $this->client->httpActivity("$url/api/ce/activity?" . http_build_query($queryParams));
 
-        /** On catch les erreurs HTTP */
         if (isset($result['code']) && in_array($result['code'], [400, 401, 403, 404, 407, 414, 418, 422, 429, 500, 502, 503, 504, 505])) {
             $this->logger->error('[Activity-Page] ❌ Échec de l\'appel httpActivity.', [
                 'code' => $result['code'],
@@ -170,7 +165,6 @@ class ActivityController extends AbstractController
             return $this->render(self::$page, $render);
         }
 
-        /** On vérifie si pour l'année courante, il y des enregistrement ou non  */
         $selectActivity = $activityRepos->selectActivity($actualYear);
         if (($selectActivity['code'] ?? 0) !== 200) {
             $this->logger->error('[Activity-Page] ❌ Échec de la requête selectActivity.', [
@@ -186,7 +180,6 @@ class ActivityController extends AbstractController
 
         $listeAnalyse = $selectActivity['liste'];
         if (empty($listeAnalyse)) {
-            // Ajoute un message flash pour informer l'utilisateur que la liste des analyses est vide pour l'année courante.
             $this->addFlash('notice', [
                 'type' => 'warning',
                 'message' => "⚠️ Aucune analyse en base pour cette année. La collecte automatique (cron « app:activity:collecte ») alimentera la table."
@@ -194,7 +187,6 @@ class ActivityController extends AbstractController
             return $this->render(self::$page, $render);
         }
 
-        /** On prend la date la plus récente en base et la dernière de l'analyse */
         $dernierDate = $activityRepos->dernierDate();
         if (($dernierDate['code'] ?? 0) !== 200 || empty($dernierDate['liste']['date'])) {
             $this->logger->warning('[Activity-Page] ⚠️ Date de dernière analyse indisponible.');
@@ -206,12 +198,8 @@ class ActivityController extends AbstractController
         }
         $dateBase = new \DateTime($dernierDate['liste']['date']);
 
-        /**
-         * Si l'historique agrégé n'a pas encore été généré (table activity_historique vide), on affiche
-         * UN SEUL message d'action — et non pas une erreur — et on s'arrête.
-         * On n'affiche pas la comparaison de fraîcheur ci-dessous, qui prêterait à confusion
-         * (« à jour » alors qu'aucun tableau n'existe encore).
-         */
+        // Si activity_historique est vide (jamais généré), un seul message d'action et on s'arrête :
+        // pas la comparaison de fraîcheur ci-dessous, qui prêterait à confusion ("à jour" sans tableau).
         $listeHistorique = $activityHistoriqueRepos->selectActivity();
         if (empty($listeHistorique['liste'])) {
             $this->addFlash('notice', [
@@ -221,17 +209,9 @@ class ActivityController extends AbstractController
             return $this->render(self::$page, $render);
         }
 
-        /**
-         * MODIF 2026-11-30 : l'ancien message comparait la base à la dernière tâche SonarQube
-         * ($dateSonar). Or app:activity:collecte s'arrête toujours à J-1 par conception (cf.
-         * ActivityCollecteCommand) : dès qu'une analyse tournait AUJOURD'HUI, l'écart était positif
-         * en permanence, tous les jours, sans que ça signale un vrai problème — un faux « retard »,
-         * n'est jamais résolu par « Recalculer les statistiques » (qui ne rappelle pas SonarQube).
-         * Idem le week-end : l'absence d'analyse samedi/dimanche fige la base sur vendredi, ce
-         * qui ressemblait à 2-3 jours de retard le lundi alors que la collecte avait bien tourné
-         * (rien à collecter). Le vrai signal de panne est le heartbeat de la commande elle-même (page de
-         * supervision des traitements planifiés).
-         */
+        // Fraîcheur jugée sur le heartbeat de la commande (non sur un écart de date avec la dernière
+        // analyse SonarQube) : app:activity:collecte s'arrête toujours à J-1 par conception, et un
+        // week-end sans analyse donnerait un faux retard alors que la collecte a bien tourné.
         $derniereExecutionCollecte = $this->cronGuard->lastRun('app:activity:collecte');
         $ageExecutionSecondes = (new \DateTimeImmutable('now', new \DateTimeZone(self::$timezone)))->getTimestamp()
             - $derniereExecutionCollecte->getTimestamp();
@@ -250,7 +230,6 @@ class ActivityController extends AbstractController
             ]);
         }
 
-        /** Pour chaque durée d'execution on convertit les secondes (int) en h:m:s */
         for ($i = 0; $i < count($listeHistorique['liste']); $i++) {
             $listeHistorique['liste'][$i]['max_time'] = gmdate('H:i:s', (int) $listeHistorique['liste'][$i]['max_time']);
         }
@@ -266,8 +245,6 @@ class ActivityController extends AbstractController
     }
 
     /**
-     * [Description for buildTableauxLocaux]
-     *
      * Construit les blocs KPI/semaine/mois/top10 affichés sur la page Activité — même logique
      * d'agrégation que rapportPdf(), mais pour le rendu web direct. Lecture 100% locale (table
      * `activity`).
@@ -305,16 +282,9 @@ class ActivityController extends AbstractController
         $totalProjetsKpi = ($countProjetsKpi['code'] ?? 0) === 200 ? (int) ($countProjetsKpi['request']['total'] ?? 0) : 0;
         $moyenneJourKpi = $joursAvecActivite > 0 ? round($totalAnalyses / $joursAvecActivite, 1) : 0;
 
-        /**
-         * MODIF 2026-11-30 : positionnement sur le dernier jour avec des données" plutôt que "hier"
-         * calendaire - app:activity:collecte s'arrête à J-1 par conception, mais un week-end
-         * (ou un jour férié) n'a souvent AUCUNE analyse SonarQube : le lundi, "hier" (dimanche)
-         * est vide alors que vendredi a de vraies données. $ancreJour ne dépasse jamais hier
-         * (la collecte ne peut matériellement pas aller plus loin), mais recule jusqu'au dernier jour
-         * réellement présent en base si hier/avant-hier sont vides - utilisé ci-dessous pour le
-         * bloc horaire ET pour le bloc "semaine" (évite les blocs vides en tout début de semaine/jour
-         * sans activité).
-         */
+        // $ancreJour = dernier jour avec des données réelles, plafonné à hier (la collecte ne va
+        // jamais au-delà) : évite un "hier" vide le lundi ou après un jour sans aucune analyse.
+        // Utilisé ci-dessous pour le bloc horaire et pour choisir quelle semaine afficher.
         $hierMinuit = $maintenant->modify('-1 day')->setTime(0, 0);
         $dernierJourCollecteGlobal = $activityRepos->dernierDate();
         $dernierJourAvecDonnees = (($dernierJourCollecteGlobal['code'] ?? 0) === 200 && !empty($dernierJourCollecteGlobal['liste']['date']))
@@ -322,31 +292,10 @@ class ActivityController extends AbstractController
             : $hierMinuit;
         $ancreJour = $dernierJourAvecDonnees < $hierMinuit ? $dernierJourAvecDonnees : $hierMinuit;
 
-        /**
-         * Semaine (lundi de la semaine de $ancreJour -> dimanche de cette même semaine), zero-fill
-         * (MODIF 2026-11-26 : même convention que heure_table ci-dessous). listeAnalyseProjetPeriode()
-         * ne retourne que les jours avec au moins une analyse - un jour sans aucune analyse (collecte
-         * pas encore passée, ou en panne) disparaissait silencieusement du tableau au lieu d'apparaître
-         * à 0, ce qui donnait l'impression trompeuse que les données s'arrêtaient plus tôt qu'en
-         * réalité.
-         * MODIF 2026-11-30 : la borne haute était "aujourd'hui", toujours vide par construction (la
-         *  journée en cours n'est jamais collectée) - donnait l'impression trompeuse de "aucune analyse
-         *  aujourd'hui" chaque jour, et un tableau à une seule ligne (donc vide en pratique) le lundi
-         *  matin. Positionné sur $ancreJour pour choisir QUELLE semaine afficher (bascule
-         *  automatiquement sur la semaine précédente si la semaine en cours n'a encore aucune donnée
-         *  collectée).
-         * MODIF 2026-12-02 : la borne haute du TABLEAU était $ancreJour lui-même (dernier jour avec des
-         *  données) plutôt que le dimanche de la semaine : quand $ancreJour tombe un lundi (la semaine
-         *  n'a encore qu'un seul jour de données), le tableau n'affichait qu'une seule ligne avec le
-         * libellé « Semaine du 30/11 au 30/11 », donnant l'impression fausse qu'une semaine ne dure
-         *  qu'un jour (problème de chevauchement : une semaine calendaire fait toujours 7 jours,
-         *  qu'elle ait ou non déjà des données sur tous ses jours). Désormais fixé au
-         *  dimanche de cette semaine, le tableau couvre systématiquement les 7 jours (lundi à dimanche),
-         *  avec 0 pour les jours ouvrés sans donnée - lundi à vendredi sont donc toujours affichés.
-         * MODIF 2026-12-02 : samedi/dimanche, eux, ne sont affichés QUE s'ils portent une vraie analyse
-         * (une analyse le week-end reste exceptionnelle mais possible, elle ne doit jamais être masquée
-         * si elle a réellement eu lieu) - voir la condition `continue` dans la boucle ci-dessous.
-         */
+        // Semaine de $ancreJour (bascule sur la précédente si la semaine en cours n'a encore aucune
+        // donnée), toujours affichée lundi->dimanche avec zero-fill (listeAnalyseProjetPeriode ne
+        // retourne que les jours ayant au moins une analyse) : samedi/dimanche restent masqués s'ils
+        // sont vides (voir le `continue` plus bas), lundi à vendredi sont toujours affichés.
         $aujourdHuiMinuit = $maintenant->setTime(0, 0);
         $lundiSemaine = $ancreJour->modify(self::$mondayThisWeek)->setTime(0, 0);
         $borneSemaine = $lundiSemaine->modify('+6 days');
@@ -365,9 +314,6 @@ class ActivityController extends AbstractController
             $analyse = $parJourSemaine[$cle]['analyse'] ?? 0;
             $projet = $parJourSemaine[$cle]['projet'] ?? 0;
             $estWeekEnd = (int) $jourCourant->format('N') >= 6;
-            // MODIF 2026-12-02 : samedi/dimanche masqués quand ils sont vides ( une analyse le
-            // week-end reste exceptionnelle, mais ne doit jamais disparaître si elle a
-            // bien eu lieu) - lundi à vendredi restent toujours affichés, zero-fill inclus.
             if ($estWeekEnd && $analyse === 0) {
                 continue;
             }
@@ -380,26 +326,17 @@ class ActivityController extends AbstractController
         }
         $semaineLabel = 'Semaine du ' . $lundiSemaine->format('d/m') . ' au ' . $borneSemaine->format('d/m');
 
-        /**
-         * Mois en cours, regroupé par semaine ISO (1er du mois -> aujourd'hui), zero-fill (MODIF
-         * 2026-11-26 : même raison que semaine_table ci-dessus). Clé 'o-W' (année ISO + semaine),
-         * pas seulement 'W', pour ne jamais confondre 2 semaines 52/53 d'années différentes.
-         */
+        // Mois en cours, regroupé par semaine ISO (1er du mois -> aujourd'hui), zero-fill. Clé
+        // 'o-W' (année ISO + semaine), pas seulement 'W', pour ne jamais confondre 2 semaines
+        // 52/53 d'années différentes.
         $debutMois = $maintenant->modify('first day of this month')->setTime(0, 0);
         $periodeMois = $activityRepos->listeAnalyseProjetPeriode($debutMois);
         $moisRows = ($periodeMois['code'] ?? 0) === 200 ? $periodeMois['request'] : [];
 
-        /**
-         * MODIF 2026-12-02 : requête DÉDIÉE au regroupement par semaine, bornée au lundi de la
-         * 1re semaine ISO du mois (pas au 1er du mois lui-même) — car : la 1e semaine ISO d'un
-         * mois chevauche souvent le mois précédent (ex. semaine 49 = 30/11-06/12 pour décembre,
-         * dont seul le 1er décembre tombe dans le mois calendaire).
-         * $moisRows (ci-dessus, strictement depuis le 1er du mois) ne contenait donc jamais les
-         * jours de cette semaine tombant avant le 1e - la ligne de cette semaine affichait 0
-         * malgré de vraies données déjà visibles juste au-dessus, dans le tableau "Semaine".
-         * $moisRows/$debutMois restent inchangés pour le Top 8 projets du mois ($totalAnalysesMois/
-         * $topMois plus bas), qui reste volontairement calendaire strict (1er du mois -> aujourd'hui).
-         */
+        // Requête dédiée bornée au lundi de la 1re semaine ISO du mois (pas au 1er du mois) : cette
+        // semaine ISO chevauche souvent le mois précédent (ex. semaine 49 pour décembre), des jours
+        // que $moisRows ne contient pas. $moisRows/$debutMois restent utilisés tels quels pour le Top
+        // 8 projets du mois plus bas, volontairement calendaire strict.
         $debutMoisSemaine = $debutMois->modify(self::$mondayThisWeek)->setTime(0, 0);
         $periodeMoisSemaine = $activityRepos->listeAnalyseProjetPeriode($debutMoisSemaine);
         $moisSemaineRows = ($periodeMoisSemaine['code'] ?? 0) === 200 ? $periodeMoisSemaine['request'] : [];
@@ -436,16 +373,7 @@ class ActivityController extends AbstractController
         unset($semaine);
         $moisTable = array_values($moisParSemaine);
 
-        /**
-         * MODIF 2026-11-27 : "hier" (J-1), pas "aujourd'hui" - app:activity:collecte s'arrête toujours
-         * à hier (J-1), la journée en cours n'est jamais collectée (ni par le cron, ni par le bouton
-         * de collecte manuelle, cf. ActivityCollecteCommand). Un bloc "Aujourd'hui" serait donc
-         * TOUJOURS vide par construction, quel que soit l'état réel de la collecte - hier est la
-         * période la plus récente pour laquelle des données peuvent exister. Plage d'affichage 7h-19h.
-         * MODIF 2026-11-30 : positionné sur $ancreJour (cf. plus haut) plutôt que strictement "hier" -
-         * le lundi, hier (dimanche) est vide sans qu'il y ait de panne, affiche désormais vendredi
-         * (dernier jour avec des données).
-         */
+        // Positionné sur $ancreJour (jamais "aujourd'hui", jamais collecté) : plage 7h-19h.
         $debutJour = $ancreJour;
         $finJour = $debutJour->modify('+1 day');
         $distributionHoraire = $activityRepos->distributionHoraireJour($debutJour, $finJour);
@@ -520,12 +448,8 @@ class ActivityController extends AbstractController
     }
 
     /**
-     * [Description for formatDateLettres]
-     *
-     * MODIF 2026-11-26 : format de date « en lettres » (ex. « Lundi 24 novembre »), sans année - pour
-     * le tableau Top 10 des pics d'analyse, qui a la place pour ce format plus lisible qu'un simple
-     * jj/mm/aaaa (notamment utile ici : la liste couvre plusieurs mois, le jour de la semaine aide à
-     * repérer un éventuel motif récurrent).
+     * Date "en lettres" (ex. "Lundi 24 novembre"), sans année — utilisé pour le tableau Top 10 des
+     * pics d'analyse, où le jour de semaine aide à repérer un motif récurrent sur plusieurs mois.
      *
      * @param \DateTimeImmutable $date
      *
@@ -545,8 +469,6 @@ class ActivityController extends AbstractController
     }
 
     /**
-     * [Description for buildTopProjetsAvecAutres]
-     *
      * Complète un top N projets (maven_key/project_name/analyse) avec une ligne "Autres" (somme des
      * analyses hors top N) et un pourcentage de part du total de la période, pour chaque ligne y
      * compris "Autres".
@@ -587,8 +509,6 @@ class ActivityController extends AbstractController
     }
 
     /**
-     * [Description for rapportPdf]
-     *
      * Export PDF du rapport Activité : synthèse, histogramme hebdomadaire, journées de pic détectées
      * (écart significatif à la moyenne) et top projets, sur une période glissante (90 jours par
      * défaut). Lecture 100% locale (table `activity`), aucun appel SonarQube — contrairement

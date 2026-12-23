@@ -18,7 +18,6 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description SemgrepRuleRepository]
  * Référentiel dédupliqué des règles Semgrep — clé naturelle : rule_reference.
  *
  * @extends ServiceEntityRepository<SemgrepRule>
@@ -33,7 +32,7 @@ class SemgrepRuleRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * Toute méthode SQL brut de cette classe catch \Throwable et délègue ici.
      *
@@ -60,7 +59,7 @@ class SemgrepRuleRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findByRuleReference]
+     * Retrouve une règle Semgrep par sa référence.
      *
      * @param string $ruleReference
      *

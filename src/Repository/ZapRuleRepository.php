@@ -18,7 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * MODIF 2026-10-13 : référentiel global des règles ZAP (alertes).
+ * Référentiel global des règles ZAP (alertes).
  *
  * @extends ServiceEntityRepository<ZapRule>
  */
@@ -32,7 +32,7 @@ class ZapRuleRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -60,9 +60,8 @@ class ZapRuleRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findByAlertRef]
-     * MODIF 2026-10-15 : alert_ref est la vraie clé d'unicité d'une règle ZAP
-     * (pluginid ne fait que regrouper une famille de règles, voir ZapRule).
+     * alert_ref est la vraie clé d'unicité d'une règle ZAP (pluginid ne fait que
+     * regrouper une famille de règles, voir ZapRule).
      *
      * @param string $alertRef
      *

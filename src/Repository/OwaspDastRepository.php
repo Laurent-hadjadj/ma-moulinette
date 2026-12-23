@@ -18,8 +18,8 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * MODIF 2026-10-13 : agrégation OWASP Top 10 (2017/2021) issue d'un scan DAST
- * ZAP — complément de la table `owasp` (SAST SonarQube).
+ * Agrégation OWASP Top 10 (2017/2021) issue d'un scan DAST ZAP — complément de la
+ * table `owasp` (SAST SonarQube).
  *
  * @extends ServiceEntityRepository<OwaspDast>
  */
@@ -33,7 +33,7 @@ class OwaspDastRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -61,7 +61,7 @@ class OwaspDastRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findByScanAndReferential]
+     * Synthèse OWASP Top 10 DAST d'un scan pour un référentiel donné.
      *
      * @param int $scanId
      * @param int $referentialOwasp
@@ -82,7 +82,6 @@ class OwaspDastRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findLatestByMavenKey]
      * Les lignes (une par référentiel, 2017 et/ou 2021) du scan le plus
      * récent pour un projet.
      *

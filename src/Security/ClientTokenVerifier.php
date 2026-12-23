@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace App\Security;
 
 /**
- * [Description ClientTokenVerifier]
  * Contrôle un jeton d'API partagé (ex. `api.client_token`) avec les mêmes garanties que les jetons
  * des dépôts de rapports (`DependencyCheckTokenSubscriber`, `ZapIngestTokenSubscriber`) :
  *
@@ -40,8 +39,6 @@ final class ClientTokenVerifier
     private function __construct() {}
 
     /**
-     * [Description for verifier]
-     *
      * @param mixed $attendu jeton configuré côté serveur (paramètre ou variable d'environnement)
      * @param mixed $fourni  jeton reçu dans la requête
      *

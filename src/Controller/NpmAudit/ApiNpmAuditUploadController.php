@@ -50,7 +50,7 @@ class ApiNpmAuditUploadController extends AbstractController
     ) {}
 
     /**
-     * [Description for upload]
+     * Réception d'un rapport npm audit --json.
      *
      * @param Request $request
      *
@@ -199,7 +199,7 @@ class ApiNpmAuditUploadController extends AbstractController
     }
 
     /**
-     * [Description for status]
+     * État d'un item de la queue, pour le polling côté CI.
      *
      * @param string $ulid
      *
@@ -260,7 +260,7 @@ class ApiNpmAuditUploadController extends AbstractController
     }
 
     /**
-     * [Description for httpStatusToType]
+     * Code HTTP -> type de message flash/JSON (critical/error/warning).
      *
      * @param int $status
      *
@@ -281,7 +281,7 @@ class ApiNpmAuditUploadController extends AbstractController
     }
 
     /**
-     * [Description for trimHeader]
+     * Trim + tronque un header, ou null si vide.
      *
      * @param string|null $raw
      * @param int $maxLength

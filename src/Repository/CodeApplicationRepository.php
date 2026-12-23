@@ -18,7 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description CodeApplicationRepository]
+ * Code applicatif (tag métier SonarQube) associé à un projet.
  *
  * @extends ServiceEntityRepository<CodeApplication>
  *
@@ -38,7 +38,7 @@ class CodeApplicationRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -63,7 +63,7 @@ class CodeApplicationRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findByMavenKey]
+     * Retrouve le code applicatif d'un projet par sa maven_key.
      *
      * @param string $mavenKey
      *
@@ -78,8 +78,6 @@ class CodeApplicationRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listeProjetsAvecCode]
-     *
      * Tous les projets de liste_projet (rafraîchie périodiquement depuis l'API
      * SonarQube), avec leur code applicatif s'il a été saisi (LEFT JOIN, jointure
      * par maven_key côté application - pas de FK, cf. CodeApplication). Un projet
@@ -118,8 +116,6 @@ class CodeApplicationRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listeTousLesCodes]
-     *
      * Tous les codes applicatifs non vides, pour la régénération du fichier JSON
      * de tags métier (CodeApplicationJsonExporter), lu par app:sonar:update-tags.
      *
@@ -142,8 +138,6 @@ class CodeApplicationRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for upsertCodeApp]
-     *
      * Insère ou met à jour le code applicatif d'un projet. `codeApp` vide/null
      * efface le code existant (le projet repasse sans tag métier).
      *
@@ -181,8 +175,6 @@ class CodeApplicationRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for syncFromListeProjetTags]
-     *
      * Aligne code_application sur le 2e tag SonarQube (tags[1], le tag métier)
      * de chaque projet de liste_projet, mais UNIQUEMENT pour les projets dont la
      * ligne n'existe pas encore, ou dont la ligne existante a été créée par cette

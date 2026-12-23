@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-06-09 : fixtures UserAgentEvent pour tests intégration.
  * Contrat UserAgentEventRepositoryTest :
  *  - 2 événements PENDING (visitor_id distincts)
  *  - 1 événement DONE (exclu de selectPendingEvents)

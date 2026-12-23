@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description RepartitionTemp]
+ * Détail temporaire des anomalies par composant et sévérité, utilisé pendant le calcul de la répartition.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -89,7 +89,6 @@ class RepartitionTemp
     /**
      * Timestamp en milliseconde unique pour chaque analyse (utilisé comme partie de la clé composite)
      */
-    /* MODIF 2026-05-07 : ajout Assert\PositiveOrZero (rejette -1). */
     #[ORM\Column(
         name: 'setup',
         type: Types::BIGINT,

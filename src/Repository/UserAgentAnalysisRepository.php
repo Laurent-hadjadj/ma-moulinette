@@ -30,7 +30,7 @@ class UserAgentAnalysisRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      * Gestion centralisée des exceptions SQL
      *
      * @param \Throwable $e
@@ -62,7 +62,6 @@ class UserAgentAnalysisRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertUserAgentAnalysis]
      * Insertion du résultat d'analyse Matomo
      *
      * @param array{
@@ -129,7 +128,6 @@ class UserAgentAnalysisRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countOlderThan]
      * Compte les lignes de user_agent_analysis plus anciennes que $days jours
      * (purge RGPD, voir mkDocs/docs/ma-moulinette/conformite/rgpd.md section 13).
      *
@@ -152,7 +150,6 @@ class UserAgentAnalysisRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for purge]
      * Supprime les lignes de user_agent_analysis plus anciennes que $days jours
      * (purge RGPD).
      *

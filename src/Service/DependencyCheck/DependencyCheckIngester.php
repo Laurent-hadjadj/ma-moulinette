@@ -32,9 +32,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * [Description DependencyCheckIngester]
- *
- * MODIF 2026-05-08 : ingestion d'un rapport DependencyCheck.
+ * Ingestion d'un rapport DependencyCheck.
  *
  * Pipeline :
  *   1. décompresse le payload_gz de la queue
@@ -68,12 +66,11 @@ class DependencyCheckIngester
     private array $depCache = [];
 
     /**
-     * MODIF 2026-11-15 : BUG CORRIGÉ — un même fichier (même sha1) peut apparaître plusieurs fois
-     * dans le rapport DependencyCheck (ex. un .jar présent à la fois seul et imbriqué dans un .war
-     * qui le bundle).
-     * findOrCreateDependency()/findOrCreateCve() dé-dupliquent déjà les entités Dependency/CVE
-     * elles-mêmes, mais rien n'empêchait de créer le couple (dependency, cve) une 2e fois quand il
-     * provient d'une 2e occurrence JSON de la même dépendance — violation de la contrainte unique
+     * Un même fichier (même sha1) peut apparaître plusieurs fois dans le rapport
+     * DependencyCheck (ex. un .jar présent seul et imbriqué dans un .war qui le bundle).
+     * findOrCreateDependency()/findOrCreateCve() dé-dupliquent déjà Dependency/CVE,
+     * mais sans ce cache le couple (dependency, cve) serait créé une 2e fois pour une
+     * 2e occurrence JSON de la même dépendance — violation de la contrainte unique
      * `uq_dc_finding_triplet` (scan_id, dependency_id, cve_id) au flush.
      *
      * @var array<string, true>
@@ -86,15 +83,11 @@ class DependencyCheckIngester
         private readonly DcDependencyRepository $depRepository,
         private readonly DcScanRepository $scanRepository,
         private readonly LoggerInterface $logger,
-        /**
-         * MODIF 2026-05-14 : injection du service de maintenance des flags is_latest_* déclenché
-         * après chaque ingestion réussie (cf. fin de ingest()). */
+        /** Maintenance des flags is_latest_* déclenchée après chaque ingestion réussie (cf. fin de ingest()). */
         private readonly DcLatestVersionUpdater $latestVersionUpdater,
     ) {}
 
     /**
-     * [Description for ingest]
-     *
      * Ingère le payload d'une row de la queue. Retourne le DcScan crée (ou existant).
      *
      * @param DcProcessingQueue $queue
@@ -129,15 +122,10 @@ class DependencyCheckIngester
         // Idempotence
         $existing = $this->scanRepository->findByProjectVersionDate($group, $artifact, $version, $scanDate);
         if ($existing !== null) {
-            /**
-             * MODIF 2026-11-30 : un nouvel upload idempotent (même groupe/ artefact/version/scan_date —
-             * ex. CI rejouée sur un rapport déjà ingéré) apportait parfois un socle
-             * (X-Parent-Label/-Version, X-Archetype-Version) absent ou différent de celui déjà en
-             * base, et ce socle était silencieusement perdu : on retournait l'existant tel quel, sans
-             * jamais regarder les nouveaux champs de la queue.
-             * Corrigé : si la nouvelle entrée de queue apporte une valeur non vide et différente de
-             * celle déjà enregistrée sur le scan existant, on la synchronise avant de le retourner.
-             */
+            // Un nouvel upload idempotent (même groupe/artefact/version/scan_date, ex. CI
+            // rejouée sur un rapport déjà ingéré) peut apporter un socle (X-Parent-Label/
+            // -Version, X-Archetype-Version) absent ou différent de celui déjà en base :
+            // on le synchronise avant de retourner l'existant, plutôt que de le perdre.
             $this->syncParentMetadata($existing, $queue);
             $this->logger->info('[DC-Ingester] Scan deja existant, skip.', [
                 'queue_ulid' => $queue->getUlid(),
@@ -176,9 +164,7 @@ class DependencyCheckIngester
 
                     $cveEntity = $this->findOrCreateCve($vulnRaw);
 
-                    /**MODIF 2026-11-15 : voir le commentaire de $findingCache — 1 seul finding par
-                     * couple (dépendance, CVE) pour ce scan, même si la même dépendance apparaît
-                     * plusieurs fois dans le rapport (ex. jar bundelé à la fois seul et dans un .war).*/
+                    // 1 seul finding par couple (dépendance, CVE) pour ce scan (cf. $findingCache).
                     $findingKey = spl_object_id($depEntity) . '|' . $cveEntity->getCveId();
                     if (isset($this->findingCache[$findingKey])) {
                         continue;
@@ -192,12 +178,9 @@ class DependencyCheckIngester
                         ? (string) $vulnRaw['cvssv3']['baseScore']
                         : null;
 
-                    /**
-                     * MODIF 2026-05-12 : retrait de setFixedVersion. La source disponible
-                     * (versionEndExcluding du JSON DC) n'est pas la fix recommandée fiable, et,
-                     * l'heuristique Upgrade vs Mitigation qui en dépendait a été simplifiée (cf.
-                     * DcExecutiveAnalyticsService). Le champ DB dc_finding.fixed_version reste en place
-                     * pour réinjecter une source fiable (GHSA/OSV) plus tard. */
+                    // setFixedVersion retiré : versionEndExcluding (JSON DC) n'est pas une fix
+                    // recommandée fiable. Le champ DB dc_finding.fixed_version reste en place
+                    // pour réinjecter une source fiable (GHSA/OSV) plus tard.
                     $finding = (new DcFinding())
                         ->setScan($scan)
                         ->setDependency($depEntity)
@@ -233,11 +216,8 @@ class DependencyCheckIngester
                 'cve_high'        => $scan->getCveCountHigh(),
             ]);
 
-            /**
-             * MODIF 2026-05-14 : MAJ des flags is_latest_overall / is_latest_release sur le couple
-             * (group, artifact) après ingestion réussie. Place HORS de la transaction principale :
-             * un échec ici ne doit pas annuler l'ingestion (le drift sera rattrapé par la commande
-             * filet `php bin/console app:dc:recompute-latest`). On log en warning pour la traçabilité. */
+            // MAJ des flags is_latest_* placée HORS de la transaction principale : un échec
+            // ici ne doit pas annuler l'ingestion (rattrapé par `app:dc:recompute-latest`).
             try {
                 $this->latestVersionUpdater->recomputeFor($group, $artifact);
             } catch (\Throwable $e) {
@@ -262,8 +242,6 @@ class DependencyCheckIngester
     }
 
     /**
-     * [Description for extractJson]
-     *
      * Extraction du json
      *
      * @param DcProcessingQueue $queue
@@ -279,11 +257,8 @@ class DependencyCheckIngester
         if (is_resource($gz)) {
             $gz = stream_get_contents($gz);
         }
-        /**
-         * MODIF 2026-05-12 : exceptions dédiées au lieu de \RuntimeException brut. Permet au worker /
-         * aux tests de discriminer les causes (payload vide vs gzip corrompu vs JSON invalide vs
-         * structure inattendue) sans regex sur le message. Tous héritent de DcPayloadException
-         * (elle-même \RuntimeException) → catch historiques préservés. */
+        // Exceptions dédiées par cause (vide/gzip/JSON/structure), toutes héritant de
+        // DcPayloadException, pour que le worker/les tests discriminent sans regex sur le message.
         if (!is_string($gz) || $gz === '') {
             throw new DcEmptyPayloadException('Payload queue vide ou illisible.');
         }
@@ -295,8 +270,6 @@ class DependencyCheckIngester
     }
 
     /**
-     * [Description for parseJson]
-     *
      * @param string $json
      *
      * @return array<string, mixed>
@@ -318,8 +291,6 @@ class DependencyCheckIngester
     }
 
     /**
-     * [Description for parseReportDate]
-     *
      * Parse une date OWASP DC qui peut contenir des nanosecondes.
      * Format observé : "2026-05-08T06:15:17.838775800Z"
      *
@@ -346,8 +317,6 @@ class DependencyCheckIngester
     }
 
     /**
-     * [Description for syncParentMetadata]
-     *
      * Synchronise le socle (parent_label/parent_version/archetype_version) d'un scan déjà existant
      * avec celui porté par une nouvelle entrée de queue idempotente — sans quoi un socle ajouté après
      * coup à la CI (ou corrigé) reste figé sur la toute première ingestion de ce (groupe, artefact,
@@ -393,8 +362,6 @@ class DependencyCheckIngester
     }
 
     /**
-     * [Description for createScan]
-     *
      * @param array<string, mixed> $parsed
      * @param array<string, mixed> $scanInfo
      *
@@ -412,9 +379,8 @@ class DependencyCheckIngester
         array $parsed,
         array $scanInfo,
     ): DcScan {
-        /**
-         * MODIF 2026-05-12 : propage les métadonnées d'archetype/parent reçues à
-         * l'upload depuis la queue vers le scan (donnee historique pour le dashboard). */
+        // Propage les métadonnées d'archetype/parent reçues à l'upload, depuis la
+        // queue vers le scan (donnée historique pour le dashboard).
         return (new DcScan())
             ->setQueue($queue)
             ->setMavenKey($group . ':' . $artifact)
@@ -430,8 +396,6 @@ class DependencyCheckIngester
     }
 
     /**
-     * [Description for findOrCreateDependency]
-     *
      * @param array<string, mixed> $depRaw
      *
      * @return DcDependency
@@ -484,8 +448,6 @@ class DependencyCheckIngester
     }
 
     /**
-     * [Description for parsePurl]
-     *
      * Parse un purl (Package URL) : pkg:maven/com.rabbitmq/amqp-client@5.9.0
      *
      * @param string|null $purl
@@ -527,8 +489,6 @@ class DependencyCheckIngester
     }
 
     /**
-     * [Description for findOrCreateCve]
-     *
      * @param array<string, mixed> $vulnRaw
      *
      * @return DcCve
@@ -543,10 +503,8 @@ class DependencyCheckIngester
             throw new DcInvalidStructureException('vulnerability sans "name" (cve_id manquant).');
         }
 
-        /**
-         * MODIF 2026-11-15 : voir le commentaire de DcCve::$cveId — `name` n'est pas toujours un identifiant
-         * court (titre libre Retire.js).
-         * Troncature défensive en plus de l'élargissement de la colonne. */
+        // `name` n'est pas toujours un identifiant court (titre libre Retire.js, cf.
+        // DcCve::$cveId) : troncature défensive en plus de l'élargissement de la colonne.
         $cveId = substr($cveId, 0, 255);
 
         // Cache local d'abord (meme CVE peut apparaître dans N deps du même rapport)
@@ -588,8 +546,6 @@ class DependencyCheckIngester
     }
 
     /**
-     * [Description for normalizeSeverity]
-     *
      * @param string $raw
      *
      * @return string

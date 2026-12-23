@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création PropertiesFixtures.
  * Contrat :
  *  - PropertiesKernelTest : findOneBy type = 'properties' (1 ligne attendue).
  *  - PropertiesRepositoryTest : getProperties / insertProperties / updatePropertiesProjet

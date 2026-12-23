@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description profilesHistorique]
+ * Journal des modifications d'un profil de qualité SonarQube (action, date, détail).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -123,10 +123,9 @@ class ProfilesHistorique
     private string $description;
 
     /**
-     * MODIF 2026-05-07 : retrait du type `string` sur $detail.
-     * La colonne SQL est `bytea` (Types::BLOB) — Doctrine retourne une `resource` a la
-     * lecture. Avec un type `string`, l'hydratation jetait une TypeError. Sans type,
-     * la propriété accepte `string` (écriture) ou `resource` (lecture).
+     * Pas de type natif sur la propriété : la colonne SQL est `bytea` (Types::BLOB), Doctrine
+     * retourne une `resource` à la lecture. Avec un type `string`, l'hydratation jette une
+     * TypeError. Sans type, la propriété accepte `string` (écriture) ou `resource` (lecture).
      *
      * @var resource|string
      */

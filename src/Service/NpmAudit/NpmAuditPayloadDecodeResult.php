@@ -14,7 +14,6 @@
 namespace App\Service\NpmAudit;
 
 /**
- * [Description NpmAuditPayloadDecodeResult]
  * DTO immuable résultat de NpmAuditPayloadDecoder::decode(). Contrairement
  * à PayloadDecodeResult (DC), ne porte pas projectGroup/Artifact/Version :
  * npm audit --json ne les contient pas, ils viennent des headers HTTP,

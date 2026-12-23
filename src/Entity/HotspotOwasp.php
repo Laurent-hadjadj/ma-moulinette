@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description HotspotOwasp]
+ * Security hotspots rattachés à une menace OWASP Top 10, une ligne par hotspot et version de projet.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -38,7 +38,6 @@ class HotspotOwasp
     )]
     private int $id;
 
-    /* MODIF 2026-05-07 : NotNull → PositiveOrZero (rejette -1). */
     #[ORM\Column(
         name: 'referential_owasp',
         type: Types::INTEGER,

@@ -26,8 +26,6 @@ use Doctrine\DBAL\Types\DateTimeTzImmutableType;
 class DateTimeTzImmutableMicroType extends DateTimeTzImmutableType
 {
     /**
-     * [Description for convertToPHPValue]
-     *
      * @param mixed $value
      * @param AbstractPlatform $platform
      *

@@ -19,9 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description DcDependency]
- * MODIF 2026-05-08 : un scan = un rapport DependencyCheck pour
- * (projet, version, date). Compteurs pre-calcules.
+ * Un scan = un rapport DependencyCheck pour (projet, version, date). Compteurs pré-calculés.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -170,8 +168,7 @@ class DcScan
     #[Assert\PositiveOrZero]
     private int $cveCountTotal = 0;
 
-    /* MODIF 2026-05-12 : métadonnées pom.xml
-     * transmises par la CI via headers HTTP a l'upload.
+    /* Métadonnées pom.xml transmises par la CI via headers HTTP à l'upload.
      *   parent_label   = "springboot-socle-config" (archetype) ou "groupId:artifactId" (legacy) ou null
      *   parent_version = version du BOM/parent qui pilote les CVE
      *   archetype_version = version du template (springboot-archetype.version), null hors archetype */
@@ -202,13 +199,11 @@ class DcScan
     #[Assert\Length(max: 64)]
     private ?string $archetypeVersion = null;
 
-    /* MODIF 2026-05-14 : flags maintenus par
-     * App\Service\DcLatestVersionUpdater. Permettent de filtrer les vues
+    /* Flags maintenus par App\Service\DcLatestVersionUpdater. Permettent de filtrer les vues
      * agrégées a 1 ligne par (project_group, project_artifact) :
      *   - is_latest_overall : dernière version semver (toute) -> vue dev
      *   - is_latest_release : dernière version semver release stable -> vue prod
-     * Invariant : 1 ligne TRUE par couple pour overall, 0 ou 1 pour release.
-     */
+     * Invariant : 1 ligne TRUE par couple pour overall, 0 ou 1 pour release. */
     #[ORM\Column(
         name: 'is_latest_overall',
         type: Types::BOOLEAN,
@@ -432,7 +427,6 @@ class DcScan
         return $this;
     }
 
-    /* MODIF 2026-05-14 : getters/setters flags latest. */
     public function isLatestOverall(): bool
     {
         return $this->isLatestOverall;

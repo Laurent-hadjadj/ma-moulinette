@@ -19,9 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description ZapProcessingQueue]
- *
- * MODIF 2026-10-13 : creation entity queue ZAP (DAST), sur le gabarit DcProcessingQueue.
+ * File d'attente de traitement des rapports ZAP (DAST), sur le gabarit DcProcessingQueue.
  *
  * Cycle de vie d'une ligne :
  *   queued    -> insère par l'endpoint /api/secure/zap/upload

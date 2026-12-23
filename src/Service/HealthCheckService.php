@@ -19,7 +19,7 @@ use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
 /**
- * [Description HealthCheckService]
+ * Vérifie l'état des dépendances critiques de l'application (base, SonarQube...).
  */
 class HealthCheckService
 {
@@ -30,8 +30,6 @@ class HealthCheckService
     ) {}
 
     /**
-     * [Description for check]
-     *
      * @return array<int|string, mixed>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>

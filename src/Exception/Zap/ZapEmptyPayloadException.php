@@ -16,9 +16,7 @@ declare(strict_types=1);
 namespace App\Exception\Zap;
 
 /**
- * [Description ZapEmptyPayloadException]
- * MODIF 2026-10-13 : le payload gz de la queue est vide ou illisible à
- * l'ingestion.
+ * Le payload gz de la queue est vide ou illisible à l'ingestion.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

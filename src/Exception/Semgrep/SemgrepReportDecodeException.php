@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace App\Exception\Semgrep;
 
 /**
- * [Description SemgrepReportDecodeException]
- *
  * Exception portant un statut HTTP traduisible directement par le
  * contrôleur en message flash — même pattern que NpmAuditPayloadDecodeException,
  * sans JsonResponse puisque l'upload Semgrep passe par un formulaire de

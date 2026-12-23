@@ -20,7 +20,7 @@ use App\Repository\ListeProjetRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * [Description ListeProjets]
+ * Liste les projets accessibles à l'utilisateur selon ses groupes fonctionnels.
  */
 class MesProjets
 {
@@ -32,8 +32,6 @@ class MesProjets
     ) {}
 
     /**
-     * [Description for listeProjet]
-     *
      * @param array<int, string> $groupes
      *
      * @return array<int|string, mixed>

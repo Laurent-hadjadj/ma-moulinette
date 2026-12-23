@@ -11,10 +11,6 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
-/* MODIF 2026-05-05 : repository minimaliste pour
- * PortefeuilleHistorique. Étendre avec les requêtes métier au moment de l'implémentation
- * de la fonctionnalité. */
-
 namespace App\Repository;
 
 use App\Entity\PortefeuilleHistorique;
@@ -22,6 +18,9 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
+ * Repository minimaliste pour PortefeuilleHistorique, à étendre avec les requêtes métier
+ * au moment de l'implémentation de la fonctionnalité.
+ *
  * @extends ServiceEntityRepository<PortefeuilleHistorique>
  */
 class PortefeuilleHistoriqueRepository extends ServiceEntityRepository

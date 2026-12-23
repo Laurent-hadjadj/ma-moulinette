@@ -18,8 +18,8 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description DcDependencyRepository]
- * MODIF 2026-05-08  : référentiel des dépendances analyses.
+ * Référentiel des dépendances analysées par Dependency-Check, avec les vues
+ * agrégées "top vulnérables" et "mutualisables" (socle/convergence) du dashboard.
  *
  * @extends ServiceEntityRepository<DcDependency>
  */
@@ -55,7 +55,7 @@ class DcDependencyRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findBySha1]
+     * Retrouve une dépendance par son sha1.
      *
      * @param string $sha1
      *
@@ -69,7 +69,6 @@ class DcDependencyRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for topVulnerableDependencies]
      * Vue agrégée : top des dépendances vulnérables les plus répandues.
      *
      * @param int $limit
@@ -83,26 +82,21 @@ class DcDependencyRepository extends ServiceEntityRepository
     public function topVulnerableDependencies(
         int $limit = 20,
         ?array $allowedMavenKeys = null,
-        /* MODIF 2026-05-14 : restreint
-         * l’agrégation aux scans dont l'id est dans la liste (= versions
-         * latest selon mode prod/dev). null = pas de restriction. */
+        // Restreint l'agrégation aux scans dont l'id est dans la liste (= versions latest
+        // selon mode prod/dev). null = pas de restriction.
         ?array $allowedScanIds = null
     ): array {
-        /* MODIF 2026-05-11 : filtre optionnel par
-         * maven_keys. null = org-wide, [] = retour vide, [keys] = WHERE IN. */
+        // Filtre optionnel par maven_keys : null = org-wide, [] = retour vide, [keys] = WHERE IN.
         if ($allowedMavenKeys !== null && empty($allowedMavenKeys)) {
             return ['code' => 200, 'liste' => [], 'erreur' => ''];
         }
         if ($allowedScanIds !== null && empty($allowedScanIds)) {
             return ['code' => 200, 'liste' => [], 'erreur' => ''];
         }
-        /* MODIF 2026-05-11 : meme fix que pour
-         * topMutualisableDependencies. La row dc_dependency a un sha1 unique
-         * par finding (cf. DependencyCheckIngester), donc GROUP BY d.id donne
-         * systématiquement nb_projets=1. Le bon critère metier de
-         * "dependence vulnerable" est "meme produit + meme version".
-         * MIN() utilise pour les champs stables (pkg_coordinates / file_name /
-         * vendor) car Postgres pre-16 n'a pas ANY_VALUE. */
+        // GROUP BY (product, version), pas d.id : dc_dependency a un sha1 unique par finding
+        // (cf. DependencyCheckIngester), donc grouper par d.id donnerait toujours nb_projets=1.
+        // MIN() pour les champs stables (pkg_coordinates/file_name/vendor), Postgres pre-16
+        // n'ayant pas ANY_VALUE.
         $whereClauses = [];
         if ($allowedMavenKeys !== null) {
             $whereClauses[] = 's.maven_key IN (:keys)';
@@ -162,21 +156,11 @@ class DcDependencyRepository extends ServiceEntityRepository
     }
 
     /**
-     * MODIF 2026-05-12 : dépendances présentes dans >= minProjects projets distincts du périmètre, avec leur repartition
-     * CVE par sévérité. Le flag has_blocking_without_fix a été retiré : il
-     * dérivait de fixed_version (= versionEndExcluding du JSON DC) qui n'est
-     * pas une fix recommandée fiable. La donnée a été supprimée du système
-     * tant qu'on n'a pas branché une vraie source type GHSA/OSV.
-     *
-     * Pas de tri par "gain mutualisation" cote SQL : il se fait cote PHP après
-     * calcul du JH (qui depend de la repartition par sévérité).
-     * Le hardLimit (défaut 200) sert de garde-fou contre les parcs très gros.
-     *
-     * MODIF 2026-07-22 : détection de troncature. On récupère hardLimit+1
-     * lignes ; si la requête en renvoie plus que hardLimit, on sait que le
-     * parc dépasse la limite et on le signale via 'truncated' (avant, la
-     * troncature était silencieuse : le tableau affichait pile hardLimit
-     * lignes sans qu'aucun signal n'indique qu'il en existe d'autres).
+     * Dépendances présentes dans >= minProjects projets distincts du périmètre, avec leur
+     * répartition CVE par sévérité. Pas de tri par "gain mutualisation" côté SQL : il se fait
+     * côté PHP après calcul du JH (qui dépend de la répartition par sévérité). hardLimit
+     * (défaut 200) sert de garde-fou ; on récupère hardLimit+1 lignes pour détecter une
+     * troncature silencieuse et la signaler via 'truncated'.
      *
      * @param array<int, string>|null $allowedMavenKeys
      * @param array<int, int>|null    $allowedScanIds
@@ -187,10 +171,8 @@ class DcDependencyRepository extends ServiceEntityRepository
         int $minProjects = 2,
         int $hardLimit = 200,
         ?array $allowedMavenKeys = null,
-        /* MODIF 2026-05-14 : si fourni, restreint
-         * l’agrégation aux scans dont l'id est dans la liste (= versions
-         * latest sélectionnées selon le mode prod/dev). Si null, comportement
-         * historique : agrège sur tous les scans du périmètre maven_keys. */
+        // Si fourni, restreint l'agrégation aux scans dont l'id est dans la liste (= versions
+        // latest selon mode prod/dev). Si null, agrège sur tout le périmètre maven_keys.
         ?array $allowedScanIds = null
     ): array {
         if ($allowedMavenKeys !== null && empty($allowedMavenKeys)) {
@@ -211,28 +193,15 @@ class DcDependencyRepository extends ServiceEntityRepository
         }
         $whereScope = $whereClauses !== [] ? 'WHERE ' . implode(' AND ', $whereClauses) : '';
 
-        /* MODIF 2026-05-11 : GROUP BY (product, version) au lieu de d.id. La row dc_dependency
-         * est identifiée par sha1 unique, qui diffère d'un scan a l'autre meme
-         * pour la meme lib (cf. DependencyCheckIngester). Grouper par d.id
-         * conduisait a 0 mutualisation systématique. Le bon critère metier de
-         * mutualisation est "meme produit + meme version", pas "meme row PK".
-         * pkg_coordinates / file_name / vendor sont stables pour un product+version
-         * donne, on peut donc utiliser MIN() pour les récupérer sans les ajouter
-         * au GROUP BY (Postgres ANY_VALUE n'existe pas avant 16). */
-        /* MODIF 2026-05-12 : nb_archetypes_distincts =
-         * nb de FAMILLES d'archetype distinctes (par parent_label, SANS la version).
-         *   nb_archetypes_distincts = 1 -> VIA ARCHETYPE (même famille, deja mutualise)
-         *   nb_archetypes_distincts >= 2 -> CONVERGENCE (familles différentes ou
-         *                                  mix archetype+standalone, vraie opportunité).
-         *
-         * MODIF 2026-05-12 : CTE known_bom_labels.
-         * Détecte : un scan du BOM lui-meme (springboot-socle-config) a parent_label NULL,
-         * et était donc traite comme standalone implicite, gonflant artificiellement
-         * nb_archetypes_distincts pour les deps présentes dans le BOM ET dans les apps
-         * qui en héritent (cas apache-cxf vu en audit). Solution : on identifie les
-         * BOM via le set des parent_label connus, et un scan dont l'artifact match un
-         * label connu est reconnu comme appartenant a sa propre famille (pas standalone).
-         * Standalone VRAIS (tetris, 2048, track-logger) restent isoles. */
+        // GROUP BY (product, version), pas d.id : le sha1 de dc_dependency diffère d'un scan à
+        // l'autre pour la même lib (idem topVulnerableDependencies).
+        //
+        // nb_archetypes_distincts = nb de FAMILLES d'archetype distinctes (par parent_label,
+        // sans la version) : 1 = VIA ARCHETYPE (déjà mutualisé), >= 2 = CONVERGENCE (vraie
+        // opportunité). La CTE known_bom_labels évite de compter un BOM lui-même
+        // (parent_label NULL) comme standalone : un scan dont l'artifact correspond à un
+        // parent_label connu appartient à sa propre famille, pas à "standalone" — sinon
+        // nb_archetypes_distincts était gonflé pour les deps partagées BOM + apps qui en héritent.
         $sql = <<<SQL
             WITH known_bom_labels AS (
                 SELECT DISTINCT parent_label AS label
@@ -262,13 +231,9 @@ class DcDependencyRepository extends ServiceEntityRepository
                         ELSE '__standalone_' || s.maven_key
                     END
                 ) AS nb_archetypes_distincts,
-                /* MODIF 2026-05-13 : liste des
-                 * projets utilisateurs de cette dépendance, agrégée en string
-                 * "group##artifact##version;;group##artifact##version;;...".
-                 * Parsing PHP cote repository pour renvoyer un tableau structuré.
-                 * Séparateurs choisis : ';;' (entre triplets) et '##' (entre
-                 * champs) pour éviter de collider avec les caractères Maven
-                 * standards (:, ., -). */
+                -- Projets utilisateurs de cette dépendance, agrégés en string
+                -- "group##artifact##version;;...", parsés côté PHP en tableau structuré.
+                -- Séparateurs ';;'/'##' choisis pour ne pas collider avec les caractères Maven (:, ., -).
                 STRING_AGG(
                     DISTINCT s.project_group || '##' || s.project_artifact || '##' || s.project_version,
                     ';;'
@@ -284,7 +249,7 @@ class DcDependencyRepository extends ServiceEntityRepository
             LIMIT :lim
         SQL;
 
-        /* +1 pour détecter la troncature (cf. commentaire de méthode) sans requête COUNT séparée. */
+        // +1 pour détecter la troncature (cf. docblock de la méthode) sans requête COUNT séparée.
         $params = ['min' => $minProjects, 'lim' => $hardLimit + 1];
         $types  = [];
         if ($allowedMavenKeys !== null) {
@@ -312,11 +277,8 @@ class DcDependencyRepository extends ServiceEntityRepository
         $liste = array_map(static function (array $r): array {
             $nbArchetypes = (int) $r['nb_archetypes_distincts'];
 
-            /* MODIF 2026-05-13 : parse la
-             * string agrégée "group##artifact##version;;..." en tableau de
-             * triplets {group, artifact, version}. Triés artifact ASC pour un
-             * affichage stable. Tableau vide si pas de donnée (improbable car
-             * HAVING COUNT >= 2 garantit >=1 projet, mais filtre défensif). */
+            // Parse la string agrégée "group##artifact##version;;..." en triplets, triés
+            // artifact ASC pour un affichage stable.
             $usingProjects = [];
             $raw = (string) ($r['using_projects_raw'] ?? '');
             if ($raw !== '') {

@@ -16,9 +16,7 @@ declare(strict_types=1);
 namespace App\Exception\DependencyCheck;
 
 /**
- * [Description DcGzipDecodeException]
- * MODIF 2026-05-11 : gzdecode() a
- * échoué sur le payload : flux gzip corrompu ou format invalide.
+ * gzdecode() a échoué sur le payload : flux gzip corrompu ou format invalide.
  * Levée par DependencyCheckProcessCommand::processOne().
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>

@@ -28,7 +28,8 @@ use Psr\Log\LoggerInterface;
 use App\Service\GetSonarVersionService;
 
 /**
- * [Description ApiSuiviController]
+ * API de la page Suivi : listes de versions (sélecteurs), reconstruction depuis SonarQube,
+ * favoris/référence/suivi personnalisé, suppression d'une version de l'historique.
  */
 class ApiSuiviController extends AbstractController
 {
@@ -53,9 +54,7 @@ class ApiSuiviController extends AbstractController
     ) {}
 
     /**
-     * [Description for listeVersion]
-     * On récupère la liste des projets nom + clé pour le sélecteur de projet.
-     * http://{url}}/api/liste/version
+     * Liste des versions déjà collectées pour un projet (sélecteur de version).
      *
      * @param Request $request
      *
@@ -69,13 +68,11 @@ class ApiSuiviController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/secure/liste/v1.0/version");
 
-        /** On instancie l'entityRepository */
         $informationProjetRepository = $this->em->getRepository(InformationProjet::class);
 
         $user = $this->appUser();
         $username = $user->getUserIdentifier();
 
-        /** On récupère le job et le type (manuel ou automatique) */
         $data = json_decode($request->getContent());
         if ($data === null || !property_exists($data, 'maven_key') || !is_string($data->maven_key)) {
             $this->logger->error("[Suivi-ListeV1] ❌ Requête invalide : clé 'maven_key' manquante ou JSON mal formé.", [
@@ -89,7 +86,6 @@ class ApiSuiviController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie  */
         $map = ['maven_key' => $data->maven_key];
         $result = $informationProjetRepository->selectInformationProjetVersion($map);
         if ($result['code'] !== 200) {
@@ -126,7 +122,8 @@ class ApiSuiviController extends AbstractController
     }
 
     /**
-     * [Description for listeVersionV2]
+     * Liste des versions d'un projet reconstruite à la volée depuis l'API SonarQube
+     * (project_analyses/search), pour la modale "Ajouter une version" (données non encore historisées).
      *
      * @param Request $request
      *
@@ -143,7 +140,6 @@ class ApiSuiviController extends AbstractController
         $user = $this->appUser();
         $username = $user->getUserIdentifier();
 
-        /** On récupère le job et le type (manuel ou automatique) */
         $data = json_decode($request->getContent());
         if ($data === null || !property_exists($data, 'maven_key') || !is_string($data->maven_key)) {
             $this->logger->error("[Suivi-ListeV1] ❌ Requête invalide : clé 'maven_key' manquante ou JSON mal formé.", [
@@ -158,7 +154,6 @@ class ApiSuiviController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On construit l'URL */
         $sonarUrl = $this->getParameter(self::$sonarUrl);
         $tempoUrl = rtrim(is_string($sonarUrl) ? $sonarUrl : '', '/');
 
@@ -197,12 +192,10 @@ class ApiSuiviController extends AbstractController
         $adapted = $this->analysisFetcher->computeVersionCounters($adapted);
 
         /**
-         * Tri pour le sélecteur : version desc (natural sort, "1.0.10" > "1.0.9")
-         * puis date desc en tiebreaker.
-         * MODIF 2026-05-06 : retour au tri version d'abord (revert du fix-suivi-modale-tri-date)
-         * car le tri par date mélangeait des numéros de version (1.3.2 puis 0.0.0)
-         * difficiles a lire. La date reste affichée dans le `text` du select2 pour
-         * permettre a l'utilisateur de repérer une éventuelle incoherence date/version. */
+         * Tri pour le sélecteur : version desc (natural sort, "1.0.10" > "1.0.9") puis date
+         * desc en tiebreaker — trier par date d'abord mélange des numéros de version
+         * (1.3.2 puis 0.0.0) difficiles à lire ; la date reste affichée dans le `text`
+         * du select2 pour repérer une éventuelle incohérence date/version. */
         usort($adapted, static function (array $a, array $b): int {
             $cmp = strnatcmp($b['version'] ?? '', $a['version'] ?? '');
             if ($cmp !== 0) {
@@ -238,9 +231,8 @@ class ApiSuiviController extends AbstractController
     }
 
     /**
-     * [Description for getVersion]
-     * On récupère les données disponibles pour une version donnée (maven_key + date) depuis l'historique des mesures SonarQube
-     * http://{url}}/api/get/version
+     * Récupère les données disponibles pour une version donnée (maven_key + date)
+     * depuis l'historique des mesures SonarQube.
      *
      * @param Request $request
      *
@@ -288,7 +280,6 @@ class ApiSuiviController extends AbstractController
          * avec BatchCollecteMesureController et RebuildHistoriqueCommand. */
         $sonarVersion = (int) trim((string) $this->getParameter('sonar.version'));
         $metricsKeys = (string) $this->buildMap->metricsKey($sonarVersion);
-        // dd($metricsKeys);  // 🔍 debug temporaire — décommente pour voir le catalogue version-aware
 
         /** Un seul appel API au lieu de 6 — search_history accepte une liste
          *  de métriques séparées par virgules et renvoie naturellement les
@@ -347,9 +338,7 @@ class ApiSuiviController extends AbstractController
     }
 
     /**
-     * [Description for suiviMiseAJour]
-     * Enregistre une version reconstituée dans la table historique
-     * http://{url}}/api/suivi/mise-a-jour
+     * Enregistre une version reconstituée dans la table historique.
      *
      * @param Request $request
      *
@@ -363,13 +352,11 @@ class ApiSuiviController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/secure/suivi/mise-a-jour");
 
-        /** On instancie l'entityRepository */
         $historiqueRepository = $this->em->getRepository(Historique::class);
 
         $user = $this->appUser();
         $username = $user->getUserIdentifier();
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
         if ($data === null || !property_exists($data, 'maven_key') || !is_string($data->maven_key)) {
             $this->logger->error("[Suivi-Update] ❌ Requête invalide : clé 'maven_key' ou JSON mal formé.", [
@@ -384,7 +371,6 @@ class ApiSuiviController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On créé objet date */
         $dateEnregistrement = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
 
         /**
@@ -395,16 +381,13 @@ class ApiSuiviController extends AbstractController
          * null (colonnes nullable), les champs en trop sont ignorés. */
         $map = (array) $data;
         $map['analyse_key'] = $data->analyse_key ?? '-';
-        /**
-         * MODIF 2026-05-06 : tag 'REBUILD' au lieu de
-         * 'COLLECTE' — cette route ajoute une version reconstituée depuis SonarQube
-         * search_history, donc avec des indicateurs PARTIELS (pas de comment_lines_rating,
-         * complexity_rating, cognitive_complexity_rating, etc.). 'COLLECTE' reste
-         * reserve aux vraies collectes a chaud (BatchCollecteMesureController). */
+        // Tag 'REBUILD' au lieu de 'COLLECTE' : cette route ajoute une version reconstituée depuis
+        // SonarQube search_history, donc avec des indicateurs PARTIELS (pas de comment_lines_rating,
+        // complexity_rating, cognitive_complexity_rating, etc.) — 'COLLECTE' reste réservé aux
+        // vraies collectes à chaud (BatchCollecteMesureController).
         $map['mode_collecte'] = 'REBUILD';
         $map['utilisateur_collecte'] = $this->appUser()->getCourriel() ?? self::$noData;
 
-        /* MODIF 2026-11-07 - Ajout de la version SonarQube */
         $getVersionSonar = $this->getSonarVersionService->getSonarQubeVersion();
         $sonarqube_server_version = (empty($getVersionSonar) || is_array($getVersionSonar)) ? 'inconnu' : $getVersionSonar;
         $map['sonarqube_server_version'] = $sonarqube_server_version;
@@ -437,7 +420,6 @@ class ApiSuiviController extends AbstractController
             }
         }
         $json = [];
-        /** On enregistre */
         $result = $historiqueRepository->insertHistoriqueAjoutProjet($map, $json);
 
         /** Doublon attendu (unique constraint) : on retourne un warning explicite. */
@@ -476,9 +458,7 @@ class ApiSuiviController extends AbstractController
     }
 
     /**
-     * [Description for suiviVersionListe]
-     * récupère la liste des projets nom + clé + favori + reference
-     * http://{url}}/api/suivi/liste/version
+     * Liste des versions d'un projet avec leur statut favori/suivi (page /suivi).
      *
      * @param Request $request
      *
@@ -492,13 +472,11 @@ class ApiSuiviController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/secure/suivi/version/liste");
 
-        /** On instancie l'entityRepository */
         $historiqueRepository = $this->em->getRepository(Historique::class);
 
         $user = $this->appUser();
         $username = $user->getUserIdentifier();
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
         if ($data === null || !property_exists($data, 'maven_key') || !is_string($data->maven_key)) {
@@ -513,7 +491,6 @@ class ApiSuiviController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /**  On récupère les versions et la date pour la clé du projet. */
         $map = ['maven_key' => $data->maven_key];
         $result = $historiqueRepository->selectHistoriqueProjetByDate($map);
 
@@ -531,19 +508,14 @@ class ApiSuiviController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On récupère les préférences de l'utilisateur */
         $preference = $this->appUser()->getPreference();
-        /* ? l'utilisateur a activer la gestion des favoris */
         //"$preferenceStatutFavoriVersion=$preference['statut']['favori_version'] ?? false;"
         $preferenceFavoriVersion = $preference['favori_version'] ?? [];
-        // Récupérer les versions favorites pour la maven_key
         $listeVersions = self::getFavoriVersions($preferenceFavoriVersion, $data->maven_key);
 
-        // MODIF 2026-06-11 : récupère les versions suivi
         $preferenceSuiviVersion = $preference['suivi_version'] ?? [];
         $listeSuiviVersions = $preferenceSuiviVersion[$data->maven_key] ?? [];
 
-        // Ajouter les clés 'favori' et 'suivi' aux versions correspondantes dans la liste
         foreach ($result['version'] as &$version) {
             if ($version['maven_key'] === $data->maven_key && in_array($version['version'], $listeVersions)) {
                 $version['favori'] = true;
@@ -565,8 +537,7 @@ class ApiSuiviController extends AbstractController
     }
 
     /**
-     * [Description for getFavoriVersions]
-     * Fonction pour récupérer les versions d'une application spécifique
+     * Récupère les versions favorites d'un projet depuis la liste préférence.
      *
      * @param array<int, array<string, array<int, string>>> $version
      * @param string $app_key
@@ -587,9 +558,7 @@ class ApiSuiviController extends AbstractController
     }
 
     /**
-     * [Description for suiviVersionFavori]
-     * On ajoute ou on supprime la version favorite
-     * http://{url}}/api/suivi/version/favori
+     * Ajoute ou supprime la version favorite.
      *
      * @param Request $request
      *
@@ -603,13 +572,10 @@ class ApiSuiviController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/secure/suivi/version/favori");
 
-        /** On instancie l'entityRepository */
         $utilisateurRepository = $this->em->getRepository(Utilisateur::class);
 
-        /** on décode le body */
         $data = json_decode($request->getContent());
 
-        /** On met à jour le favori et la version favorite */
         $preference = $this->appUser()->getPreference();
         $courriel = $this->appUser()->getCourriel();
         $username = $this->appUser()->getUserIdentifier();
@@ -659,14 +625,11 @@ class ApiSuiviController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** Tout c'est bien passé */
         return new JsonResponse(['code' => 200], Response::HTTP_OK);
     }
 
     /**
-     * [Description for suiviVersionReference]
-     * On ajoute ou on supprime la version de reference
-     * http://{url}}/api/suivi/version/reference
+     * Ajoute ou supprime la version de référence.
      *
      * @param Request $request
      *
@@ -680,12 +643,10 @@ class ApiSuiviController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/secure/suivi/version/reference");
 
-        /** On instancie l'entityRepository */
         $historiqueRepository = $this->em->getRepository(Historique::class);
 
         $username = $this->appUser()->getUserIdentifier();
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
         if (
             $data === null ||
@@ -705,7 +666,6 @@ class ApiSuiviController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** si on a pas le role SUIVI on ne fait rien. */
         if (!$this->security->isGranted('ROLE_SUIVI')) {
             $this->logger->error(self::$loggerE403, [
                 'utilisateur' => $username,
@@ -717,7 +677,6 @@ class ApiSuiviController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On créé la map pour la requête de mise à jour */
         $map = ['initial' => $data->initial, 'maven_key' => $data->maven_key, 'version' => $data->version, 'date_version' => $data->date_version];
         $result = $historiqueRepository->updateHistoriqueReference($map);
         if ($result['code'] != 200) {
@@ -728,15 +687,12 @@ class ApiSuiviController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** Tout c'est bien passé */
         return new JsonResponse(['code' => 200], Response::HTTP_OK);
     }
 
     /**
-     * [Description for suiviVersionSuivi]
      * Ajoute ou supprime une version de la liste de suivi personnalisée.
      * Max 15 versions par projet. La version de référence (initial=true) reste toujours affichée.
-     * http://{url}}/api/suivi/version/suivi
      *
      * @param Request $request
      * @return JsonResponse
@@ -749,7 +705,6 @@ class ApiSuiviController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/secure/suivi/version/suivi");
 
-        /** On instancie l'entityRepository */
         $utilisateurRepository = $this->em->getRepository(Utilisateur::class);
 
         $preference = $this->appUser()->getPreference();
@@ -807,10 +762,8 @@ class ApiSuiviController extends AbstractController
     }
 
     /**
-     * [Description for suiviVersionPoubelle]
-     * On supprime la version de historique
-     * On fait PUT pour un DELETE. (i.e on bloque la méthode DELETE)
-     * http://{url}}/api/suivi/version/poubelle
+     * Supprime une version de l'historique (et ses favoris/suivi associés).
+     * PUT plutôt que DELETE pour bloquer la méthode DELETE sur cette route.
      *
      * @param Request $request
      *
@@ -824,19 +777,15 @@ class ApiSuiviController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/secure/suivi/version/poubelle");
 
-        /** On instancie l'entityRepository */
         $historiqueRepository = $this->em->getRepository(Historique::class);
         $utilisateurRepository = $this->em->getRepository(Utilisateur::class);
 
-        /** On récupère l'objet User du contexte de sécurité */
         $preference = $this->appUser()->getPreference();
         $username = $this->appUser()->getUserIdentifier();
         $courriel = $this->appUser()->getCourriel();
 
-        /** on décode le body */
         $data = json_decode($request->getContent());
 
-        /** On regarde si $data est valide */
         if (
             $data === null ||
             !property_exists($data, 'maven_key') ||
@@ -854,7 +803,6 @@ class ApiSuiviController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** si on a pas le role SUIVI on ne fait rien. */
         if (!$this->security->isGranted('ROLE_SUIVI')) {
             $this->logger->error(self::$loggerE403, [
                 'utilisateur' => $username,
@@ -866,7 +814,6 @@ class ApiSuiviController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On supprime la version du projet */
         $map = [
             'maven_key' => $data->maven_key,
             'version' => $data->version,
@@ -928,7 +875,7 @@ class ApiSuiviController extends AbstractController
             $preference = $result['preference'] ?? $preference;
         }
 
-        // MODIF 2026-06-11 : nettoyer suivi_version si la version supprimée y était.
+        // Nettoie suivi_version si la version supprimée y était.
         $suiviVersion = $preference['suivi_version'] ?? [];
         $estSuivi = is_array($suiviVersion)
             && isset($suiviVersion[$data->maven_key])
@@ -950,7 +897,6 @@ class ApiSuiviController extends AbstractController
             }
         }
 
-        /** Tout c'est bien passé */
         return new JsonResponse([
             'code' => 200,
             'type' => 'success',

@@ -19,7 +19,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * [Description WellKnownSubscriber]
+ * Répond 204 à toute requête /.well-known/* (sondes de navigateur/outils),
+ * pour ne pas les laisser tomber en 404 ou déclencher une route applicative.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

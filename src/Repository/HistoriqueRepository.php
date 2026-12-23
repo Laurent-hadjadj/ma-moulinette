@@ -40,7 +40,7 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -72,8 +72,7 @@ class HistoriqueRepository extends ServiceEntityRepository
 
 
     /**
-     * [Description for countHistoriqueProjet]
-     * On veut savoir si le projet a été historisé ?
+     * Nombre de lignes d'historique déjà enregistrées pour un projet.
      *
      * @param array<int|string, mixed> $map
      *
@@ -99,7 +98,6 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for getProjetFavori]
      * Récupère les indicateurs du projet favori pour un maven_key et une liste de versions.
      *
      * @param string $mavenKey
@@ -115,10 +113,7 @@ class HistoriqueRepository extends ServiceEntityRepository
             return ['code' => 200, 'version' => [], 'erreur' => ''];
         }
 
-        /* MODIF 2026-05-07 : alignement noms de colonnes apres rename
-         * du 2026-03-30 (project_name, *_rating, bugs/vulnerabilities/code_smells au pluriel,
-         * note_hotspot -> security_review_rating). Alias conservés pour compat appelants.
-         */
+        // Alias (mavenkey, nom, reliability...) conservés pour compat des appelants existants.
         $sql = "SELECT DISTINCT
                     maven_key as mavenkey, project_name as nom,
                     version, date_version as date, reliability_rating as reliability,
@@ -144,8 +139,8 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for updateHistoriqueReference]
-     *  Met à jour la version de référence pour un projet
+     * Met à jour la version de référence pour un projet.
+     *
      * @param array<int|string, mixed> $map
      *
      * @return array<int|string, mixed>
@@ -196,8 +191,8 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for deleteHistoriqueProjet]
-     * Suppression de la table historique du projet
+     * Supprime une ligne de l'historique du projet.
+     *
      * @param array<int|string, mixed> $map
      *
      * @return array<int|string, mixed>
@@ -228,8 +223,8 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectUnionHistoriqueProjet]
-     * Remonte les projets en historique
+     * Remonte les projets en historique : version de référence + 10 dernières versions.
+     *
      * @param array<int|string, mixed> $map
      *
      * @return array<int|string, mixed>
@@ -238,14 +233,6 @@ class HistoriqueRepository extends ServiceEntityRepository
      */
     public function selectUnionHistoriqueProjet(array $map): array
     {
-        /** On prépare la requête */
-        // -- Sélection de la version initiale (la plus ancienne)
-        // -- Sélection des 10 dernières versions (triées par date décroissante)
-        // -- Tri final : version initiale en premier, puis les autres par date croissante
-        /* MODIF 2026-05-06 : ajout de 7 colonnes pour
-         * alimenter le tableau de synthese des notes A-E (T7 - page de garde rapport PDF) :
-         * alert_status (Quality Gate), software_quality_*_rating x3 (Sonar 10),
-         * comment_lines_rating, complexity_rating, cognitive_complexity_rating. */
         $sql = "SELECT *
             FROM (
                 (
@@ -344,19 +331,12 @@ class HistoriqueRepository extends ServiceEntityRepository
         return ['code' => 200, 'request' => $suivi, 'erreur' => ''];
     }
 
-    /* MODIF 2026-05-06 :
-     * Variante de selectUnionHistoriqueProjet pour le rapport PDF Suivi.
-     * Limite aux N dernières versions (LIMIT :limit, défaut 10 cote appelant)
-     * et trie ASC sur date pour l'affichage. Pas d'UNION avec la version `initial=1` :
-     * elle n'a pas sa place dans un rapport "N dernières".
-     *
-     * NB : on a essaye un filtre `version_release > 0` pour ne garder que les
-     * releases — abandonne car version_release est un compteur cumule, pas un flag
-     * par-version. Le rapport prend donc TOUTES les versions (release + snapshot)
-     * et c'est l'utilisateur qui choisira ses versions a l'usage. */
     /**
-     * [Description for selectHistoriqueProjetForRapport]
-     * Remonte les N dernières versions du projet pour le rapport PDF.
+     * Remonte les N dernières versions du projet pour le rapport PDF (sans la
+     * version `initial`, qui n'a pas sa place dans un rapport "N dernières"). Un
+     * filtre `version_release > 0` a été essayé puis abandonné : ce compteur est
+     * cumulé, pas un flag par-version — le rapport prend donc toutes les versions.
+     *
      * @param array<int|string, mixed> $map  attend `maven_key` et `limit`
      *
      * @return array<int|string, mixed>
@@ -421,8 +401,7 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectUnionHistoriqueMesure]
-     * On remonte les mesures pour les projets du suivi
+     * Remonte les mesures (lignes, ncloc, fichiers...) pour les projets du suivi.
      *
      * @param array<string, mixed> $map
      *
@@ -471,8 +450,8 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectUnionHistoriqueAnomalie]
-     * On remonte les anomalies des projets favoris
+     * Remonte les anomalies (violations par sévérité) des projets favoris.
+     *
      * @param array<int|string, mixed> $map
      *
      * @return array<int|string, mixed>
@@ -518,8 +497,8 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectUnionHistoriqueDetails]
-     * remonte les anomalies par type des favoris
+     * Remonte les anomalies par type (bug/vulnerability/code_smell x sévérité) des favoris.
+     *
      * @param array<int|string, mixed> $map
      *
      * @return array<int|string, mixed>
@@ -572,13 +551,12 @@ class HistoriqueRepository extends ServiceEntityRepository
         return ['code' => 200, 'request' => $details, 'erreur' => ''];
     }
 
-    // MODIF 2026-06-11 variantes "par liste de versions"
-    // pour bypasser le LIMIT quand l'utilisateur a choisi ses versions dans ses préférences.
-    // Pattern : WHERE maven_key = :maven_key AND (initial = true OR version IN (:v0, :v1, ...))
-    // La version de référence (initial=true) est toujours incluse.
+    // Variantes "par liste de versions" ci-dessous : bypassent le LIMIT quand
+    // l'utilisateur a choisi ses versions dans ses préférences
+    // (WHERE maven_key = :maven_key AND (initial = true OR version IN (:v0, :v1, ...)) ;
+    // la version de référence est toujours incluse).
 
     /**
-     * [Description for selectHistoriqueProjetParVersions]
      * @param array<int|string, mixed> $map  [maven_key, versions: string[]]
      * @return array<int|string, mixed>
      */
@@ -630,7 +608,8 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectHistoriquesMesureParVersions]
+     * Variante par liste de versions de selectUnionHistoriqueMesure().
+     *
      * @param array<int|string, mixed> $map  [maven_key, versions: string[]]
      * @return array<int|string, mixed>
      */
@@ -663,7 +642,8 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectHistoriqueAnomalieParVersions]
+     * Variante par liste de versions de selectUnionHistoriqueAnomalie().
+     *
      * @param array<int|string, mixed> $map  [maven_key, versions: string[]]
      * @return array<int|string, mixed>
      */
@@ -695,7 +675,8 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectHistoriqueDetailsParVersions]
+     * Variante par liste de versions de selectUnionHistoriqueDetails().
+     *
      * @param array<int|string, mixed> $map  [maven_key, versions: string[]]
      * @return array<int|string, mixed>
      */
@@ -730,8 +711,8 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectHistoriqueAnomalieGraphique]
-     * On remonte les données pour construire le graphique.
+     * Remonte les données (bugs/vulnérabilités/code smells par date) pour le graphique.
+     *
      * @param array<int|string, mixed> $map
      *
      * @return array<int|string, mixed>
@@ -767,11 +748,9 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectHistoriqueAnomalieGraphiqueParVersions]
-     * MODIF 2026-07-16 : variante de selectHistoriqueAnomalieGraphique() qui respecte
-     * la liste de suivi personnalisée (mêmes versions que les autres tableaux de la
-     * page Suivi quand $modeVersionsChoisies est actif), au lieu de toujours remonter
-     * tout l'historique sans filtre.
+     * Variante de selectHistoriqueAnomalieGraphique() qui respecte la liste de
+     * suivi personnalisée (mêmes versions que les autres tableaux de la page
+     * Suivi), au lieu de toujours remonter tout l'historique sans filtre.
      *
      * @param array<int|string, mixed> $map  [maven_key, versions: string[]]
      *
@@ -815,15 +794,6 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertHistoriqueAjoutProjet]
-     * On ajoute une version à l'historique à partir des données SonarQube historisées.
-     * @param array<int|string, mixed> $map
-     *
-     * @return array<int|string, mixed>
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
-    /**
      * Whitelist exhaustive des colonnes de la table historique alignées sur les
      * clés SonarQube (= sortie BuildMapHistoryService::metricsRebuild). Toute
      * nouvelle métrique se câble en 1 ligne ici. `actuator_info` est exclu car
@@ -838,7 +808,6 @@ class HistoriqueRepository extends ServiceEntityRepository
         'version',
         'date_version',
         'project_name',
-        // MODIF 2026-10-08 : Version du serveur SonarQube
         'sonarqube_server_version',
         // Version typée par parser ma-moulinette
         'version_release',
@@ -856,7 +825,6 @@ class HistoriqueRepository extends ServiceEntityRepository
         'suppress_warning',
         'no_pmd',
         'check_style',
-        // MODIF 2026-05-06 : ajout web_to.do
         'java_todo',
         'python_todo',
         'php_todo',
@@ -874,18 +842,14 @@ class HistoriqueRepository extends ServiceEntityRepository
         'classes',
         'functions',
         'statements',
-        // MODIF 2026-05-06 :ncloc_language_distribution était pose dans $map cote ApiEnregistrement
-        // (cf. serializeLanguageDistribution) mais absent du whitelist => INSERT
-        // l'ignorait silencieusement => colonne NULL en base.
+        // Une clé absente de cette whitelist est ignorée en silence par l'INSERT (colonne NULL),
+        // comme ça a été le cas pour ncloc_language_distribution (cf. serializeLanguageDistribution).
         'ncloc_language_distribution',
         // Comments
         'comment_lines',
         'comment_lines_density',
         'comment_lines_rating',
         // Coverage
-        // MODIF 2026-05-15 : ajout `coverage_rating` (présent
-        // dans mesures + peintureProjetMesures + table historique, mais oublié
-        // dans la whitelist → colonne toujours NULL après INSERT).
         'coverage',
         'branch_coverage',
         'line_coverage',
@@ -901,7 +865,6 @@ class HistoriqueRepository extends ServiceEntityRepository
         'skipped_tests',
         'test_success_density',
         // Duplication
-        // MODIF 2026-05-15 : ajout `duplicated_lines_rating`.
         'duplicated_files',
         'duplicated_blocks',
         'duplicated_lines',
@@ -928,8 +891,8 @@ class HistoriqueRepository extends ServiceEntityRepository
         'major_violations',
         'minor_violations',
         'info_violations',
-        // MODIF 2026-10-06 : répartition par portée SonarQube (MAIN = code
-        // source, TEST = code de test), globale et par catégorie d'anomalie.
+        // Répartition par portée SonarQube (MAIN = code source, TEST = code de
+        // test), globale et par catégorie d'anomalie.
         'scope_main',
         'scope_test',
         'bug_scope_main',
@@ -992,7 +955,7 @@ class HistoriqueRepository extends ServiceEntityRepository
         'security_hotspots',
         'security_review_rating',
         'security_hotspots_reviewed',
-        // MODIF 2026-10-11 : métriques "optionnelles", pas encore LTS.
+        // Métriques "optionnelles", pas encore LTS (peuvent être absentes selon la version SonarQube).
         'maintainability_issue_severity',
         'reliability_issue_severity',
         'security_issue_severity',
@@ -1009,7 +972,7 @@ class HistoriqueRepository extends ServiceEntityRepository
         'logger_warn',
         'logger_error',
         'logger_debug',
-        // MODIF 2026-05-17 : indicateurs SonarQube 10+
+        // Indicateurs SonarQube 10+
         'cc_consistent',
         'cc_intentional',
         'cc_adaptable',
@@ -1025,8 +988,8 @@ class HistoriqueRepository extends ServiceEntityRepository
         'owasp_top10',
         'sans_top25',
         'cwe',
-        // MODIF 2026-09-25 : RCI (Risk Criticality Index, plugin sonar-rci porté en PHP)
-        // MODIF 2026-09-29 : ncloc/weight bruts (global + par module), en plus de l'indicateur/note
+        // RCI (Risk Criticality Index, plugin sonar-rci porté en PHP) : indicateur/note +
+        // ncloc/weight bruts, globaux et par module.
         'rci_indicator',
         'rci_rating',
         'rci_ncloc',
@@ -1047,7 +1010,7 @@ class HistoriqueRepository extends ServiceEntityRepository
         'rci_inconnu_rating',
         'rci_inconnu_ncloc',
         'rci_inconnu_weight',
-        // MODIF 2026-10-08 : Empreinte Écologique (plugins SonarQube Creedengo, activable via CREEDENGO_ENABLED)
+        // Empreinte Écologique (plugins SonarQube Creedengo, activable via CREEDENGO_ENABLED)
         'eco_anomalies',
         'eco_dette_minute',
         'eco_rating',
@@ -1063,7 +1026,7 @@ class HistoriqueRepository extends ServiceEntityRepository
         'eco_python_anomalies',
         'eco_python_dette_minute',
         'eco_python_rating',
-        // MODIF 26/10/2026 : Accessibilité (tag SonarQube accessibility, css/web/javascript/typescript)
+        // Accessibilité (tag SonarQube accessibility, css/web/javascript/typescript)
         'accessibility_anomalies',
         'accessibility_dette_minute',
         'accessibility_rating',
@@ -1086,11 +1049,13 @@ class HistoriqueRepository extends ServiceEntityRepository
         'date_enregistrement',
     ];
 
-    /* MODIF 2026-05-06 : liste des colonnes ratings
-     * SonarQube. Convention SonarQube : 1.0=A, 2.0=B, 3.0=C, 4.0=D, 5.0=E. La collecte
-     * reçoit parfois la valeur numérique brute ("0"/"1.0"/...), parfois la lettre.
-     * On normalise au moment de l'INSERT pour avoir toujours A-E ou null en base. */
-    /** @var array<int, string> */
+    /**
+     * Colonnes ratings SonarQube (convention 1.0=A ... 5.0=E). La collecte reçoit
+     * parfois la valeur numérique brute, parfois la lettre : on normalise au
+     * moment de l'INSERT pour avoir toujours A-E ou null en base.
+     *
+     * @var array<int, string>
+     */
     private static array $historiqueRatingColumns = [
         'comment_lines_rating',
         'coverage_rating',
@@ -1144,11 +1109,10 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * MODIF 2026-05-15 : 3e paramètre `$loggerBreakdown`
-     * (array nullable) sérialisé en JSONB littéral pour la colonne
-     * `historique.logger_breakdown`. Pattern symétrique à `actuator_info`
-     * (déjà JSONB). Null si plugin track-logger-method désactivé ou non
-     * collecté.
+     * Insère une version à l'historique à partir des données SonarQube historisées.
+     * `$loggerBreakdown` (nullable) est sérialisé en JSONB littéral pour la colonne
+     * `historique.logger_breakdown`, même pattern que `actuator_info` — null si le
+     * plugin track-logger-method est désactivé ou non collecté.
      *
      * @param array<int|string, mixed>      $map
      * @param array<int|string, mixed>      $json
@@ -1158,25 +1122,15 @@ class HistoriqueRepository extends ServiceEntityRepository
      */
     public function insertHistoriqueAjoutProjet(array $map, array $json, ?array $loggerBreakdown = null): array
     {
-        /* MODIF 2026-10-08 : upsert par (maven_key, version) —
-         *SAUF pour les versions SNAPSHOT. Le flux batch/cron
-         * protège déjà contre les doublons via l'analyse_key SonarQube
-         * (BatchCollecteInformationProjetController), mais le flux interactif
-         * ("Enregistrer") ne s'appuyait que sur la clé primaire
-         * (maven_key, version, date_version) : une ré-analyse de la même
-         * version RELEASE/RC/BETA/ALPHA créait une nouvelle ligne au lieu de
-         * remplacer l'ancienne, alors qu'une seule doit survivre (la plus
-         * récente). Exception volontaire pour SNAPSHOT : le numéro de version
-         * n'incrémente pas entre deux commits (ex. 1.2.3-SNAPSHOT peut être
-         * analysé 15 fois le même jour en dev agile) — on garde chaque analyse
-         * (comportement inchangé, seule la clé primaire protège contre un
-         * doublon à la date exactement identique). Une version non parsable
-         * (format inattendu) est traitée comme SNAPSHOT par prudence : on ne
-         * supprime jamais de données sur une classification incertaine. */
-        /* MODIF 2026-11-15 : app:historique:rebuild fournit `date_version` sous forme de DateTime (les autres flux, une
-         * chaîne). Le cast (string) ci-dessous et le bindValue plus bas échouaient avec « Object of class DateTime could
-         * not be converted to string » dès qu'une ligne existait déjà pour la version. On normalise comme pour
-         * `date_enregistrement`. */
+        /**
+         * Upsert par (maven_key, version), sauf pour SNAPSHOT : une ré-analyse
+         * RELEASE/RC/BETA/ALPHA remplace l'ancienne ligne (une seule doit
+         * survivre), mais un SNAPSHOT peut être analysé plusieurs fois le même
+         * jour sans que son numéro de version change — chaque analyse est donc
+         * conservée. Une version non parsable est traitée comme SNAPSHOT par
+         * prudence (on ne supprime jamais sur une classification incertaine).
+         */
+        // `date_version` peut arriver en DateTime (app:historique:rebuild) ou en chaîne (autres flux) : on normalise.
         if (($map['date_version'] ?? null) instanceof \DateTimeInterface) {
             $map['date_version'] = $map['date_version']->format('Y-m-d H:i:sO');
         }
@@ -1229,9 +1183,8 @@ class HistoriqueRepository extends ServiceEntityRepository
                     $value = $value->format('Y-m-d H:i:sO');
                 } elseif (isset($ratingColsSet[$col])) {
                     $value = self::normalizeRating($value);
-                    // MODIF 2026-05-26 : else terminal requis par S126 (colonne standard, valeur inchangée).
                 } else {
-                    // colonne standard : $value déjà assigné depuis $map[$col] ?? null
+                    // colonne standard : $value déjà assigné depuis $map[$col] ?? null (else terminal requis par S126)
                 }
                 $stmt->bindValue(':' . $col, $value);
             }
@@ -1246,7 +1199,6 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectLatestDateVersionForVersion]
      * Retourne la date_version la plus récente déjà enregistrée pour un
      * couple (maven_key, version), ou null si aucune ligne n'existe.
      * Utilisé par insertHistoriqueAjoutProjet() pour l'upsert RELEASE/RC
@@ -1276,7 +1228,6 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for comparerDateVersion]
      * Compare deux chaînes date_version chronologiquement (pas par ordre
      * lexicographique). Retombe sur strcmp si l'une des deux n'est pas une
      * date parsable (format exotique) : comportement dégradé mais jamais
@@ -1323,8 +1274,7 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectHistoriqueProjetByDate]
-     * Retourne ma liste des projet par date décroissant
+     * Retourne la liste des versions d'un projet par date décroissante.
      *
      * @param array<int|string, mixed> $map
      *
@@ -1352,16 +1302,6 @@ class HistoriqueRepository extends ServiceEntityRepository
         return ['code' => 200, 'version' => $version, 'erreur' => ''];
     }
 
-    /**
-     * [Description for selectHistoriqueProjetLast]
-     * On récupère les informations du projet le plus récent
-     * (i.e ayant la date d'analyse la plus récente).
-     * @param array<int|string, mixed> $map
-     *
-     * @return array<int|string, mixed>
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     /**
      * Dernier JSON actuator_info connu pour un projet (colonne JSONB), pour la
      * pastille + modale Actuator de la page Projet — voir ApiPeintureController::peintureProjetActuator.
@@ -1400,6 +1340,8 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
+     * Informations du projet à la version la plus récente (date d'analyse max).
+     *
      * @param array<string, mixed> $map
      *
      * @return array<int|string, mixed>
@@ -1430,8 +1372,8 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectHistoriqueProjetReference]
-     * Remonte les informations du projet de référence.
+     * Remonte les informations du projet de référence (initial=true).
+     *
      * @param array<int|string, mixed> $map
      *
      * @return array<int|string, mixed>
@@ -1463,7 +1405,6 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectHistoriqueProjetFavori]
      * Retourne la liste des données pour la dernière version des projets favoris.
      *
      * @param array<int|string, mixed> $map  ['liste_projet' => string[], 'nombre_projet_favori' => int]
@@ -1481,16 +1422,6 @@ class HistoriqueRepository extends ServiceEntityRepository
             return ['code' => 200, 'liste' => [], 'erreur' => ''];
         }
 
-        /** On prépare la requête */
-        /* MODIF 2026-05-15 : remplacement de la concaténation
-         * IN (".$map['liste_projet'].") par le placeholder :liste_projet bindé
-         * via ArrayParameterType::STRING (cf executeQuery ci-dessous).
-         * Bug runtime : "Warning: Array to string conversion" — la
-         * concaténation d'un array dans une string SQL produisait
-         * "WHERE maven_key IN (Array)", erreur SQL silencieusement attrapée
-         * par handleDatabaseException qui renvoyait systématiquement 500.
-         * Symétrique du fix appliqué à selectHistoriqueIndicateurs en session
-         * 2026-05-04 — cette méthode-ci avait été oubliée. */
         $sql = "WITH LastVersions AS (
                 SELECT  maven_key AS mavenkey, project_name AS nom,
                         version, date_version AS date,
@@ -1522,7 +1453,7 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectHistoriqueIsValide]
+     * Dernière analyse connue d'un projet (version, date, analyse_key).
      *
      * @param array<string, mixed> $map
      *
@@ -1554,7 +1485,7 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectHistoriqueIndicateurs]
+     * Indicateurs de la dernière version de chaque projet d'une liste de maven_keys.
      *
      * @param array<int, string> $mavenKeys
      *
@@ -1568,17 +1499,11 @@ class HistoriqueRepository extends ServiceEntityRepository
             return ['code' => 200, 'indicateur' => [], 'erreur' => ''];
         }
 
-        /** On prépare la requête */
-        /* MODIF 2026-05-04 : remplacement de la concaténation IN (".$map.") (variable indéfinie)
-         * par le placeholder :maven_keys déjà bindé via ArrayParameterType::STRING ci-dessous.
-         * La méthode était cassée : la concaténation produisait WHERE maven_key IN () et levait une exception
-         * SQL silencieusement attrapée par handleDatabaseException, renvoyant systématiquement code 500. */
+        // Pas de commentaire SQL ligne (--) dans cette requête : le collapse self::$removeReturnLine
+        // tronquerait la requête jusqu'à la fin.
         $sql = "SELECT DISTINCT ON (maven_key)
                     project_name, version, suppress_warning,
                     (java_no_sonar + python_no_sonar + php_no_sonar) AS no_sonar,
-                    /* MODIF 2026-05-07 : ancien commentaire SQL ligne (deux tirets)
-                    supprime - le collapse \s+/u tronquait la requête jusqu a la fin.
-                       Le total inclut web_todo (MODIF 2026-05-06). */
                     (COALESCE(java_todo,0) + COALESCE(python_todo,0) + COALESCE(php_todo,0) + COALESCE(xml_todo,0) + COALESCE(web_todo,0) + COALESCE(javascript_todo,0) + COALESCE(typescript_todo,0) + COALESCE(ruby_todo,0)) AS todo,
                     lines AS nombre_ligne, ncloc AS nombre_ligne_code, tests, violations,
                     bugs AS nombre_bug, vulnerabilities AS nombre_vulnerability, code_smells AS nombre_code_smell,
@@ -1604,7 +1529,6 @@ class HistoriqueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectHistoriqueCleanCodeSynthese]
      * Retourne la dernière collecte clean code par projet pour la vue synthèse multi-projets.
      *
      * @param array<int, string> $mavenKeys
@@ -1613,7 +1537,6 @@ class HistoriqueRepository extends ServiceEntityRepository
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
-    /* MODIF 2026-05-19 : synthèse multi-projets, dernière collecte par projet */
     public function selectHistoriqueCleanCodeSynthese(array $mavenKeys): array
     {
         if ($mavenKeys === []) {
@@ -1660,18 +1583,9 @@ class HistoriqueRepository extends ServiceEntityRepository
         return ['code' => 200, 'liste' => $liste, 'erreur' => ''];
     }
 
-    // MODIF 2026-06-09
     /**
-     * Retourne la dernière synthèse (DISTINCT ON maven_key) de chaque projet,
-     * triée par date_enregistrement DESC.
-     *
-     * @return array<int|string, mixed>
-     */
-    /**
-     * MODIF 2026-07-22 : ajout du filtrage par $mavenKeys (périmètre groupe
-     * fonctionnel de l'utilisateur) — auparavant, tous les projets de la base
-     * étaient remontés à n'importe quel utilisateur authentifié, sans
-     * restriction de périmètre (contrairement à mes_projets/clean_code_synthese).
+     * Retourne la dernière synthèse (DISTINCT ON maven_key) de chaque projet du
+     * périmètre groupe fonctionnel de l'utilisateur, triée par date_enregistrement DESC.
      *
      * @param string[] $mavenKeys
      * @return array<int|string, mixed>

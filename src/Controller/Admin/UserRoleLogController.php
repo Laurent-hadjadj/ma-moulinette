@@ -61,7 +61,7 @@ class UserRoleLogController extends AbstractController
 
 
     /**
-     * [Description for genericRender]
+     * Valeurs par défaut communes à tous les rendus de cette page.
      *
      * @return array<string, mixed>
      *
@@ -83,7 +83,7 @@ class UserRoleLogController extends AbstractController
 
 
     /**
-     * [Description for index]
+     * Page admin du journal des changements de rôle.
      *
      * @return Response
      *
@@ -99,7 +99,6 @@ class UserRoleLogController extends AbstractController
     }
 
     /**
-     * [Description for formatRow]
      * Décode les colonnes JSON brutes (DBAL ne fait pas la conversion sur du
      * SQL brut) et formate la date pour l'affichage.
      *
@@ -128,7 +127,7 @@ class UserRoleLogController extends AbstractController
     }
 
     /**
-     * [Description for buildFilters]
+     * Filtres de recherche (courriel, plage de dates) extraits de la requête.
      *
      * @param Request $request
      *
@@ -160,7 +159,7 @@ class UserRoleLogController extends AbstractController
     }
 
     /**
-     * [Description for list]
+     * Liste JSON du journal, filtrable.
      *
      * @param Request $request
      *
@@ -194,7 +193,7 @@ class UserRoleLogController extends AbstractController
     }
 
     /**
-     * [Description for requestedIds]
+     * Identifiants de lignes sélectionnées, extraits du corps de la requête.
      *
      * @param Request $request
      *
@@ -212,7 +211,7 @@ class UserRoleLogController extends AbstractController
     }
 
     /**
-     * [Description for archive]
+     * Export CSV de la sélection.
      *
      * @param Request $request
      *
@@ -280,7 +279,7 @@ class UserRoleLogController extends AbstractController
     }
 
     /**
-     * [Description for delete]
+     * Suppression de la sélection du journal.
      *
      * @param Request $request
      *
@@ -336,7 +335,7 @@ class UserRoleLogController extends AbstractController
     }
 
     /**
-     * [Description for pdf]
+     * Export PDF de la sélection.
      *
      * @param Request $request
      *

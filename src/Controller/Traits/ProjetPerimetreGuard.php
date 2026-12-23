@@ -34,7 +34,7 @@ trait ProjetPerimetreGuard
         "Vérifie le nom du tag utilisé dans SonarQube (Erreur 406).";
 
     /**
-     * [Description for verifierPerimetreProjet]
+     * Vérifie que $maven_key appartient au groupe fonctionnel de l'utilisateur courant.
      *
      * @param string $maven_key
      * @param string $logTag Préfixe des logs (ex. "[OWASP]"), pour distinguer l'appelant.

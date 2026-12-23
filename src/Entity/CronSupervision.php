@@ -19,8 +19,6 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description CronSupervision]
- *
  * Une ligne par commande planifiée via Supercronic (docker/etc/cron/ma-moulinette) :
  * permet de la désactiver sans toucher à la crontab ni redéployer. L'absence de
  * ligne pour une commande vaut "actif" (fail-open) — voir CronSupervisionGuard.

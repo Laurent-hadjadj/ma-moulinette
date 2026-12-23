@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description GroupeFonctionnel]
+ * Groupe fonctionnel (référentiel de rattachement d'un projet, indépendant du groupe utilisateur).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -42,9 +42,8 @@ class GroupeFonctionnel
     )]
     private ?int $id = null;
 
-    /**
-     * MODIF alignement length 128 -> 32 Attention la valeur dans SonarQube peut être supérieur
-     * à 32 caractères. Cohérent avec Portefeuille.portefeuille qui est aussi en 32. */
+    /* Longueur 32 : la valeur dans SonarQube peut dépasser 32 caractères (tronquée ici),
+     * cohérent avec Portefeuille::portefeuille qui est aussi en 32. */
     #[ORM\Column(
         name: 'groupe_fonctionnel',
         type: Types::STRING,

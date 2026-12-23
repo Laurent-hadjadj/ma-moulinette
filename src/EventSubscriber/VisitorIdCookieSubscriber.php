@@ -19,8 +19,6 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * [Description VisitorIdCookieSubscriber]
- *
  * Pose le cookie `visitor_id` lorsque UserAgentTrackerService::track() en a
  * généré un nouveau (absent côté client). Sans ce subscriber, aucun code du
  * projet n'écrit jamais le Set-Cookie correspondant : un nouvel identifiant

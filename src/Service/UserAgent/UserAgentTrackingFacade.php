@@ -18,7 +18,8 @@ use Psr\Log\LoggerInterface;
 use App\Service\UserAgent\UserAgentTrackerService;
 
 /**
- * [Description UserAgentTrackingFacade]
+ * Façade best-effort du tracking User-Agent : n'importe jamais une erreur de tracking
+ * dans le flux appelant.
  */
 class UserAgentTrackingFacade
 {
@@ -28,7 +29,6 @@ class UserAgentTrackingFacade
     ) {}
 
     /**
-     * [Description for track]
      * Enregistre un événement User-Agent sans impacter le flux applicatif
      * @param string $eventType
      *

@@ -20,7 +20,7 @@ use App\Service\CommandRebuildHistorique\BuildMapHistoryService;
 use App\Exception\SonarApiException;
 
 /**
- * [Description SonarMetricsFetcherService]
+ * Récupère les mesures SonarQube d'une analyse donnée via l'API /measures.
  */
 class SonarMetricsFetcherService
 {
@@ -38,8 +38,6 @@ class SonarMetricsFetcherService
     }
 
     /**
-     * [Description for fetchMetrics]
-     *
      * @param string $project_key
      *
      * @return array<string, string|int>

@@ -19,7 +19,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 use App\Repository\BatchProfilingRepository;
 
 /**
- * [Description BatchProfiling]
+ * Mesure de performance d'une collecte (durée, nombre de projets), une ligne par run.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -40,7 +40,6 @@ class BatchProfiling
     )]
     private ?int $id = null;
 
-    /* MODIF 2026-05-07 : ajout contraintes Assert NotBlank + Length(64). */
     #[ORM\Column(
         name: 'portefeuille',
         type: Types::STRING,
@@ -64,7 +63,6 @@ class BatchProfiling
     )]
     private ?string $executionReference = null;
 
-    /* MODIF 2026-05-07 : ajout contraintes Assert PositiveOrZero. */
     #[ORM\Column(
         name: 'nb_projets',
         type: Types::INTEGER,
@@ -115,7 +113,6 @@ class BatchProfiling
     #[Assert\PositiveOrZero]
     private float $memoireMoyenne;
 
-    /* MODIF 2026-05-07 : ajout contraintes Assert NotBlank + Length(128). */
     #[ORM\Column(
         name: 'utilisateur',
         type: Types::STRING,
@@ -210,13 +207,6 @@ class BatchProfiling
         return $this->dateExecution->format($format);
     }
 
-    /**
-     * [Description for __toString]
-     *
-     * @return string
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function __toString(): string
     {
         return sprintf(

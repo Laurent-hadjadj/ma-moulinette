@@ -33,7 +33,7 @@ class LoggerRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -64,7 +64,6 @@ class LoggerRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteLoggerMavenKey]
    * Supprime les Logger pour la version courante (i.e. correspondant à la maven_key)
    *
    * @param array<int|string, mixed> $map
@@ -92,7 +91,7 @@ class LoggerRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectLogger]
+   * Compteurs de logs (info/warn/error/debug) d'un projet.
    *
    * @param array<int|string, mixed> $map
    *
@@ -116,7 +115,7 @@ class LoggerRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertLogger]
+   * Insère les compteurs de logs collectés pour un projet.
    *
    * @param array<int|string, mixed> $map
    *

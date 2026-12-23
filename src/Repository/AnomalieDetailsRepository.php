@@ -33,7 +33,7 @@ class AnomalieDetailsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -64,7 +64,6 @@ class AnomalieDetailsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteAnomalieDetailsMavenKey]
    *  On supprime le détails des anomalies du projet
    *
    * @param array<int|string, mixed> $map
@@ -92,7 +91,6 @@ class AnomalieDetailsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectAnomalieDetailsMavenKey]
    * Retourne la liste du détails des anomalies pour un projet.
    *
    * @param array<string, mixed> $map
@@ -117,7 +115,7 @@ class AnomalieDetailsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertAnomalieDetail]
+   * Insère le détail des anomalies (bug/vulnerability/code_smell par sévérité) d'un projet.
    *
    * @param array<string, mixed> $map
    *

@@ -19,8 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description OwaspTop10]
- * MODIF 2026-05-07 : ajout Assert NotBlank/Length/PositiveOrZero.
+ * Référentiel OWASP Top 10 (catégorie, description, lien) par année de référentiel.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

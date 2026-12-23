@@ -25,13 +25,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\Utilisateur;
 
 /**
- * [Description ChangeMe]
+ * Changement de l'avatar de l'utilisateur connecté.
  */
 class ChangeMeController extends AbstractController
 {
     use AppUserAware;
 
-    /** Définition des constantes */
     private static string $europeParis = "Europe/Paris";
     private static string $erreur400 = "La requête est incorrecte (Erreur 400).";
     private static string $erreur403 = "Vous devez avoir le rôle UTILISATEUR pour réaliser cette action (Erreur 403).";
@@ -55,7 +54,7 @@ class ChangeMeController extends AbstractController
     ];
 
     /**
-     * [Description for isValid]
+     * Valide le format "dossier/NN" et vérifie que NN est dans la plage autorisée pour ce dossier (RULES).
      *
      * @param string $avatar
      *
@@ -81,8 +80,7 @@ class ChangeMeController extends AbstractController
     }
 
     /**
-     * [Description for resetMotDePasse]
-     * Validation et lancement du formulaire de réinitialisation du mot de passe
+     * Change l'avatar de l'utilisateur connecté.
      *
      * @param Request $request
      * @param TokenInterface $token
@@ -98,10 +96,8 @@ class ChangeMeController extends AbstractController
 
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/information");
 
-        // On décode le body
         $data = json_decode($request->getContent());
 
-        // Vérifie si l'utilisateur a bien le rôle nécessaire
         if (!$this->isGranted('ROLE_UTILISATEUR')) {
             $this->logger->warning(self::$loggerE403, [
                 'utilisateur' => $this->security->getUser()?->getUserIdentifier()
@@ -114,7 +110,6 @@ class ChangeMeController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        // Vérification de la validité du corps de la requête
         if (!is_object($data) || !property_exists($data, 'avatar') || !is_string($data->avatar)) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -145,7 +140,6 @@ class ChangeMeController extends AbstractController
             throw new \InvalidArgumentException('Avatar invalide');
         }
 
-        /** On créé un objet DateTime */
         $date = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
         $utilisateur->setAvatar($data->avatar . '.png');
         $utilisateur->setDateModification($date);

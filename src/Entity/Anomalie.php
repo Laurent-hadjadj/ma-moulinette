@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description Anomalie]
+ * Snapshot courant des anomalies SonarQube (bugs, vulnérabilités, code smells) d'un projet.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -259,8 +259,8 @@ class Anomalie
     #[Assert\PositiveOrZero]
     private int $codeSmell;
 
-    /* MODIF 2026-10-06 : répartition par scope (MAIN = code source, TEST = code
-     * de test), globale et par catégorie — facet 'scopes' de l'API SonarQube. */
+    /* Répartition par scope SonarQube (MAIN = code source, TEST = code de test),
+     * globale et par catégorie — facette 'scopes' de l'API SonarQube. */
     #[ORM\Column(
         name: 'scope_main',
         type: Types::INTEGER,

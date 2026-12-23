@@ -18,8 +18,6 @@ use Doctrine\ORM\Mapping as ORM;
 use Doctrine\DBAL\Types\Types;
 
 /**
- * [Description UserAgentEvent]
- *
  * Table de collecte brute des événements liés aux User-Agents.
  *
  * Cette entité représente un événement technique déclenché lors du chargement
@@ -44,12 +42,6 @@ use Doctrine\DBAL\Types\Types;
 class UserAgentEvent
 {
 
-    /**
-     * [Description for $id]
-     * Identifiant technique unique de l'événement
-     *
-     * @var int|null|null
-     */
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(
@@ -155,7 +147,6 @@ class UserAgentEvent
      *
      * Stocké comme UUID string (VARCHAR 36) généré par PostgreSQL gen_random_uuid().
      */
-    // MODIF 2026-06-09 : ulid→string (DB stocke UUID VARCHAR(36), pas ULID 26 chars)
     #[ORM\Column(
         name: "visitor_id",
         type: Types::STRING,

@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création ActuatorFixtures.
  * Contrat ActuatorKernelTest :
  *  - testActuatorFindOneBy : findOneBy mavenKey 'fr.ma-moulinette:app4' +
  *    nomApplication 'Application 04'.

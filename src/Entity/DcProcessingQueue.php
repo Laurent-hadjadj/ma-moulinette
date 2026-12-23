@@ -19,8 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description DcDependency]
- * MODIF 2026-05-08 : creation entity queue OWASP DependencyCheck.
+ * File d'attente de traitement des rapports OWASP Dependency-Check uploadés.
  *
  * Cycle de vie d'une ligne :
  *   queued    -> insère par l'endpoint /api/secure/dependency-check/upload
@@ -198,9 +197,8 @@ class DcProcessingQueue
     )]
     private ?string $errorMessage = null;
 
-    /* MODIF 2026-05-12 : métadonnées pom.xml
-     * transmises par les headers HTTP X-Parent-Label, X-Parent-Version,
-     * X-Archetype-Version a l'upload. Transportées vers dc_scan a l'ingestion. */
+    /* Métadonnées pom.xml transmises par les headers HTTP X-Parent-Label, X-Parent-Version,
+     * X-Archetype-Version à l'upload. Transportées vers dc_scan à l'ingestion. */
     #[ORM\Column(
         type: Types::STRING,
         length: 128,

@@ -32,7 +32,7 @@ class NoSonarRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -63,7 +63,6 @@ class NoSonarRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteNoSonarMavenKey]
    * Supprime les données de la version courante (i.e. correspondant à la maven_key)
    *
    * @param array<int|string, mixed> $map
@@ -91,7 +90,6 @@ class NoSonarRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectNoSonarRuleGroupByRule]
    * Retourne la liste des règles pour un projet groupé par règle.
    *
    * @param array<int|string, mixed> $map
@@ -117,11 +115,9 @@ class NoSonarRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectNoSonarComponentOrderByRule]
-   * Liste détaillée des @SuppressWarnings/NoPMD/Checkstyle/NoSonar du projet.
-   *
-   * MODIF 2026-05-06 : Renvoie la liste détaillée (rule, component, line) pour alimenter la modale "Detail des NoSonar / @Suppress".
-   * Tri par rule pour grouper visuellement les annotations Java vs commentaires NOSONAR.
+   * Liste détaillée (rule, component, line) des @SuppressWarnings/NoPMD/Checkstyle/NoSonar
+   * du projet, pour la modale "Détail des NoSonar / @Suppress". Tri par rule pour grouper
+   * visuellement les annotations Java vs commentaires NOSONAR.
    *
    * @param array<int|string, mixed> $map
    * @return array<int|string, mixed>
@@ -145,7 +141,6 @@ class NoSonarRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertNoSonar]
    * Ajout d'un noSonar ou d'un suppressWarning
    *
    * @param array<int|string, mixed> $map

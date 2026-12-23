@@ -211,8 +211,6 @@ class NpmAuditIngester
     }
 
     /**
-     * [Description for extractJson]
-     *
      * @param NpmProcessingQueue $queue
      *
      * @return string
@@ -237,8 +235,6 @@ class NpmAuditIngester
     }
 
     /**
-     * [Description for parseJson]
-     *
      * @param string $json
      *
      * @return array<string, mixed>
@@ -259,8 +255,6 @@ class NpmAuditIngester
     }
 
     /**
-     * [Description for createScan]
-     *
      * @param array<string, mixed> $full
      *
      * @return NpmScan
@@ -300,8 +294,6 @@ class NpmAuditIngester
     }
 
     /**
-     * [Description for findOrCreateDependency]
-     *
      * @param string $name
      *
      * @return NpmDependency
@@ -329,8 +321,6 @@ class NpmAuditIngester
     }
 
     /**
-     * [Description for findOrCreateVulnerability]
-     *
      * @param array<string, mixed> $viaRaw
      *
      * @return NpmVulnerability
@@ -377,7 +367,6 @@ class NpmAuditIngester
     }
 
     /**
-     * [Description for extractAdvisoryId]
      * Clé naturelle de dédup globale : GHSA-ID extrait de via[].url, repli
      * sur un hash du titre si l'URL n'en contient aucun
      *
@@ -398,8 +387,6 @@ class NpmAuditIngester
     }
 
     /**
-     * [Description for parseFixAvailable]
-     *
      * @param mixed $raw vulnerabilities[name].fixAvailable : bool ou objet {name, version, isSemVerMajor}
      *
      * @return array{0: bool, 1: ?string, 2: ?bool}
@@ -420,7 +407,6 @@ class NpmAuditIngester
     }
 
     /**
-     * [Description for flattenInstalledVersions]
      * Aplatit récursivement l'arbre `npm ls --all --json` ({"dependencies":
      * {"name": {"version": "x.y.z", "dependencies": {...}}}}) en
      * {nom de paquet => ensemble des versions distinctes trouvées dans
@@ -457,8 +443,6 @@ class NpmAuditIngester
     }
 
     /**
-     * [Description for resolveInstalledVersion]
-     *
      * @param array<string, true>|null $versions ensemble des versions distinctes trouvées pour ce paquet
      *
      * @return string|null
@@ -477,8 +461,6 @@ class NpmAuditIngester
     }
 
     /**
-     * [Description for normalizeSeverity]
-     *
      * @param string $raw
      *
      * @return string

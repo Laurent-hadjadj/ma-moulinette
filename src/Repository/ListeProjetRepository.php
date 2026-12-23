@@ -31,7 +31,7 @@ class ListeProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -62,7 +62,6 @@ class ListeProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countListeProjetVisibility]
    * Execute une requête paramétrique count avec type= PRIVATE || PUBLIC
    *
    * @param string $type
@@ -87,7 +86,6 @@ class ListeProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countListProjet]
    * Compte le nombre total de projet.
    * @return array<int|string, mixed>
    * @author    Laurent HADJADJ <laurent_h@me.com>
@@ -107,7 +105,6 @@ class ListeProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countListeProjetTags]
    * On retourne le nombre de projet récupéré du serveur SonarQube et
    * le nombre de tag disponible
    *
@@ -159,7 +156,6 @@ class ListeProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectListeProjetByGroupe]
    * Retourne la liste des projets dont au moins un tag correspond a l'un des
    * prefixes fournis (LIKE 'prefix%').
    *
@@ -204,7 +200,6 @@ class ListeProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteListeProjet]
    *  Supprime tous les projets de la table
    *
    * @return array<int|string, mixed>

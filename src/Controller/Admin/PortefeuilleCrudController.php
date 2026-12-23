@@ -22,22 +22,16 @@ use App\Entity\{Portefeuille, Batch, BatchTraitement};
 
 /**
  * @extends AbstractCrudController<Portefeuille>
- * MODIF 2026-07-20 : restriction serveur manquante — seule la carte du
- * dashboard (home.html.twig, is_granted('ROLE_BATCH')) filtrait l'accès. */
+ */
 #[IsGranted('ROLE_BATCH', message: 'Vous ne disposez pas des droits suffisants pour accéder à cette page.', statusCode: 403)]
 class PortefeuilleCrudController extends AbstractCrudController
 {
     private static string $europeParis = 'Europe/Paris';
 
-    /**
-     * [Description for __construct]
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
     public function __construct(private EntityManagerInterface $emm) {}
 
     /**
-     * [Description for getEntityFqcn]
+     * Entité gérée par ce CRUD EasyAdmin.
      *
      * @return string
      *
@@ -50,8 +44,7 @@ class PortefeuilleCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for configureCrud]
-     * Ajout d'un custom filtre pour sélectionner/désélectionner des éléments dans une liste.
+     * Script de filtrage dynamique des projets selon le groupe fonctionnel choisi.
      *
      * @param Assets $assets
      *
@@ -62,10 +55,7 @@ class PortefeuilleCrudController extends AbstractCrudController
      */
     public function configureAssets(Assets $assets): Assets
     {
-        /**
-         * MODIF 2026-06-03 : script de filtrage projets injecte une seule
-         * fois via EasyAdmin (evite les doublons du form theme rendus par ChoiceField).
-         */
+        // Injecté une seule fois via EasyAdmin (évite les doublons du form theme rendus par ChoiceField).
         return $assets->addHtmlContentToBody(<<<'JS'
 <script>
 document.addEventListener("DOMContentLoaded", async function () {
@@ -124,7 +114,7 @@ JS);
     }
 
     /**
-     * [Description for configureCrud]
+     * Titres des pages du CRUD.
      *
      * @param Crud $crud
      *
@@ -150,8 +140,7 @@ JS);
     }
 
     /**
-     * [Description for configureFilters]
-     * On ajoute un filtre de recherche
+     * Filtres disponibles sur la liste.
      *
      * @param Filters $filters
      *
@@ -168,8 +157,7 @@ JS);
     }
 
     /**
-     * [Description for configureFields]
-     * Configuration et propriétés des champs
+     * Configuration et propriétés des champs du formulaire/liste.
      *
      * @param string $pageName
      *
@@ -180,7 +168,7 @@ JS);
      */
     public function configureFields(string $pageName): iterable
     {
-        // MODIF 2026-06-03 : ordre groupe → projets → nom.
+        // Ordre volontaire : groupe → projets → nom.
         yield FormField::addColumn(12);
         yield TextField::new('information')
             ->setLabel(false)
@@ -283,8 +271,8 @@ JS);
     }
 
     /**
-     * [Description for persistEntity]
-     * On enregistre les données lors de la création
+     * Vérifie l'unicité du nom (pas de contrainte #[UniqueEntity] sur Portefeuille) avant
+     * la création.
      *
      * @param EntityManagerInterface $em
      *
@@ -295,38 +283,28 @@ JS);
      */
     public function persistEntity(EntityManagerInterface $em, $entityInstance): void
     {
-        /* MODIF 2026-05-07 : guard instanceof. */
         // @phpstan-ignore-next-line instanceof.alwaysTrue (garde défensive EasyAdmin)
         if (!$entityInstance instanceof Portefeuille) {
             return;
         }
 
-        /** On récupère le nom du portefeuille */
         $nom_portefeuille = $entityInstance->getPortefeuille();
-
-        /** On enregistre le données que l'on veut modifier */
         $entityInstance->setPortefeuille(mb_strtoupper($nom_portefeuille));
         $entityInstance->setDateEnregistrement(new \DateTimeImmutable());
 
-        /** retourne 1 ou null */
         $record = $this->emm->getRepository(Portefeuille::class)->findOneBy(['portefeuille' => mb_strtoupper($nom_portefeuille)]);
 
-        /** Si la valeur de l'attribut 'portefeuille' n'existe pas, on enregistre.*/
         if (is_null($record)) {
             parent::persistEntity($em, $entityInstance);
             return;
         }
 
-        /**
-         * MODIF 2026-07-19 : Portefeuille n'a pas de contrainte #[UniqueEntity] (contrairement
-         * à GroupeUtilisateur/GroupeFonctionnel) — sans ce flash, un nom déjà utilisé était
-         * silencieusement ignoré : aucune écriture, mais EasyAdmin affichait quand même son
-         * message de succès par défaut. */
+        // Sans ce flash explicite, un nom déjà utilisé serait silencieusement ignoré (aucune
+        // écriture) alors qu'EasyAdmin afficherait quand même son message de succès par défaut.
         $this->addFlash('danger', 'Ce portefeuille existe déjà.');
     }
 
     /**
-     * [Description for deleteEntity]
      * Bloque la suppression si des traitements référencent ce portefeuille.
      *
      * @author    Laurent HADJADJ <laurent_h@me.com>
@@ -334,7 +312,6 @@ JS);
      */
     public function deleteEntity(EntityManagerInterface $em, $entityInstance): void
     {
-        // MODIF 2026-06-10  — garde défensive EasyAdmin
         // @phpstan-ignore-next-line instanceof.alwaysTrue (garde défensive EasyAdmin)
         if (!$entityInstance instanceof Portefeuille) {
             return;
@@ -360,8 +337,8 @@ JS);
     }
 
     /**
-     * [Description for updateEntity]
-     * Mise à jour des données du formulaire
+     * Répercute le nombre de projets et le groupe fonctionnel dans Batch/BatchTraitement.
+     *
      * @param EntityManagerInterface $em
      *
      * @return void
@@ -371,28 +348,20 @@ JS);
      */
     public function updateEntity(EntityManagerInterface $em, $entityInstance): void
     {
-        /* MODIF 2026-05-07 : guard instanceof. */
         // @phpstan-ignore-next-line instanceof.alwaysTrue (garde défensive EasyAdmin)
         if (!$entityInstance instanceof Portefeuille) {
             return;
         }
 
-        /** On récupère le nombre de projet pour ce portefeuille */
         $nombre_projet = count($entityInstance->getListe());
-        /** On ajoute la date de modification  */
         $entityInstance->setDateModification(new \DateTime('now', new \DateTimeZone(self::$europeParis)));
 
         try {
             parent::persistEntity($em, $entityInstance);
 
-            /**
-             * MODIF 2026-07-19 : Batch.portefeuille/BatchTraitement.portefeuille stockent en
-             * réalité le slug du groupe fonctionnel, pas le nom du portefeuille (voir le
-             * commentaire "$data->portefeuille = groupe_fonctionnel (slug)" dans
-             * BatchAutoController::traitementListe()) — la recherche/mise à jour ci-dessous
-             * comparait à tort sur le nom du portefeuille, ce qui ne trouvait jamais de
-             * correspondance et laissait `nombre_projet` figé après un changement de la
-             * liste de projets. */
+            // Batch.portefeuille/BatchTraitement.portefeuille stockent le slug du groupe
+            // fonctionnel, pas le nom du portefeuille (cf. BatchAutoController::traitementListe()) :
+            // la recherche ci-dessous doit comparer sur ce slug, pas sur le nom.
             $groupeFonctionnel = $entityInstance->getGroupeFonctionnel();
             $isExist = $this->emm->getRepository(Batch::class)->findOneBy(['portefeuille' => $groupeFonctionnel]);
 

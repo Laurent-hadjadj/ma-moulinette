@@ -18,12 +18,9 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- */
-/**
- * [Description EcoConceptionRepository]
- * MODIF 2026-10-08 : repository pour l'Empreinte Écologique (plugins SonarQube
- * Creedengo creedengo-java/javascript/php/python). Snapshot courant, sur le
- * modèle de RciRepository/CleanCodeRepository.
+ * Repository pour l'Empreinte Écologique (plugins SonarQube Creedengo
+ * creedengo-java/javascript/php/python). Snapshot courant, sur le modèle de
+ * RciRepository/CleanCodeRepository.
  *
  * @extends ServiceEntityRepository<EcoConception>
  */
@@ -39,7 +36,7 @@ class EcoConceptionRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -70,7 +67,6 @@ class EcoConceptionRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for deleteEcoConceptionMavenKey]
      * Supprime l'Empreinte Écologique du projet.
      *
      * @param array<int|string, mixed> $map
@@ -98,7 +94,6 @@ class EcoConceptionRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectEcoConception]
      * Retourne l'Empreinte Écologique d'un projet.
      *
      * @param array<int|string, mixed> $map
@@ -127,7 +122,6 @@ class EcoConceptionRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertEcoConception]
      * Insère l'Empreinte Écologique d'un projet.
      *
      * @param array<int|string, mixed> $map

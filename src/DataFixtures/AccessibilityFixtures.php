@@ -20,7 +20,7 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-10-27 : fixtures pour accessibility, même contrat que RciFixtures.php :
+ * Même contrat que RciFixtures.php :
  *  - AccessibilityRepositoryTest::testSelectAccessibilityReturnsMostRecentFixtureRow :
  *    selectAccessibility(mavenKey) → la ligne la plus récente (LIMIT 1).
  * Seed 3 rows jamais collectées (compteurs/notes null), dates différentes pour

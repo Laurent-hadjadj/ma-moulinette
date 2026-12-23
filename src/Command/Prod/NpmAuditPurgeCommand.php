@@ -26,8 +26,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description NpmAuditPurgeCommand]
- *
  * Purge des rows terminées (done|failed) de la queue npm audit — même
  * pattern que DependencyCheckPurgeCommand. Ne purge jamais queued/processing
  * (ancien queued = anomalie à investiguer, processing ancien = rattrapé par
@@ -54,8 +52,6 @@ class NpmAuditPurgeCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -69,8 +65,6 @@ class NpmAuditPurgeCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

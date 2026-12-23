@@ -16,9 +16,7 @@ declare(strict_types=1);
 namespace App\Service\DependencyCheck;
 
 /**
- * [Description SocleVersionParser]
- *
- * MODIF 2026-12-02 : normalisation/affichage du socle (parent_label/parent_version du pom.xml).
+ * normalisation/affichage du socle (parent_label/parent_version du pom.xml).
  *
  * Deux responsabilités distinctes, toutes deux sans dépendance :
  *  - normalizeParentLabel() : certaines CI envoient "groupId:artifactId" (ex. "fr.acme:java-config")
@@ -44,8 +42,6 @@ final class SocleVersionParser
     }
 
     /**
-     * [Description for normalizeParentLabel]
-     *
      * Ne garde que l'artifactId si $label est de la forme "groupId:artifactId" ; le
      * groupId est sans intérêt pour identifier le socle (cf. commentaire de classe).
      *
@@ -74,8 +70,6 @@ final class SocleVersionParser
     }
 
     /**
-     * [Description for parseVersion]
-     *
      * Sépare une version Maven en base numérique affichable ("simple") et un
      * indicateur de conformité ("is_release_ok") : vrai pour une version nue (sans
      * étiquette) ou étiquetée RELEASE, faux pour toute autre étiquette (SNAPSHOT,

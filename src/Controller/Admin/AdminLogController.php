@@ -23,7 +23,7 @@ use App\Service\LogArchive\LogArchiveService;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description AdminLogController]
+ * Page admin de consultation/téléchargement des fichiers de logs applicatifs.
  */
 #[IsGranted('ROLE_INTERNAL', message: 'Vous ne disposez pas des droits suffisants pour accéder à cette page.', statusCode: 403)]
 class AdminLogController extends AbstractController
@@ -51,7 +51,7 @@ class AdminLogController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Valeurs par défaut communes à tous les rendus de cette page.
      *
      * @return array<int|string, mixed>
      *
@@ -72,7 +72,7 @@ class AdminLogController extends AbstractController
     }
 
     /**
-     * [Description for index]
+     * Page admin : liste des fichiers du dossier de logs courant.
      *
      * @return Response
      *
@@ -110,7 +110,7 @@ class AdminLogController extends AbstractController
     }
 
     /**
-     * [Description for list]
+     * Liste JSON des logs disponibles (filtrable par environnement et type).
      *
      * @param Request $request
      *
@@ -157,8 +157,7 @@ class AdminLogController extends AbstractController
     }
 
     /**
-     * [Description for downloadSelection]
-     * Permet de télécharger l'archive de logs
+     * Télécharge un ZIP des fichiers de logs sélectionnés.
      *
      * @param Request $request
      *

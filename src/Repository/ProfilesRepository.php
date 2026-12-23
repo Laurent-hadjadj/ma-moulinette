@@ -31,7 +31,7 @@ class ProfilesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -62,7 +62,6 @@ class ProfilesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countProfiles]
    * Retourne le nombre de profils correspondant au filtre (profils actifs par défaut)
    *
    * @return array<int|string, mixed>
@@ -92,7 +91,6 @@ class ProfilesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectProfiles]
    * On récupère la liste des profils (par default on récupère les profils actifs)
    *
    * @return array<int|string, mixed>
@@ -132,7 +130,6 @@ class ProfilesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteProfiles]
    * Suppression des enregistrements de la table profiles
    *
    * @return array<int|string, mixed>
@@ -156,7 +153,7 @@ class ProfilesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectProfilesLanguage]
+   * Langages dont le profil de qualité par défaut est actif.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -177,7 +174,6 @@ class ProfilesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectProfilesRuleCount]
    * Remonte le nombre de règle active pour un profil
    *
    * @return array<int|string, mixed>
@@ -199,7 +195,6 @@ class ProfilesRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertProfiles]
    * Ajout les référentiels de règles
    *
    * @param array{profiles: array<int, array<string, mixed>>, date_enregistrement: \DateTimeImmutable} $map

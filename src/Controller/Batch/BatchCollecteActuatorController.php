@@ -32,8 +32,7 @@ use App\Service\ClientService;
 class BatchCollecteActuatorController extends AbstractController
 {
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -46,7 +45,7 @@ class BatchCollecteActuatorController extends AbstractController
     ) {}
 
     /**
-     * [Description for BatchCollecteActuatorInfo]
+     * Collecte les informations Actuator d'un projet.
      *
      * @return array<int|string, mixed>
      *
@@ -60,7 +59,6 @@ class BatchCollecteActuatorController extends AbstractController
 
         $this->logger->info("[Batch Actuator] ℹ️  Lancement de la collecte pour {$maven_key}");
 
-        /** On regarde si, il y a une point d'accès défini pour le projet */
         $map = ['maven_key' => $maven_key];
         $actuatorEndpoint = $actuatorRepos->findActuatorMavenKey($map);
 
@@ -77,7 +75,7 @@ class BatchCollecteActuatorController extends AbstractController
             ];
         }
 
-        /** Il n'y a pas de endpoint pour ce projet : pas une erreur, JSON vide (pastille grise) */
+        // Pas de endpoint pour ce projet : pas une erreur, JSON vide (pastille grise).
         if ($actuatorEndpoint['code'] === 404) {
             $this->logger->warning("[Batch Actuator] ⚠️ Aucun endpoint défini pour le projet {$maven_key}");
             return [
@@ -88,22 +86,15 @@ class BatchCollecteActuatorController extends AbstractController
             ];
         }
 
-        /**
-         * MODIF 2026-07-23 : l'URL enregistrée (Actuator::$url) est désormais TOUJOURS
-         * complète (auto-complétée avec /actuator/info à l'enregistrement, cf.
-         * ActuatorController::completerUrlActuator) — on l'appelle telle quelle.
-         * Avant cette évolution, UrlBuilderService::build() ajoutait ici le
-         * suffixe "actuator/info" + un paramètre "?project=..." qui n'a jamais eu
-         * de sens pour un endpoint Actuator (pas un concept SonarQube) : ça
-         * dupliquait le suffixe (".../actuator/info/actuator/info?project=...")
-         * et faisait 404 chez le serveur distant (bug réel trouvé en test manuel). */
+        // L'URL enregistrée (Actuator::$url) est TOUJOURS complète (auto-complétée
+        // avec /actuator/info à l'enregistrement, cf. ActuatorController::completerUrlActuator) :
+        // on l'appelle telle quelle, sans passer par UrlBuilderService (pas un concept SonarQube).
         $actuatorUser = $actuatorEndpoint['user'];
         $actuatorPassword = $actuatorEndpoint['password'];
         $url = $actuatorEndpoint['url'];
         $actuatorId = $actuatorEndpoint['id'];
 
         $this->logger->debug("[Batch Actuator] 🛠️ Appel du point d'accès Actuator", ['url' => $url]);
-        /** Appelle le clientActuator HTTP */
         try {
             $actuatorInfo = $this->client->httpActuator($url, $actuatorUser, $actuatorPassword);
         } catch (\Throwable $e) {
@@ -120,14 +111,9 @@ class BatchCollecteActuatorController extends AbstractController
             ];
         }
 
-        /**
-         * MODIF 2026-07-23 : ClientService::httpActuator() catch déjà en interne les
-         * erreurs HTTP (timeout, transport, 4xx/5xx) et renvoie alors {code, erreur}
-         * SANS clé 'json' — l'ancien test `isset($dataJson['code']) && in_array(...)`
-         * qui suivait ce bloc était du code mort (accès à une clé 'json' absente,
-         * "Undefined array key" en pratique, crash réel trouvé en test manuel) :
-         * il supposait que les erreurs HTTP remontaient dans le corps JSON décodé,
-         * alors qu'elles interrompent l'exécution avant. */
+        // ClientService::httpActuator() catch déjà en interne les erreurs HTTP
+        // (timeout, transport, 4xx/5xx) et renvoie alors {code, erreur} sans clé
+        // 'json' — ne jamais supposer que les erreurs HTTP remontent dans le JSON décodé.
         if (!isset($actuatorInfo['json'])) {
             $code = (int) ($actuatorInfo['code'] ?? 500);
             $erreurBrute = $actuatorInfo['erreur'] ?? 'Erreur HTTP non précisée.';
@@ -172,7 +158,6 @@ class BatchCollecteActuatorController extends AbstractController
             $valeurs
         );
 
-        /** On renvoi les résultats */
         return [
             'code' => 200,
             'message' => $message,
@@ -182,7 +167,6 @@ class BatchCollecteActuatorController extends AbstractController
     }
 
     /**
-     * [Description for buildFailureJson]
      * JSON minimal stocké dans l'historique quand la collecte échoue
      * (timeout, erreur HTTP, exception) — pas de clés extraites, juste
      * de quoi afficher la pastille rouge et le message côté page Projet.
@@ -205,7 +189,6 @@ class BatchCollecteActuatorController extends AbstractController
     }
 
     /**
-     * [Description for extraireValeurJson]
      * Extrait la valeur d'un nœud JSON désigné par un chemin à points
      * (ex. "app.version" -> $data['app']['version']). Renvoie null si le
      * chemin n'existe pas dans la réponse distante (clé absente, pas une erreur).

@@ -19,14 +19,13 @@ use Monolog\LogRecord;
 use Monolog\Processor\ProcessorInterface;
 
 /**
- * [Description MaskSensitiveDataProcessor]
+ * Masque password/secret/token/key dans les messages de log, pour ne jamais persister
+ * ces valeurs en clair dans les journaux.
  */
 class MaskSensitiveDataProcessor implements ProcessorInterface
 {
 
     /**
-     * [Description for __invoke]
-     *
      * @param LogRecord $record
      *
      * @return LogRecord
@@ -36,7 +35,6 @@ class MaskSensitiveDataProcessor implements ProcessorInterface
      */
     public function __invoke(LogRecord $record): LogRecord
     {
-        // Regex pour détecter les valeurs sensibles
         $patterns = [
             '/password\s*=\s*\S+/i',
             '/secret\s*=\s*\S+/i',
@@ -44,20 +42,17 @@ class MaskSensitiveDataProcessor implements ProcessorInterface
             '/key\s*=\s*\S+/i',
         ];
 
-        // Masquer les informations sensibles dans le message
         $maskedMessage = $this->maskSensitiveData($record->message, $patterns);
-
-        // Masquer les informations sensibles dans le contexte et extra
         $maskedContext = $this->maskSensitiveDataArray($record->context, $patterns);
         $maskedExtra = $this->maskSensitiveDataArray($record->extra, $patterns);
 
-        // Si le message a été masqué, videz le contexte et extra
+        // Si le message contient une valeur sensible, le contexte/extra associé peut en porter
+        // une seconde non couverte par la regex (ex. brute dans un tableau) : on le vide par prudence.
         if (strpos($maskedMessage, ' ***MASKED***') !== false) {
             $maskedContext = [];
             $maskedExtra = [];
         }
 
-        // Retourner un nouvel objet LogRecord avec les données modifiées
         return $record->with(
             message: $maskedMessage,
             context: $maskedContext,
@@ -66,8 +61,6 @@ class MaskSensitiveDataProcessor implements ProcessorInterface
     }
 
     /**
-     * [Description for maskSensitiveData]
-     *
      * @param string $data
      * @param array<int, string> $patterns
      *
@@ -87,8 +80,6 @@ class MaskSensitiveDataProcessor implements ProcessorInterface
     }
 
     /**
-     * [Description for maskSensitiveDataArray]
-     *
      * @param array<string, mixed> $data
      * @param array<int, string> $patterns
      *

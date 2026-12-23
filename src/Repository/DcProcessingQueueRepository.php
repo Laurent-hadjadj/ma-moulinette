@@ -19,8 +19,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description DcProcessingQueueRepository]
- * MODIF 2026-05-08 : repository de la queue OWASP DependencyCheck.
+ * Repository de la queue OWASP DependencyCheck.
  *
  * @extends ServiceEntityRepository<DcProcessingQueue>
  */
@@ -34,7 +33,7 @@ class DcProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -62,7 +61,6 @@ class DcProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findByPayloadSha256]
      * Récupère une ligne par son sha256 (idempotence : si la CI re-poste le
      * même rapport après un timeout, on renvoie le ulid existant sans
      * re-traiter).
@@ -79,7 +77,6 @@ class DcProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findByUlid]
      * Récupère une ligne par son ulid public.
      *
      * @param string $ulid
@@ -94,8 +91,6 @@ class DcProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for claimNextBatch]
-     *
      * Réclame le prochain lot a traiter pour le worker.
      *
      * Utilise `FOR UPDATE SKIP LOCKED` (PostgreSQL >= 9.5) pour permettre
@@ -155,8 +150,6 @@ class DcProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for reclaimStaleProcessing]
-     *
      * Réclame les lignes "processing" abandonnées (worker mort).
      * A appeler en debut de chaque cron pour éviter les rows bloquées.
      *
@@ -184,8 +177,6 @@ class DcProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for purgeTerminatedBefore]
-     *
      * Purge les rows terminées (done | failed) plus vieilles que $threshold.
      *
      * On ne purge JAMAIS les status queued | processing :
@@ -223,7 +214,6 @@ class DcProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countByStatus]
      * Compte les lignes par statut (pour métrologie / point d'accès health).
      *
      * @return array<string, int>

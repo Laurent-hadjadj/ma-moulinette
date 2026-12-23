@@ -19,8 +19,7 @@ use App\Entity\BatchTraitement;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
-/* MODIF 2026-05-08 : création BatchTraitementFixtures.
- * Contrat BatchTraitementKernelTest :
+/* Contrat BatchTraitementKernelTest :
  *  - testBatchTraitementFindOneBy  : findOneBy modeCollecte = 'TRAITEMENT MANUEL' (>=1).
  *  - testBatchTraitementCountOne   : findBy modeCollecte = 'TRAITEMENT MANUEL' = 3.
  *  - testBatchTraitementCountAll   : findBy success = true = 5.

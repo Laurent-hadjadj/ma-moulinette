@@ -35,7 +35,7 @@ class BatchExecutionJournalRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -66,8 +66,7 @@ class BatchExecutionJournalRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteTraitement]
-   *
+   * Supprime le journal d'exécution d'un job batch.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -97,7 +96,7 @@ class BatchExecutionJournalRepository extends ServiceEntityRepository
 
 
   /**
-   * [Description for countBatchExecutionJournalCode]
+   * Compteurs ok/ko/oko (code=200/autre/202) du journal d'un job batch.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -105,12 +104,9 @@ class BatchExecutionJournalRepository extends ServiceEntityRepository
    */
   public function countBatchExecutionJournalCode(string $job_id): array
   {
-    /* MODIF 2026-11-19 : BUG CORRIGÉ — ko_count comptait "code != 200", ce qui
-     * incluait aussi les code=202 ("déjà à jour"), comptés en plus dans
-     * oko_count : les 3 catégories n'étaient pas mutuellement exclusives
-     * (oko était un sous-ensemble de ko, pas une 3e catégorie distincte).
-     * Alignement sur la même logique que selectBatchExecutionJournalNomProjetAndStatus()
-     * (déjà correcte : ok/oko/ko strictement exclusifs). */
+    // ok/ko/oko strictement exclusifs (code=200/ni200ni202/202), même logique que
+    // selectBatchExecutionJournalNomProjetAndStatus() : oko est une catégorie à part, pas un
+    // sous-ensemble de ko.
     $sql = "SELECT
               SUM(CASE WHEN code = 200 THEN 1 ELSE 0 END) AS ok_count,
               SUM(CASE WHEN code != 200 AND code != 202 THEN 1 ELSE 0 END) AS ko_count,
@@ -137,8 +133,7 @@ class BatchExecutionJournalRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectBatchExecutionJournalNomProjetAndStatus]
-   *
+   * Liste nom_projet/status (ok/oko/ko) du journal d'un job batch.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -174,7 +169,7 @@ class BatchExecutionJournalRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectBatchExecutionJournalByJob]
+   * Compte-rendu d'exécution pour un projet précis d'un job batch.
    *
    * @param array<string, mixed> $map
    *

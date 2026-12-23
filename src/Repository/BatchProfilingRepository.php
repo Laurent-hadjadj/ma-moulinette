@@ -31,7 +31,7 @@ class BatchProfilingRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -62,7 +62,7 @@ class BatchProfilingRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for getGlobalKpi]
+   * KPI globaux de profiling batch (temps, mémoire) toutes exécutions confondues.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -92,7 +92,7 @@ class BatchProfilingRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for findGlobalSummary]
+   * Synthèse de profiling agrégée par un indicateur (whitelist $validIndicators).
    *
    * @param string $indicateur
    *
@@ -102,7 +102,7 @@ class BatchProfilingRepository extends ServiceEntityRepository
    */
   public function findGlobalSummary(string $indicateur, int $limit = 10): array
   {
-    // Liste des colonnes autorisées (à adapter selon les colonnes que tu veux autoriser)
+    // Whitelist : $indicateur est interpolé tel quel dans le SQL ci-dessous (colonne/GROUP BY/ORDER BY).
     $validIndicators = [
       'utilisateur',
       'portefeuille',
@@ -113,12 +113,10 @@ class BatchProfilingRepository extends ServiceEntityRepository
       'derniere_execution'
     ];
 
-    // Vérifie que l'indicateur fourni est valide
     if (!in_array($indicateur, $validIndicators)) {
       throw new \InvalidArgumentException("Indicateur invalide : {$indicateur}");
     }
 
-    // Construire la requête avec l'indicateur en dur
     $sql = "SELECT {$indicateur},
                   ROUND(AVG(temps_total_moyen_s), 2) AS average_time,
                   ROUND(AVG(memoire_peak_moyenne_mo), 2) AS average_memory
@@ -140,7 +138,7 @@ class BatchProfilingRepository extends ServiceEntityRepository
 
 
   /**
-   * [Description for findLatest]
+   * Les N exécutions de profiling les plus récentes.
    *
    * @param int $limit
    *
@@ -158,7 +156,7 @@ class BatchProfilingRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for findStatsByPortefeuille]
+   * Temps et mémoire moyens par portefeuille.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -179,7 +177,7 @@ class BatchProfilingRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for findWeeklyStats]
+   * Temps et mémoire moyens par semaine et par portefeuille.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -200,7 +198,7 @@ class BatchProfilingRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for findMonthlyStats]
+   * Temps et mémoire moyens par mois.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -221,7 +219,7 @@ class BatchProfilingRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for findUsersStats]
+   * Temps et mémoire moyens par utilisateur.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -241,7 +239,6 @@ class BatchProfilingRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countOlderThan]
    * Nombre de lignes que purgerait purge_batch_profiling() sans les supprimer (dry-run).
    *
    * @param int $days
@@ -263,7 +260,6 @@ class BatchProfilingRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for purge]
    * Appelle la fonction PostgreSQL ma_moulinette.purge_batch_profiling(),
    * qui supprime les lignes de batch_profiling plus anciennes que $days jours.
    *

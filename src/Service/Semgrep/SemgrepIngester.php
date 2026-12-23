@@ -23,8 +23,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * [Description SemgrepIngester]
- *
  * Ingestion métier d'un rapport Semgrep déjà décodé — appelée en synchrone
  * depuis ApiSemgrepImportController, pas par un worker cron (pipeline manuel,
  * Semgrep ne peut pas tourner sur le serveur).
@@ -48,8 +46,6 @@ class SemgrepIngester
     ) {}
 
     /**
-     * [Description for ingest]
-     *
      * @param SemgrepReportDecodeResult $decoded
      * @param string $projectGroup
      * @param string $projectArtifact
@@ -148,8 +144,6 @@ class SemgrepIngester
     }
 
     /**
-     * [Description for findOrCreateRule]
-     *
      * @param string $ruleReference
      * @param string|null $ruleFamily
      * @param string|null $ruleSeverity

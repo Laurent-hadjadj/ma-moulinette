@@ -18,9 +18,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * [Description ZapFinding]
- *
- * MODIF 2026-10-13 : jointure scan x règle. Snapshot risque/confiance au moment du scan
+ * Jointure scan x règle. Snapshot risque/confiance au moment du scan
  * (une règle ZAP peut être requalifiée d'une version à l'autre de l'outil).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -89,7 +87,7 @@ class ZapFinding
     private array $tags = [];
 
     /**
-     * MODIF 2026-10-16 : liste brute des instances (uri/method/param/evidence) de l'alerte ZAP —
+     * Liste brute des instances (uri/method/param/evidence) de l'alerte ZAP —
      * permet d'afficher le détail (page /zap) sans dépendre d'un nouveau rapport.
      *
      * @var array<int, array<string, string>>
@@ -150,7 +148,7 @@ class ZapFinding
     }
 
     /**
-     * MODIF 2026-10-16 : libellé/classe CSS du riskcode, pour affichage direct depuis Twig
+     * Libellé/classe CSS du riskcode, pour affichage direct depuis Twig
      * (template zap/index.html.twig) sans dupliquer la table RISK_LABELS déjà présente dans ZapIngester.
      */
     public function getRiskLabel(): string

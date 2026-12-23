@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : creation LoggerFixtures.
  * Contrat : 3 lignes Logger sur la maven_key fr.ma-moulinette:ma-moulinette afin
  * de satisfaire LoggerKernelTest::testLoggerCount (assertCount(3) sur findBy maven_key)
  * et LoggerKernelTest::testLoggerFindOneBy. LoggerRepositoryTest (delete/select/insert)

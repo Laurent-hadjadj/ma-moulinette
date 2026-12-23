@@ -17,7 +17,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\ActivityBatchReport;
 
 /**
- * [Description ActivityReportService]
+ * Génère le rapport (succès/échecs) d'une exécution du batch de collecte.
  */
 class ActivityReportService
 {
@@ -29,8 +29,6 @@ class ActivityReportService
     }
 
     /**
-     * [Description for generateReport]
-     *
      * @param array<int|string, mixed> $infos
      * @param int $successfulTasksCount
      * @param array<int|string, mixed> $errors

@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : creation ActivityHistoriqueFixtures.
  * Contrat : 1 ligne avec year=2024 pour satisfaire
  * ActivityHistoriqueKernelTest::testActivityHistoriqueFindOneBy (findOneBy year=2024 : 1
  * résultat). ActivityHistoriqueRepositoryTest (insert/update/select) ne contrôle que

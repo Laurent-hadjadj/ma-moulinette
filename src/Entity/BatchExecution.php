@@ -22,7 +22,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * [Description BatchExecution]
+ * Une exécution d'un traitement batch (statut, mode de collecte, journal associé).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -31,7 +31,6 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: "batch_execution", schema: "ma_moulinette")]
 class BatchExecution
 {
-    /* MODIF 2026-05-07 : id nullable (auto-généré par Doctrine, null avant flush). */
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(
@@ -42,7 +41,6 @@ class BatchExecution
     )]
     private ?int $id = null;
 
-    /* MODIF 2026-05-07 : ajout Assert\Length(32). */
     #[ORM\Column(
         name: 'nom_traitement',
         type: Types::STRING,
@@ -54,7 +52,6 @@ class BatchExecution
     #[Assert\Length(max: 32)]
     private string $nomTraitement;
 
-    /* MODIF 2026-05-05 : alignement entité↔DDL. */
     #[ORM\Column(
         name: 'execution_id',
         type: 'ulid',
@@ -71,7 +68,6 @@ class BatchExecution
     )]
     private Ulid $traitementId;
 
-    /* MODIF 2026-05-07 : ajout Assert\Length(32). */
     #[ORM\Column(
         name: 'mode_collecte',
         type: Types::STRING,
@@ -121,15 +117,6 @@ class BatchExecution
         $this->collectes = new ArrayCollection();
     }
 
-    /**
-     * [Description for addJournal]
-     *
-     * @param BatchExecutionJournal $journal
-     *
-     * @return void
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function addJournal(BatchExecutionJournal $journal): void
     {
         if (!$this->collectes->contains($journal)) {

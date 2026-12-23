@@ -18,7 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * MODIF 2026-05-15 : repository pour LoggerDetail.
+ * Repository pour LoggerDetail.
  *
  * Méthodes exposées :
  *   - handleDatabaseException        : pattern partagé
@@ -62,7 +62,6 @@ class LoggerDetailRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for deleteLoggerDetailMavenKey]
      * Drop des rows logger_details pour une maven_key. Appelé en début de
      * chaque collecte pour rejouer un état frais (cf BatchCollecteLoggerController).
      *
@@ -89,7 +88,6 @@ class LoggerDetailRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertLoggerDetailBatch]
      * INSERT batch : 1 requête SQL pour N rows (perf >> N requêtes individuelles).
      * Si $rows est vide, retourne sans rien faire (code 200).
      *
@@ -145,7 +143,6 @@ class LoggerDetailRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectByMavenKey]
      * Lecture pour drill-down UI : tous les details d'une maven_key, triés
      * par file_path ASC puis line_number ASC.
      *
@@ -174,7 +171,6 @@ class LoggerDetailRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countByMavenKeyGroupedByLevel]
      * Agrégation : nb de loggers par level pour une maven_key.
      *
      * @param string $mavenKey
@@ -201,11 +197,9 @@ class LoggerDetailRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countByMavenKeyGroupedByLevelAndFramework]
-     * MODIF 2026-05-15 : agrégation par level × framework.
-     * Pour chaque (level, framework) on retourne le nombre d'occurrences.
-     * Format plat (pas de structure nichée) : facile à GROUP côté PHP/Twig
-     * et à sérialiser en JSON pour le front (charts empilés).
+     * Agrégation par level × framework : nombre d'occurrences pour chaque couple.
+     * Format plat (pas de structure nichée) pour rester facile à sérialiser en JSON
+     * côté front (charts empilés).
      *
      * @param string $mavenKey
      *
@@ -231,7 +225,6 @@ class LoggerDetailRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countByMavenKeyGroupedByFramework]
      * Agrégation : nb de loggers par framework pour une maven_key.
      * Utilisé pour la "répartition techno" sur la page projet.
      *

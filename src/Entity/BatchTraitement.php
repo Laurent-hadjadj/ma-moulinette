@@ -20,7 +20,7 @@ use Symfony\Component\Uid\Ulid;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description BatchTraitement]
+ * Une exécution de traitement batch manuel ou automatique (statut, horodatage, responsable).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -29,7 +29,6 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: "batch_traitement", schema: "ma_moulinette")]
 class BatchTraitement
 {
-    // MODIF 2026-05-26 : extraction des string literals dupliqués (S1192).
     public const MODE_MANUEL = 'TRAITEMENT MANUEL';
 
     #[ORM\Id]
@@ -66,7 +65,6 @@ class BatchTraitement
     #[Assert\NotNull]
     private bool $activated = false;
 
-    /* MODIF 2026-05-07 : retrait Assert\NotNull (incohérent avec nullable=true en BDD). */
     #[ORM\Column(
         name: 'success',
         type: Types::BOOLEAN,
@@ -155,7 +153,6 @@ class BatchTraitement
     )]
     private string $responsable;
 
-    /* MODIF 2026-05-07 : ajout Assert\NotBlank manquant. */
     #[ORM\Column(
         name: 'responsable_short',
         type: Types::STRING,
@@ -170,7 +167,6 @@ class BatchTraitement
     )]
     private string $responsableShort;
 
-    /* MODIF 2026-05-07 : retrait Assert\NotNull (incohérent avec nullable=true en BDD). */
     #[ORM\Column(
         name: 'debut_traitement',
         type: Types::DATETIMETZ_IMMUTABLE,
@@ -205,7 +201,6 @@ class BatchTraitement
     #[Assert\NotNull]
     private \DateTimeImmutable $dateEnregistrement;
 
-    /* MODIF 2026-05-07 : ajout constructeur (4 args positionnels + 2 optionnels nommés). */
     public function __construct(
         string $titre,
         string $portefeuille,

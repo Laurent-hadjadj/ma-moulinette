@@ -25,11 +25,9 @@ use App\Service\UserAgent\UserAgentTrackingFacade;
 
 
 /**
- * [Description CleanCodeController]
- * MODIF 2026-05-17 : contrôleur de la page
- * /clean-code — mini tableau de bord des indicateurs SonarQube 10+
- * (taxonomy clean code, impact qualités/sévérités, conformité OWASP/SANS/CWE).
- * Accès par token (même pattern que OwaspController). */
+ * Mini tableau de bord des indicateurs SonarQube 10+ (clean code taxonomy,
+ * impact qualités/sévérités). Accès par token (même pattern que OwaspController).
+ */
 class CleanCodeController extends AbstractController
 {
     use AppUserAware;
@@ -62,7 +60,7 @@ class CleanCodeController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes (gabarit, logo, version).
      *
      * @return array{type_footer: null, logo_entreprise: string, marque_entreprise_short: string, marque_entreprise_long: string, env: string, version: string, date_copyright: string}
      *
@@ -83,7 +81,8 @@ class CleanCodeController extends AbstractController
     }
 
     /**
-     * [Description for decodeToken]
+     * Décode le token de maven_key passé en query string (rot13 + base64, format
+     * "sel|maven_key").
      *
      * @param string $token
      *
@@ -107,14 +106,11 @@ class CleanCodeController extends AbstractController
     }
 
     /**
-     * [Description for severiteBadge]
-     * Traduit la "pire sévérité" d'une dimension Clean Code (maintainability_
-     * issue_severity/reliability_issue_severity/security_issue_severity,
-     * métriques SonarQube optionnelles 26.3-26.9) en label + classe CSS
-     * `.badge-level` (déjà utilisée pour `risk_level` sur cette même page).
-     * Encodage confirmé via l'API SonarQube locale (/api/metrics/
-     * search + /api/issues/search, facette impactSeverities) : 0 = aucune
-     * issue de cette dimension, 5/10/15/20/25 = INFO/LOW/MEDIUM/HIGH/BLOCKER.
+     * Traduit la "pire sévérité" d'une dimension Clean Code
+     * (maintainability_issue_severity/reliability_issue_severity/
+     * security_issue_severity, métriques SonarQube optionnelles 26.3-26.9) en
+     * label + classe CSS `.badge-level`. Encodage API SonarQube :
+     * 0 = aucune issue, 5/10/15/20/25 = INFO/LOW/MEDIUM/HIGH/BLOCKER.
      *
      * @param array<string, mixed> $row
      * @param string $column
@@ -142,7 +138,6 @@ class CleanCodeController extends AbstractController
     }
 
     /**
-     * [Description for index]
      * Page mini-dashboard des indicateurs SonarQube 10+ clean code taxonomy.
      *
      * @param Request $request
@@ -159,20 +154,15 @@ class CleanCodeController extends AbstractController
 
         $render = $this->genericRender();
 
-        /* MODIF 2026-05-15 : data toujours présent dans le contexte Twig. */
+        // data/severity_pire initialisés à null : `strict_variables` (actif en env
+        // test) ferait sinon échouer tout retour anticipé avant le rendu final.
         $render['data'] = null;
-        /**
-         * MODIF 02/11/2026 : idem pour severity_pire (pire sévérité par
-         * dimension), sinon `strict_variables` (actif en env `test`) fait
-         * échouer tous les tests Integration qui sortent avant le rendu final. */
         $render['severity_pire'] = null;
 
         $token = $request->query->get('token');
         if (empty($token)) {
-            /**
-             * MODIF 2026-07-22 : token absent = navigation sans contexte, pas une
-             * anomalie — contrairement à un token présent mais indécodable
-             * (bloc suivant), qui reste une vraie erreur 400. */
+            // Token absent = navigation sans contexte, pas une anomalie (contrairement
+            // à un token présent mais indécodable ci-dessous, qui reste une erreur 400).
             $this->logger->info('[Clean Code] ℹ️ Token absent, aucun projet sélectionné.');
             $this->addFlash('notice', ['type' => 'info', 'message' => self::$infoAucunProjet, 'trace' => 'token']);
             return $this->render(self::$page, $render);
@@ -185,10 +175,6 @@ class CleanCodeController extends AbstractController
             return $this->render(self::$page, $render);
         }
 
-        /**
-         * MODIF 2026-07-19 : ajout du filtrage par groupe fonctionnel — jusqu'ici
-         * seul le pare-feu (ROLE_UTILISATEUR) protégeait cette page, sans
-         * vérification de périmètre (alignement sur OwaspController::index()). */
         $perimetre = $this->verifierPerimetreProjet($maven_key, '[Clean Code]');
         if ($perimetre['code'] !== 200) {
             $message = $perimetre['message']
@@ -258,10 +244,8 @@ class CleanCodeController extends AbstractController
             ],
         ];
 
-        /**
-         * MODIF 2026-05-19 : delta vs version précédente + graphique évolution
-         * violations = total issues dans historique (équivalent de issue_total dans clean_code).
-         * TO.DO : A déplacer dans le repository dans la prochaine version*/
+        // `violations` (historique) = équivalent de issue_total (clean_code).
+        // TODO : à déplacer dans le repository.
         $historyRows = $this->em->getConnection()->fetchAllAssociative(
             'SELECT version, date_enregistrement, violations,
                     cc_consistent, cc_intentional, cc_adaptable, cc_responsible,
@@ -275,15 +259,7 @@ class CleanCodeController extends AbstractController
             ['mk' => $maven_key]
         );
 
-        /**
-         * MODIF 02/11/2026 : "pire sévérité" par dimension (maintenabilité/
-         * fiabilité/sécurité) — métriques optionnelles SonarQube 26.3-26.9.
-         * l'API SonarQube locale (/api/metrics/search) : type INT,
-         * description "Worst severity of {dimension} issues". Encodage
-         * numérique vérifié par recoupement avec /api/issues/search
-         * (facette impactSeverities) :
-         * 0 = aucune issue, 5 = INFO, 10 = LOW, 15 = MEDIUM, 20 = HIGH,
-         * 25 = BLOCKER (échelle des 5 sévérités d'impact Clean Code × 5). */
+        // "Pire sévérité" par dimension (cf. severiteBadge() pour l'encodage).
         $latestHistorique = $historyRows[0] ?? [];
         $severityPire = [
             'maintainability' => self::severiteBadge($latestHistorique, 'maintainability_issue_severity'),

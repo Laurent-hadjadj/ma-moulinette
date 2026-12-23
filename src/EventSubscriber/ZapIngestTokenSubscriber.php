@@ -20,8 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 
 /**
- * MODIF 2026-10-13 : authentification bearer pour les endpoints
- * /api/secure/zap/*, sur le gabarit DependencyCheckTokenSubscriber.
+ * Authentification bearer pour les endpoints /api/secure/zap/*, sur le
+ * gabarit DependencyCheckTokenSubscriber.
  *
  * Pourquoi un subscriber dédié plutôt que le firewall security :
  *  - flux machine-to-machine (CI) sans session
@@ -48,8 +48,6 @@ class ZapIngestTokenSubscriber implements EventSubscriberInterface
     ) {}
 
     /**
-     * [Description for getSubscribedEvents]
-     *
      * @return array<class-string, array{0: string, 1: int}>
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -65,8 +63,6 @@ class ZapIngestTokenSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * [Description for onKernelRequest]
-     *
      * @param RequestEvent $event
      *
      * @return void

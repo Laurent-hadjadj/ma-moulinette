@@ -23,33 +23,25 @@ use App\Entity\{Utilisateur, ListeProjet, InformationProjet};
 use App\Repository\ListeProjetRepository;
 
 /**
- * [Description ApiProjetController]
+ * API favoris et liste de projets (/api/secure/favori, /api/secure/projet/liste).
  */
 class ApiProjetController extends AbstractController
 {
     use AppUserAware;
 
-    /** Définition des constantes */
     private static string $erreur400 = "La requête est incorrecte (Erreur 400).";
     private static string $erreur404 = "Vous devez être rattaché à un groupe fonctionnel (Erreur 404).";
     private static string $erreur406 = "Je n'ai pas trouvé de projets pour ton groupe fonctionnel. " .
         "Vérifie le nom du tag utilisé dans SonarQube (Erreur 406).";
     private static string $noData = 'Pas de données disponibles pour cette requête.';
 
-    /**
-     * [Description for __construct]
-     * @author    Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
     public function __construct(
         private EntityManagerInterface $em,
         private LoggerInterface $logger
     ) {}
 
     /**
-     * [Description for favori]
-     * Change le statut du favori pour un projet
-     * http://{url}/api/favori?{key}
+     * Change le statut favori d'un projet pour l'utilisateur connecté.
      *
      * @param Request $request
      *
@@ -124,9 +116,7 @@ class ApiProjetController extends AbstractController
     }
 
     /**
-     * [Description for favoriCheck]
-     * Récupère le statut d'un favori. Le favori est TRUE ou FALSE ou null
-     * http://{url}/api/favori/check={key}
+     * Statut favori d'un projet pour l'utilisateur connecté.
      *
      * @param Request $request
      *
@@ -186,9 +176,7 @@ class ApiProjetController extends AbstractController
     }
 
     /**
-     * [Description for projet_liste]
-     * Récupère la liste des projets nom + clé pour un groupe fonctionnel
-     * http://{url}}/api/projet/liste
+     * Liste des projets (nom + clé) du groupe fonctionnel de l'utilisateur connecté.
      *
      * @return JsonResponse
      *
@@ -264,12 +252,9 @@ class ApiProjetController extends AbstractController
             'nombre_projets' => count($projets)
         ]);
 
-        /** MODIF 29/10/2026 : pastille "déjà collecté" sur le sélecteur de la page Projet —
-         * information_projet est toujours la première table peuplée par n'importe quelle
-         * collecte (interactive ou batch), avant tout autre indicateur. Une seule requête
-         * groupée (pas de N+1 par projet) ; en cas d'échec, on reste en best-effort : la
-         * liste des projets ne doit jamais être bloquée par cet enrichissement purement
-         * visuel, tous les projets repartent simplement non marqués "collecté". */
+        // Pastille "déjà collecté" (information_projet est toujours la 1re table peuplée
+        // par n'importe quelle collecte) : best-effort, un échec ne doit jamais bloquer
+        // la liste des projets, qui repart simplement non marquée "collecté".
         $informationProjetRepos = $this->em->getRepository(InformationProjet::class);
         $collectedResult = $informationProjetRepos->selectAllMavenKeys();
         $collectedKeys = $collectedResult['code'] === 200 ? array_flip($collectedResult['liste']) : [];

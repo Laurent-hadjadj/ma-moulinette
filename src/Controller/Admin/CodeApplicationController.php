@@ -26,8 +26,6 @@ use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * [Description CodeApplicationController]
- *
  * Page d'administration des codes applicatifs ("code APP") par projet, utilisés
  * comme tag métier par app:sonar:update-tags. Remplace le dépôt manuel du
  * fichier var/liste_code_appli.json : chaque enregistrement ici régénère ce
@@ -65,7 +63,7 @@ class CodeApplicationController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Valeurs par défaut communes à tous les rendus de cette page.
      *
      * @return array<string, mixed>
      *
@@ -86,7 +84,7 @@ class CodeApplicationController extends AbstractController
     }
 
     /**
-     * [Description for index]
+     * Page admin des codes applicatifs.
      *
      * @return Response
      *
@@ -100,7 +98,7 @@ class CodeApplicationController extends AbstractController
     }
 
     /**
-     * [Description for list]
+     * Liste des projets avec leur tag et leur code applicatif.
      *
      * @return JsonResponse
      *
@@ -130,8 +128,6 @@ class CodeApplicationController extends AbstractController
     }
 
     /**
-     * [Description for save]
-     *
      * Enregistre (ou efface, si code vide) le code applicatif d'un projet, puis
      * régénère le fichier JSON de tags métier.
      *

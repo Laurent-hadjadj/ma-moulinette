@@ -16,9 +16,8 @@ declare(strict_types=1);
 namespace App\Exception\DependencyCheck;
 
 /**
- * [Description DcEmptyPayloadException]
- * MODIF 2026-05-11 : payload de la
- * queue `dc_processing_queue` vide, illisible (stream cassé) ou non-string.
+ * Payload de la queue `dc_processing_queue` vide, illisible (stream cassé) ou
+ * non-string.
  * Levée par DependencyCheckProcessCommand::processOne().
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>

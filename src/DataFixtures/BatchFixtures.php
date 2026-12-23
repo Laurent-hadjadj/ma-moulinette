@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création BatchFixturesF.
  * Contrat BatchKernelTest :
  *  - testBatchFindOneBy : findOneBy responsable = 'Laurent HADJADJ' renvoie au moins 1.
  *  - testBatchCount    : findBy responsable = 'Laurent HADJADJ' renvoie 3.

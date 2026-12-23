@@ -14,7 +14,8 @@
 namespace App\Service\CommandRebuildHistorique;
 
 /**
- * [Description SonarQualityScorer]
+ * Calcule le score qualité d'une version de projet (pénalités + ajustements) à
+ * partir de ses métriques SonarQube.
  */
 class SonarQualityScorer
 {
@@ -31,8 +32,6 @@ class SonarQualityScorer
     }
 
     /**
-     * [Description for calculate]
-     *
      * @return array{score: int, rating: string}
      * @author     Laurent HADJADJ <laurent_h@me.com>
      *
@@ -53,7 +52,6 @@ class SonarQualityScorer
     }
 
     /**
-     * [Description for applyCriticalPenalties]
      * 🔴 CRITIQUE
      *
      * @return void
@@ -71,7 +69,6 @@ class SonarQualityScorer
     }
 
     /**
-     * [Description for applyMajorPenalties]
      * 🟠 IMPORTANT
      *
      * @return void
@@ -89,7 +86,6 @@ class SonarQualityScorer
     }
 
     /**
-     * [Description for applyQualityAdjustments]
      * 🟡 QUALITÉ GLOBALE
      *
      * @return void
@@ -130,7 +126,6 @@ class SonarQualityScorer
     }
 
     /**
-     * [Description for getRating]
      * 🏆 RATING
      *
      * @param int $score
@@ -153,7 +148,6 @@ class SonarQualityScorer
     }
 
     /**
-     * [Description for get]
      * 🛠️ UTILS
      *
      * @param string $key
@@ -174,7 +168,6 @@ class SonarQualityScorer
     }
 
     /**
-     * [Description for calculateStrict]
      * 🚨 MODE STRICT
      *
      * @return array{score: int, rating: string}

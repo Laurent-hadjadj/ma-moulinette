@@ -20,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description FooterController]
+ * Pages du pied de page : plan du site, mentions légales, données personnelles.
  */
 class FooterController extends AbstractController
 {
@@ -45,7 +45,7 @@ class FooterController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes (gabarit, logo, version).
      *
      * @return array<int|string, mixed>
      *
@@ -66,7 +66,7 @@ class FooterController extends AbstractController
     }
 
     /**
-     * [Description for planDuSite]
+     * Plan du site.
      *
      * @return Response
      *
@@ -82,7 +82,7 @@ class FooterController extends AbstractController
     }
 
     /**
-     * [Description for mentionLegal]
+     * Mentions légales.
      *
      * @return Response
      *
@@ -104,7 +104,7 @@ class FooterController extends AbstractController
     }
 
     /**
-     * [Description for donneesPersonnelles]
+     * Page RGPD données personnelles.
      *
      * @return Response
      *

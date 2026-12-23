@@ -18,8 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description NpmFindingRepository]
- * Findings = jointure scan x dependency x vulnerability.
+ * Findings npm audit = jointure scan x dependency x vulnerability.
  *
  * @extends ServiceEntityRepository<NpmFinding>
  */
@@ -231,12 +230,9 @@ class NpmFindingRepository extends ServiceEntityRepository
     {
         $conn = $this->getEntityManager()->getConnection();
 
-        // MODIF 2026-11-20 : BUG CORRIGÉ — `= ANY(:names)` avec
-        // ArrayParameterType::STRING produit `ANY($1, $2, ...)` (Doctrine
-        // DBAL expand le tableau pour un IN(), pas pour ANY() qui attend un
-        // seul vrai tableau Postgres) -> erreur de syntaxe SQL, confirmée en
-        // conditions réelles. `IN (:names)` est la forme que Doctrine DBAL
-        // sait expand correctement avec ArrayParameterType.
+        // IN (:names), pas ANY(:names) : avec ArrayParameterType::STRING, Doctrine DBAL expand
+        // le tableau en ($1, $2, ...) pour IN(), mais ANY() attend un seul vrai tableau
+        // Postgres -> erreur de syntaxe SQL.
         if ($prodDependencyNames === []) {
             $conn->executeStatement(
                 'UPDATE ma_moulinette.npm_finding SET is_prod = false WHERE scan_id = :scan',

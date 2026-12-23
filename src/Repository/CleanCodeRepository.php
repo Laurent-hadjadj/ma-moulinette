@@ -17,10 +17,10 @@ use App\Entity\CleanCode;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-/* MODIF 2026-05-17 : repository pour les indicateurs
- * SonarQube 10+ (clean code taxonomy + compliance OWASP/SANS/CWE). */
-
 /**
+ * Repository pour les indicateurs SonarQube 10+ (clean code taxonomy + compliance
+ * OWASP/SANS/CWE).
+ *
  * @extends ServiceEntityRepository<CleanCode>
  */
 class CleanCodeRepository extends ServiceEntityRepository
@@ -35,7 +35,7 @@ class CleanCodeRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -66,7 +66,6 @@ class CleanCodeRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for deleteCleanCodeMavenKey]
      * Supprime les indicateurs clean code du projet.
      *
      * @param array<int|string, mixed> $map
@@ -94,7 +93,6 @@ class CleanCodeRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectCleanCode]
      * Retourne les indicateurs clean code d'un projet.
      *
      * @param array<int|string, mixed> $map
@@ -123,7 +121,6 @@ class CleanCodeRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertCleanCode]
      * Insère les indicateurs clean code d'un projet.
      *
      * @param array<int|string, mixed> $map

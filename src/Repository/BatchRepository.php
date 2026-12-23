@@ -31,7 +31,7 @@ class BatchRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -62,7 +62,7 @@ class BatchRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectBatchByStatut]
+   * Liste des batchs triée par statut (activé en premier).
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -84,7 +84,7 @@ class BatchRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for updatePortefeuille]
+   * Met à jour le nombre de projets d'un portefeuille.
    *
    * @param array{portefeuille: string, nombre_projet: int} $map
    *

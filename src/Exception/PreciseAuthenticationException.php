@@ -16,14 +16,11 @@ namespace App\Exception;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
 
 /**
- * [Description PreciseAuthenticationException]
- *
- * MODIF 2026-12-02 : sous-classe marqueur, levée par CustomAuthenticator pour les messages "précis"
- * (compte désactivé, compte inexistant, annuaire d'entreprise indisponible, compte créé en attente
- * d'habilitation) - distincte des messages génériques ("Identifiant ou mot de passe incorrect",
- * volontairement imprécis). CustomAuthenticator::onAuthenticationFailure() route ces 2 familles
- * vers 2 mécanismes d'affichage différents : flash (`addFlash`, plus de place pour un message long
- * et détaillé) pour celle-ci, bloc d'erreur générique existant pour l'autre.
+ * Sous-classe marqueur levée par CustomAuthenticator pour les messages "précis"
+ * (compte désactivé/inexistant, annuaire indisponible, compte en attente
+ * d'habilitation), distincte des messages génériques volontairement imprécis
+ * ("Identifiant ou mot de passe incorrect"). onAuthenticationFailure() route
+ * les 2 familles vers 2 affichages différents (flash détaillé vs bloc générique).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

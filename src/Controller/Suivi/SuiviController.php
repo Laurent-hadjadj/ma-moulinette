@@ -28,13 +28,12 @@ use App\Service\UserAgent\UserAgentTrackingFacade;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 /**
- * [Description SuiviController]
+ * Page /suivi : évolution dans le temps des mesures/anomalies d'un projet (graphiques, tableaux).
  */
 class SuiviController extends AbstractController
 {
     use AppUserAware;
 
-    /** Définition des constantes */
     private static string $page = "suivi/index.html.twig";
     private static string $erreur400 = "❌ La requête est incorrecte (Erreur 400).";
     private static string $infoAucunProjet = 'ℹ️ Sélectionnez un projet depuis la page Projet pour accéder à cette vue.';
@@ -49,12 +48,6 @@ class SuiviController extends AbstractController
     private string $version;
     private string $dateCopyright;
 
-    /**
-     * [Description for __construct]
-     *
-     * @author    Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
     public function __construct(
         private EntityManagerInterface $em,
         ParameterBagInterface $params,
@@ -73,7 +66,7 @@ class SuiviController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes à toutes les pages de ce contrôleur.
      *
      * @return array<int|string, mixed>
      *
@@ -94,7 +87,7 @@ class SuiviController extends AbstractController
     }
 
     /**
-     * [Description for listeProjet]
+     * Vérifie que $maven_key appartient aux groupes fonctionnels de l'utilisateur.
      *
      * @param $maven_key array
      * @param array<int|string, mixed> $groupes
@@ -106,7 +99,6 @@ class SuiviController extends AbstractController
      */
     private function listeProjet(string $maven_key, array $groupes): array
     {
-        /** On instancie l'entityRepository */
         $listeProjetRepository = $this->em->getRepository(ListeProjet::class);
 
         $tagPrefixes = ListeProjetRepository::normalizeGroupesToTagPrefixes($groupes);
@@ -117,7 +109,6 @@ class SuiviController extends AbstractController
 
         $projets = $requestListe['liste'];
 
-        /** j'ai pas trouvé de projet pour ce groupe fonctionnel. */
         if (empty($projets)) {
             return [
                 'code' => 406,
@@ -147,8 +138,6 @@ class SuiviController extends AbstractController
     }
 
     /**
-     * [Description for decodeToken]
-     *
      * Décode un token ROT13+base64 contenant deux parties séparées par |.
      * Retourne la seconde partie (la maven_key) si le format est correct, sinon null.
      *
@@ -177,10 +166,8 @@ class SuiviController extends AbstractController
     }
 
     /**
-     * [Description for setSession]
-     *
-     * MODIF 2026-07-16 : remplacement du paramètre `maven_key` en clair par un
-     * `token` offusqué (ROT13+base64), aligné sur le mécanisme déjà utilisé par
+     * Remplace le paramètre `maven_key` en clair par un `token` offusqué
+     * (ROT13+base64), aligné sur le mécanisme déjà utilisé par
      * Répartition/COSUI/OWASP/Clean Code. Ce n'est pas un filtrage fort en soi
      * (aucune vérification cryptographique), mais la page reste inaccessible
      * sans un token — et pour en obtenir un, il faut être authentifié et
@@ -198,11 +185,8 @@ class SuiviController extends AbstractController
     {
         $token = $request->query->get('token');
         $maven_key = null;
-        /**
-         * MODIF 2026-07-22 : distingue "token absent" (navigation sans contexte,
-         * pas une anomalie) de "token présent mais indécodable" (lien corrompu ou
-         * trafiqué, vraie erreur 400) — les deux aboutissaient jusqu'ici au même
-         * maven_key=null en session, donc au même message générique dans suivi(). */
+        // Distingue "token absent" (navigation sans contexte, pas une anomalie) de "token
+        // présent mais indécodable" (lien corrompu ou trafiqué, vraie erreur 400 dans suivi()).
         $tokenInvalide = false;
 
         if (!empty($token)) {
@@ -210,16 +194,14 @@ class SuiviController extends AbstractController
             $tokenInvalide = (null === $maven_key);
         }
 
-        // Stocker des données dans la session via l'objet Request
         $session = $request->getSession();
         $session->set('maven_key', $maven_key);
         $session->set('suivi_token_invalide', $tokenInvalide);
-        // Rediriger vers la route sans les paramètres dans l'URL
         return $this->redirectToRoute('suivi');
     }
 
     /**
-     * [Description for addFlashAndRender]
+     * Ajoute un flash et rend la page suivi.
      *
      * @param string $type
      * @param string $message
@@ -242,7 +224,7 @@ class SuiviController extends AbstractController
     }
 
     /**
-     * [Description for fetchData]
+     * Appelle $repository->$method($map), lève FetchDataException si code != 200.
      *
      * @param mixed $repository
      * @param string $method
@@ -269,7 +251,7 @@ class SuiviController extends AbstractController
     }
 
     /**
-     * [Description for processGraphData]
+     * Transpose les lignes du graphique anomalie en 4 séries parallèles (bug/sec/code_smell/date).
      *
      * @param array<int|string, mixed> $graphRequest
      *
@@ -294,7 +276,6 @@ class SuiviController extends AbstractController
     }
 
     /**
-     * [Description for buildRciScopeChartData]
      * Construit les 3 séries (RCI global, Scope Main, Scope Test, toutes en %)
      * pour le graphique en lignes pleines de la page Suivi — même format que
      * LanguageDistributionService::buildDistributionMatrix (labels + datasets
@@ -336,8 +317,7 @@ class SuiviController extends AbstractController
     }
 
     /**
-     * [Description for suivi]
-     * On remonte les 10 dernières version + la version initiale
+     * Page /suivi. On remonte les 10 dernières versions + la version initiale.
      *
      * @param Request $request
      *
@@ -353,20 +333,16 @@ class SuiviController extends AbstractController
 
         $session = $request->getSession();
 
-        // Instanciation des repositories
         $historiqueRepos = $this->em->getRepository(Historique::class);
 
-        // Initialisation des variables
         $maven_key = $session->get('maven_key');
-        /* Ne reflète que le passage le plus récent par /suivi/set — on la
-         * consomme et on l'efface aussitôt pour ne pas fausser une visite
-         * directe et ultérieure de /suivi dans la même session. */
+        // Ne reflète que le passage le plus récent par /suivi/set — consommée puis effacée
+        // aussitôt pour ne pas fausser une visite directe ultérieure de /suivi.
         $tokenInvalide = $session->get('suivi_token_invalide', false);
         $session->remove('suivi_token_invalide');
         $groupes = $this->appUser()->getListeGroupeFonctionnel();
         $debug = '';
 
-        /** On charge le template du render */
         $render = $this->genericRender();
         $render['suivi'] = $render['mesure'] = $render['severity'] = $render['details'] = [];
         $render['nom'] = 'N.C';
@@ -375,7 +351,6 @@ class SuiviController extends AbstractController
         $render['data1'] = $render['data2'] = $render['data3'] = $render['labels'] = 0;
         $render['rciScopeChart'] = json_encode(['labels' => [], 'datasets' => []]);
 
-        // Vérifications initiales
         if (empty($maven_key)) {
             if ($tokenInvalide) {
                 $this->logger->error('[Suivi] ❌ ' . self::$erreur400);
@@ -390,14 +365,12 @@ class SuiviController extends AbstractController
             return $this->addFlashAndRender('warning', self::$erreur404, $debug, $render);
         }
 
-        // Vérification du projet
         $listeProjet = $this->listeProjet($maven_key, $groupes);
         if ($listeProjet['code'] === 406) {
             $this->logger->warning('[Suivi] ⚠️ ' . $listeProjet['message']);
             return $this->addFlashAndRender('warning', $listeProjet['message'], $debug, $render);
         }
 
-        // Vérification dans l'historique
         $map = ['maven_key' => $maven_key];
         $liste = $historiqueRepos->countHistoriqueProjet($map);
         if ($liste['code'] != 200 || $liste['nombre'] === 0) {
@@ -406,17 +379,14 @@ class SuiviController extends AbstractController
             return $this->addFlashAndRender('warning', $message, $debug, $render);
         }
 
-        // Construction du tableau des données pour les requêtes
         $map['limit'] = $this->getParameter('nombre.favori');
 
-        // MODIF 2026-06-11 : si l'utilisateur a défini des versions
-        // de suivi pour ce projet, on les utilise à la place du LIMIT.
+        // Si l'utilisateur a défini des versions de suivi pour ce projet, on les utilise à la place du LIMIT.
         $preference = $this->appUser()->getPreference();
         $suiviVersions = $preference['suivi_version'][$maven_key] ?? [];
         $modeVersionsChoisies = !empty($suiviVersions);
 
         try {
-            // Récupération des données
             if ($modeVersionsChoisies) {
                 $mapVersions = ['maven_key' => $maven_key, 'versions' => array_values($suiviVersions)];
                 $suivi    = $this->fetchData($historiqueRepos, 'selectHistoriqueProjetParVersions', $mapVersions);
@@ -432,18 +402,12 @@ class SuiviController extends AbstractController
                 $graph    = $this->fetchData($historiqueRepos, 'selectHistoriqueAnomalieGraphique', $map);
             }
 
-            // Traitement des données graphiques
             $graphData = $this->processGraphData($graph['request']);
 
-            // Mise à jour du rendu
             $render['suivi'] = $suivi['request'];
             $render['mesure'] = $mesure['request'];
             $render['severity'] = $severity['request'];
             $render['details'] = $details['request'];
-            /**
-             * MODIF 2026-05-06 : pre-calcul de la
-             * matrice de distribution langage (parsing ncloc_language_distribution +
-             * tri par lignes desc + datasets Chart.js stackes). */
             $render['langueDistribution'] = $this->languageDistribution->buildDistributionMatrix($suivi['request']);
             $render['nom'] = $suivi['request'][0]['nom'];
             $render['data1'] = json_encode($graphData['bug']);
@@ -454,12 +418,6 @@ class SuiviController extends AbstractController
 
             $message = "✅ Les données ont été correctement récupérées.";
             $this->logger->info('[Suivi] ' . $message);
-            /* MODIF 2026-05-06 : on affiche un message de succès dans la page (flash message) pour confirmer que les données ont été chargées. */
-            /* MODIF 2026-06-02 : On désactive le message de succès pour fluidifier la parcours utilisateur. */
-            /*"$this->addFlash('notice', [
-                'type' => 'success',
-                'message' => $message
-            ]);"*/
 
             return $this->render(self::$page, $render);
         } catch (FetchDataException $e) {
@@ -475,14 +433,10 @@ class SuiviController extends AbstractController
     }
 
     /**
-     * [Description for rapportPdf]
-     * MODIF 2026-05-06
-     * Génère le PDF du rapport Suivi pour un projet.
-     * Réutilise les memes repos que la route web et délègue le rendu a PdfExportService.
-     *
-     * Reprend le pattern de /owasp/rapport/pdf (cf. OwaspController::rapportPdf).
-     * Type de document paramétrable via query string `?type=Document Public` (default: confidentiel).
-     *
+     * Génère le PDF du rapport Suivi pour un projet. Réutilise les mêmes repos que la
+     * route web et délègue le rendu à PdfExportService. Reprend le pattern de
+     * /owasp/rapport/pdf (cf. OwaspController::rapportPdf). Type de document
+     * paramétrable via query string `?type=Document Public` (défaut : confidentiel).
      *
      * @param Request $request
      *
@@ -503,13 +457,9 @@ class SuiviController extends AbstractController
             throw $this->createNotFoundException('Clé Maven manquante.');
         }
 
-        /**
-         * MODIF 2026-07-16 : le rapport PDF ne vérifiait que l'existence d'un
-         * historique pour la clé Maven, pas son appartenance au groupe fonctionnel
-         * de l'utilisateur connecté — contrairement à la route web /suivi. Un
-         * utilisateur connaissant la clé Maven exacte d'un projet hors de son
-         * périmètre pouvait donc en générer le PDF alors que la page HTML le lui
-         * refusait. Alignement sur le même contrôle que suivi().*/
+        // Même contrôle de périmètre que suivi() : sans lui, un utilisateur connaissant la clé
+        // Maven exacte d'un projet hors de son groupe fonctionnel pourrait en générer le PDF
+        // alors que la page HTML le lui refuse.
         $groupes = $this->appUser()->getListeGroupeFonctionnel();
         if (empty($groupes)) {
             throw $this->createNotFoundException(self::$erreur404);
@@ -521,15 +471,11 @@ class SuiviController extends AbstractController
 
         $download = (bool) $request->query->get('download', false);
         $documentType = (string) ($request->query->get('type', 'Document confidentiel'));
-        /**
-         * MODIF 2026-05-11 : le query param ?orientation= est supprime. La refonte FPDI
-         * (rapport-suivi-fpdi) impose des orientations mixtes par section :
-         * page 1-2 portrait, tableaux paysage, glossaire portrait. */
+        // Pas de query param ?orientation= : la mise en page FPDI impose des orientations
+        // mixtes par section (page 1-2 portrait, tableaux paysage, glossaire portrait).
 
-        /**
-         * MODIF 2026-05-06 : "?watermark=on|off prime sur le mode .env (RAPPORT_PDF_WATERMARK_MODE).
-         * Utile pour tester sans toucher la conf. Toute autre valeur (ou absence)
-         * laisse la logique standard mode .env x document_type. */
+        // ?watermark=on|off prime sur le mode .env (RAPPORT_PDF_WATERMARK_MODE), utile pour
+        // tester sans toucher la conf ; toute autre valeur (ou absence) laisse la logique standard.
         $wmParam = strtolower((string) $request->query->get('watermark', ''));
         $watermarkOverride = match ($wmParam) {
             'on', '1', 'true', 'yes' => true,
@@ -539,17 +485,13 @@ class SuiviController extends AbstractController
 
         $historiqueRepos = $this->em->getRepository(Historique::class);
 
-        // Verification existence du projet en historique
         $count = $historiqueRepos->countHistoriqueProjet(['maven_key' => $mavenKey]);
         if (($count['code'] ?? 500) !== 200 || ($count['nombre'] ?? 0) === 0) {
             throw $this->createNotFoundException("Aucune version d'historique pour ce projet.");
         }
 
-        /**
-         * MODIF 2026-05-06 : Le rapport PDF affiche les 10 dernières versions (toutes confondues, l'user
-         * choisira ses versions a l'usage). Method dédiée selectHistoriqueProjetForRapport
-         * (la route web /suivi reste sur selectUnionHistoriqueProjet : toutes versions
-         * + version initiale). */
+        // Le rapport PDF affiche toujours les 10 dernières versions (selectHistoriqueProjetForRapport) ;
+        // la route web /suivi reste sur selectUnionHistoriqueProjet (toutes versions + version initiale).
         $map = ['maven_key' => $mavenKey, 'limit' => 10];
         $suiviResult = $historiqueRepos->selectHistoriqueProjetForRapport($map);
         if (($suiviResult['code'] ?? 500) !== 200) {
@@ -561,12 +503,8 @@ class SuiviController extends AbstractController
             throw $this->createNotFoundException("Aucune version pour ce projet.");
         }
 
-        // Matrice langages (parser + datasets pre-calcules)
         $langueDistribution = $this->languageDistribution->buildDistributionMatrix($suivi);
 
-        /* MODIF 2026-05-06 :
-         * Insights pre-calcules cote service. Les KPIs et alertes ne dependent
-         * pas du rendu, donc autant les passer prêts a l'emploi. */
         $kpis = $this->rapportInsight->extractKpi($suivi);
         $alerts = $this->rapportInsight->extractTopAlerts($suivi, 5);
 

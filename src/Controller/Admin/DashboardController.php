@@ -31,7 +31,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
 
 
 /**
- * [Description DashboardController]
+ * Dashboard EasyAdmin : menu, assets et endpoints de santé/info SonarQube de la page.
  */
 #[AdminDashboard(routePath: '/admin', routeName: 'admin')]
 class DashboardController extends AbstractDashboardController
@@ -39,7 +39,8 @@ class DashboardController extends AbstractDashboardController
     private static string $sonarUrl = "sonar.url";
 
     /**
-     * [Description for __construct]
+     * Injection des dépendances du contrôleur.
+     *
      * @author    Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
@@ -51,10 +52,8 @@ class DashboardController extends AbstractDashboardController
     ) {}
 
     /**
-     * [Description for sonarHealth]
-     * Vérifie l'état du serveur
-     * http://{url}}/api/system/health
-     * Encore une fois, c'est null, il faut être admin pour récupérer le résultat.
+     * État du serveur SonarQube (GET /api/system/health) — résultat vide si
+     * l'utilisateur SonarQube appelant n'est pas administrateur.
      *
      * @return response
      *
@@ -66,18 +65,13 @@ class DashboardController extends AbstractDashboardController
     {
         $sonarUrl = $this->getParameter(self::$sonarUrl);
         $url = rtrim(is_string($sonarUrl) ? $sonarUrl : '', '/') . "/api/system/health";
-
-        /** On appel le client http */
         $result = $this->client->httpSonarQube($url);
         return new JsonResponse($result, Response::HTTP_OK);
     }
 
     /**
-     * [Description for informationSystème]
-     * On récupère les informations système du serveur
-     * http://{url}}/api/system/info
-     *
-     * Attention, il faut avoir le role sonar administrateur
+     * Informations système du serveur SonarQube (GET /api/system/info) — nécessite
+     * le rôle administrateur côté SonarQube.
      *
      * @return response
      *
@@ -89,14 +83,12 @@ class DashboardController extends AbstractDashboardController
     {
         $sonarUrl = $this->getParameter(self::$sonarUrl);
         $url = rtrim(is_string($sonarUrl) ? $sonarUrl : '', '/') . "/api/system/info";
-
-        /** On appel le client http */
         $result = $this->client->httpSonarQube($url);
         return new JsonResponse($result, Response::HTTP_OK);
     }
 
     /**
-     * [Description for index]
+     * Page d'accueil du back-office.
      *
      * @return Response
      *
@@ -112,7 +104,7 @@ class DashboardController extends AbstractDashboardController
     }
 
     /**
-     * [Description for batchSuivi]
+     * Redirige /admin/projet vers la page Projet applicative.
      *
      * @return Response
      *
@@ -125,10 +117,8 @@ class DashboardController extends AbstractDashboardController
         return new RedirectResponse($this->router->generate('projet'));
     }
 
-    // MODIF 2026-06-08 : adminDashboard() déplacé dans AdminMetricsController
-
     /**
-     * [Description for configureDashboard]
+     * Apparence générale du dashboard EasyAdmin.
      *
      * @return Dashboard
      *
@@ -147,7 +137,7 @@ class DashboardController extends AbstractDashboardController
     }
 
     /**
-     * [Description for configureMenuItems]
+     * Menu latéral du back-office.
      *
      * @return iterable<MenuItemInterface>
      *
@@ -170,18 +160,16 @@ class DashboardController extends AbstractDashboardController
 
         yield MenuItem::section('Application');
 
-        // MODIF : routes déplacées sous /statistiques/*
         yield MenuItem::linkToRoute('Dashboard', 'fas fa-chart-bar', 'statistiques_dashboard');
         yield MenuItem::linkToRoute('Ma-Moulinette', 'fas fa-chart-pie', 'statistiques_sonar_report');
-        /* MODIF 2026-07-19 : "Activité" seul entrait en confusion avec la page
-         * /activity (suivi des analyses SonarQube) — ce menu pointe en réalité
-         * vers les statistiques de navigation des utilisateurs de l'application. */
+        // Libellé "Activité utilisateur" (pas juste "Activité") pour ne pas confondre avec la
+        // page /activity (suivi des analyses SonarQube) : ce menu pointe vers la navigation.
         yield MenuItem::linkToRoute('Activité utilisateur', 'fas fa-chart-line', 'statistiques_utilisateur');
         yield MenuItem::linkToRoute('Projets', 'fas fa-th-list', 'statistiques_projet');
     }
 
     /**
-     * [Description for configureUserMenu]
+     * Menu utilisateur (avatar) du dashboard EasyAdmin.
      *
      * @param UserInterface $utilisateur
      *
@@ -196,10 +184,8 @@ class DashboardController extends AbstractDashboardController
             throw new \LogicException('Mauvais utilisateur !!!');
         }
 
-        /**
-         * Asset Mapper + Packages -> respecte le base path Symfony
-         * (donc le X-Forwarded-Prefix injecte par le reverse proxy en prod).
-         */
+        // Asset Mapper + Packages respecte le base path Symfony (X-Forwarded-Prefix du reverse
+        // proxy en prod), contrairement à une URL construite à la main.
         $url = $this->assets->getUrl('avatar/' . ($utilisateur->getAvatar() ?? 'personne.png'));
 
         return parent::configureUserMenu($utilisateur)
@@ -207,7 +193,7 @@ class DashboardController extends AbstractDashboardController
     }
 
     /**
-     * [Description for configureActions]
+     * Ajoute l'action Détail sur la page liste.
      *
      * @return Actions
      *
@@ -221,8 +207,7 @@ class DashboardController extends AbstractDashboardController
     }
 
     /**
-     * [Description for configureAssets]
-     * Charge un css spécifique
+     * Charge les assets CSS/JS spécifiques au back-office EasyAdmin.
      *
      * @return Assets
      *

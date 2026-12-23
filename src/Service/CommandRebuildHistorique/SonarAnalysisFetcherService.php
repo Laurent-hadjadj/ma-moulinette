@@ -18,7 +18,7 @@ use Psr\Log\LoggerInterface;
 use App\Service\{ClientService, UrlBuilderService};
 
 /**
- * [Description SonarAnalysisFetcher]
+ * Récupère les analyses SonarQube d'un projet et calcule les compteurs par version.
  */
 class SonarAnalysisFetcherService
 {
@@ -32,7 +32,6 @@ class SonarAnalysisFetcherService
     ) {}
 
     /**
-     * [Description for extractVersion]
      * Extraction robuste de la version
      *
      * @param array<string, mixed> $analysis
@@ -62,7 +61,6 @@ class SonarAnalysisFetcherService
     }
 
     /**
-     * [Description for fetchAnalyses]
      * Récupère toutes les analyses d'un projet Sonar
      *
      * @param string $project_key
@@ -140,8 +138,6 @@ class SonarAnalysisFetcherService
     }
 
     /**
-     * [Description for getLatestAnalysisPerVersion]
-     *
      * @param string $project_key
      *
      * @return array<int, array<string, mixed>>
@@ -174,8 +170,6 @@ class SonarAnalysisFetcherService
     }
 
     /**
-     * [Description for detectVersionType]
-     *
      * @param string $version
      *
      * @return string
@@ -204,8 +198,6 @@ class SonarAnalysisFetcherService
     }
 
     /**
-     * [Description for computeVersionCounters]
-     *
      * @param array<int, array<string, mixed>> $analyses
      *
      * @return array<int, array<string, mixed>>

@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace App\Service;
 
 /**
- * [Description LanguageDistributionService]
  * Parse le champ SonarQube `ncloc_language_distribution` et expose les libelles
  * lisibles pour les codes langages.
  *
@@ -60,7 +59,6 @@ final class LanguageDistributionService
     ];
 
     /**
-     * [Description for parse]
      * Parse le champ ncloc_language_distribution de SonarQube.
      *
      *  - Format texte 2026 :  "java=12345;ruby=56;xml=4"
@@ -98,7 +96,6 @@ final class LanguageDistributionService
     }
 
     /**
-     * [Description for getLabel]
      * Retourne le libelle lisible d'un code langage (ex: 'java' -> 'Java').
      * Code inconnu : retourne le code tel quel avec premiere lettre capitale.
      *
@@ -116,7 +113,6 @@ final class LanguageDistributionService
     }
 
     /**
-     * [Description for buildDistributionMatrix]
      * Construit la matrice complete pour le tableau et le graphique de distribution.
      *
      * @param array<int, array<string, mixed>> $suivi  Lignes de selectUnionHistoriqueProjet
@@ -176,12 +172,10 @@ final class LanguageDistributionService
             $languages[$code] = $this->getLabel($code);
         }
 
-        /**
-         * MODIF 2026-05-06 : on n'inclut dans le
-         * graphique que les versions avec distribution non vide. SonarQube
-         * search_history ne renvoie pas ncloc_language_distribution donc les
-         * versions REBUILD ont parsed=[] et seraient des barres invisibles qui
-         * décalent l'axe X. Le tableau garde toutes les versions (pour le contexte). */
+        // Le graphique n'inclut que les versions avec distribution non vide : SonarQube
+        // search_history ne renvoie pas ncloc_language_distribution, donc les versions
+        // REBUILD ont parsed=[] et seraient des barres invisibles décalant l'axe X.
+        // Le tableau garde toutes les versions (pour le contexte).
         $chartRows = array_values(array_filter(
             $rows,
             static fn(array $r): bool => $r['parsed'] !== []
@@ -214,7 +208,6 @@ final class LanguageDistributionService
     }
 
     /**
-     * [Description for palette]
      * Palette de couleurs pour le bar chart empile.
      *
      * @return list<string>

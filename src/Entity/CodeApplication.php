@@ -19,8 +19,6 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description CodeApplication]
- *
  * Code applicatif ("code APP") par projet, saisi depuis la page
  * /admin/codes-applicatifs et utilisé comme tag métier par app:sonar:update-tags.
  * Table indépendante de liste_projet (entièrement vidée/réinsérée à chaque

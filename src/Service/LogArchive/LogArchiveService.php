@@ -18,7 +18,7 @@ use Psr\Log\LoggerInterface;
 use App\Exception\{EmptyLogSelectionException, LogDirectoryNotFoundException, ZipCreationException};
 
 /**
- * [Description LogArchiveService]
+ * Liste et archive (ZIP) les fichiers de logs de l'application.
  */
 class LogArchiveService
 {
@@ -36,7 +36,6 @@ class LogArchiveService
     }
 
     /**
-     * [Description for listLogs]
      * Liste les logs selon l'environnement et le type
      *
      * @param string|null $env
@@ -99,7 +98,6 @@ class LogArchiveService
     }
 
     /**
-     * [Description for createZip]
      * Archive les logs déjà listés par listLogs() : chaque entrée doit porter
      * au moins les clés 'path' (chemin absolu) et 'name' (nom dans l'archive).
      *
@@ -133,7 +131,6 @@ class LogArchiveService
     }
 
     /**
-     * [Description for createZipFromFilenames]
      * Archive une sélection de journaux désignés par leur seul nom de fichier.
      * Tout nom contenant un séparateur de chemin, ou ne résolvant pas vers un
      * fichier du dossier de logs, est ignoré (protection contre la traversée de répertoire).
@@ -187,7 +184,6 @@ class LogArchiveService
     }
 
     /**
-     * [Description for resolveEnv]
      * Retourne le type d'environnement : dev, prod ou test
      *
      * @param string $filename
@@ -211,7 +207,6 @@ class LogArchiveService
     }
 
     /**
-     * [Description for resolveType]
      * retourne le type de log : main, app, request, messenger
      *
      * @param string $filename

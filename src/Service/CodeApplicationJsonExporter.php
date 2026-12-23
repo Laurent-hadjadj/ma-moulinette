@@ -18,8 +18,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description CodeApplicationJsonExporter]
- *
  * Régénère le fichier JSON de tags métier (var/liste_code_appli.json) depuis la
  * table code_application, à chaque enregistrement fait depuis la page
  * /admin/codes-applicatifs. Remplace le dépôt manuel du fichier -
@@ -42,8 +40,6 @@ class CodeApplicationJsonExporter
     }
 
     /**
-     * [Description for export]
-     *
      * @return array{code: int, erreur: string}
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>

@@ -33,7 +33,7 @@ class TodoRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -64,7 +64,6 @@ class TodoRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteTodoMavenKey]
    * Supprime les T_do pour la version courante (i.e. correspondant à la maven_key)
    *
    * @param array<int|string, mixed> $map
@@ -92,7 +91,6 @@ class TodoRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectTodoRuleGroupByRule]
    * Retourne la liste des to.do pour un projet groupé par règle.
    *
    * @param array<int|string, mixed> $map
@@ -118,7 +116,6 @@ class TodoRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectTodoComponentOrderByRule]
    * On retourne la liste des règle et du détail pour le projet.
    *
    * @param array<int|string, mixed> $map
@@ -144,7 +141,7 @@ class TodoRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertTodo]
+   * Insère en masse les TODO/FIXME collectés pour un projet.
    *
    * @param list<array{maven_key: string, rule: string, component: string, line: int,
    *              mode_collecte: string, utilisateur_collecte: string,

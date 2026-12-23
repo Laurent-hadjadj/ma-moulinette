@@ -32,7 +32,7 @@ class MesuresRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -63,7 +63,6 @@ class MesuresRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectMesuresVersionLast]
      * Retourne les mesures de la dernière version d'un projet
      *
      * @param array<int|string, mixed> $map
@@ -93,7 +92,7 @@ class MesuresRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertMesures]
+     * Insère une ligne de mesures SonarQube.
      *
      * @param array<int|string, mixed> $map
      *
@@ -127,7 +126,6 @@ class MesuresRepository extends ServiceEntityRepository
             'lines_to_cover',
             'conditions_to_cover',
             'uncovered_conditions',
-            /* MODIF 2026-05-05 : coverage_rating ajouté. */
             'coverage_rating',
 
             'tests',
@@ -141,7 +139,6 @@ class MesuresRepository extends ServiceEntityRepository
             'duplicated_blocks',
             'duplicated_lines',
             'duplicated_lines_density',
-            /* MODIF 2026-05-05 : duplicated_lines_rating ajouté. */
             'duplicated_lines_rating',
 
             'complexity',
@@ -206,7 +203,7 @@ class MesuresRepository extends ServiceEntityRepository
             'security_review_rating',
             'security_hotspots_reviewed',
 
-            /* MODIF 2026-10-11 : métriques "optionnelles", pas encore LTS. */
+            // Métriques "optionnelles", pas encore LTS (peuvent être absentes selon la version SonarQube).
             'maintainability_issue_severity',
             'reliability_issue_severity',
             'security_issue_severity',
@@ -251,7 +248,6 @@ class MesuresRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for deleteMesuresMavenKey]
      * Supprime les mesures de la version courante (i.e. correspondant à la maven_key)
      *
      * @param array<int|string, mixed> $map

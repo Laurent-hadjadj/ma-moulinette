@@ -16,8 +16,7 @@ declare(strict_types=1);
 namespace App\Exception\Zap;
 
 /**
- * [Description ZapInvalidJsonException]
- * MODIF 2026-10-13 : le JSON du payload est mal formé à l'ingestion.
+ * Le JSON du payload est mal formé à l'ingestion.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création MaMoulinetteFixtures.
  * Contrat :
  *  - MaMoulinetteKernelTest : findOneBy version = '1.0.0' (1 ligne).
  *  - MaMoulinetteRepositoryTest : getMaMoulinetteVersion (code 200, erreur vide).

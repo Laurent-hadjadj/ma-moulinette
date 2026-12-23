@@ -40,7 +40,7 @@ class RepartitionRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -76,7 +76,7 @@ class RepartitionRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectOrUpdateRepartitionInitial]
+   * Crée ou met à jour la répartition "initiale" (control='initial') d'un projet.
    *
    * @param array<int|string, mixed> $map
    *
@@ -192,7 +192,7 @@ class RepartitionRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for updateRepartition]
+   * Met à jour la répartition par module (frontend/backend/autre/inconnu x sévérité) d'un setup.
    *
    * @param array<int|string, mixed> $map
    *
@@ -304,8 +304,8 @@ class RepartitionRepository extends ServiceEntityRepository
     $setParts[] = "control = :control";
     $setParts[] = "date_enregistrement = :date_enregistrement";
 
-    /* MODIF 2026-05-21 : WHERE utilisait :control (nouvelle valeur)
-       au lieu de la valeur courante 'initial' → UPDATE matchait 0 lignes silencieusement. */
+    // WHERE control = 'initial' (valeur courante, pas :control qui porte la nouvelle valeur) :
+    // sinon l'UPDATE matche 0 ligne silencieusement.
     $sqlUpdate = "UPDATE ma_moulinette.repartition SET " . implode(", ", $setParts) . "
                   WHERE id = :id
                   AND control = 'initial'
@@ -347,7 +347,7 @@ class RepartitionRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for findLatestSetupByMavenKey]
+   * Dernier setup et son état de complétude (control) pour un projet.
    *
    * @param string $maven_key
    *
@@ -357,16 +357,10 @@ class RepartitionRepository extends ServiceEntityRepository
    */
   public function findLatestSetupByMavenKey(string $maven_key): array
   {
-    /* MODIF 2026-07-16 : ajout de la colonne control (état de complétude
-       * de la dernière répartition), utilisée par COSUI pour signaler un
-       * cycle partiel.
-       * MODIF 2026-07-16 (bis) : exclusion de control='initial' — cette valeur
-       * ne marque pas un cycle partiel mais la ligne posée par le simple
-       * CHARGEMENT de la page Répartition (RepartitionController::repartition()),
-       * sans aucune collecte/analyse. Sans ce filtre, une simple visite de la
-       * page (aucun bouton cliqué) devenait le `setup` le plus récent et
-       * masquait silencieusement une analyse complète précédente pour COSUI
-       * (répartition_percent retombait à 0% alors qu'une analyse 100% existait). */
+    // control exclut 'initial' : cette valeur ne marque pas un cycle partiel mais la ligne
+    // posée par le simple chargement de la page Répartition, sans collecte/analyse. Sans ce
+    // filtre, une visite de page devenait le `setup` le plus récent et masquait
+    // silencieusement une analyse complète antérieure pour COSUI.
     $sql = "SELECT setup, control
               FROM ma_moulinette.repartition
               WHERE maven_key = :maven_key AND control <> 'initial'
@@ -383,7 +377,7 @@ class RepartitionRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for findLatestMavenKeyWithControl]
+   * Dernière répartition complète (control = "complet (100%)") d'un projet.
    *
    * @param string $maven_key
    *
@@ -393,14 +387,12 @@ class RepartitionRepository extends ServiceEntityRepository
    */
   public function findLatestMavenKeyWithControl(string $maven_key): array
   {
-    /* MODIF 2026-05-21 : ajout préfixe ma_moulinette. (manquant, identique aux autres requêtes). */
     $sql = 'SELECT *
               FROM ma_moulinette.repartition
               WHERE control = :control AND maven_key = :maven_key
               ORDER BY date_enregistrement DESC
               limit 1';
 
-    /* MODIF 2026-05-04 : retrait du rollBack() (SELECT sans beginTransaction). */
     try {
       $stmt = $this->getEntityManager()->getConnection()->prepare(preg_replace(self::$removeReturnLine, " ", $sql));
       $stmt->bindValue(self::$mavenKey, $maven_key);

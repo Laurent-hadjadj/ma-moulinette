@@ -32,10 +32,9 @@ class UserRoleLogRepository extends ServiceEntityRepository
     private static string $removeReturnLine = "/\s+/u";
     private static string $noDataBase = 'La connexion à la base de données a échoué.';
 
-    /* MODIF 2026-07-20 : plafond de sécurité sur la page /admin/journal-roles
-     * (pas de pagination serveur pour l'instant, DataTable côté client) —
-     * évite de charger une table qui grossit indéfiniment en une seule fois.
-     * Le filtre par plage de dates permet de contourner ce plafond. */
+    // Plafond de sécurité sur la page /admin/journal-roles (pas de pagination serveur pour
+    // l'instant, DataTable côté client) — évite de charger une table qui grossit indéfiniment
+    // en une seule fois. Le filtre par plage de dates permet de contourner ce plafond.
     private const MAX_ROWS = 1000;
 
     public function __construct(ManagerRegistry $registry)
@@ -44,7 +43,7 @@ class UserRoleLogRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -183,7 +182,6 @@ class UserRoleLogRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countOlderThan]
      * Compte les lignes de user_role_log plus anciennes que $days jours
      * (purge RGPD, voir mkDocs/docs/ma-moulinette/conformite/rgpd.md section 13).
      *
@@ -206,7 +204,6 @@ class UserRoleLogRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for purge]
      * Supprime les lignes de user_role_log plus anciennes que $days jours
      * (purge RGPD). La suppression ciblée par identifiant reste possible
      * via deleteByIds() depuis /admin/journal-roles.

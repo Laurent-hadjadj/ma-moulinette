@@ -25,7 +25,7 @@ use App\Service\ProjetCosuiService;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description CosuiController]
+ * Page COSUI (restitution d'un projet par token).
  */
 class CosuiController extends AbstractController
 {
@@ -38,12 +38,6 @@ class CosuiController extends AbstractController
         "Vérifie le nom du tag utilisé dans SonarQube (Erreur 406).";
     private static string $page = 'projet/cosui.html.twig';
 
-    /**
-     * [Description for __construct]
-     *
-     * @author    Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
     public function __construct(
         private EntityManagerInterface $em,
         private LoggerInterface $logger,
@@ -52,11 +46,7 @@ class CosuiController extends AbstractController
     ) {}
 
     /**
-     * [Description for listeProjet]
-     *
      * Vérifie que la clé Maven appartient bien au groupe fonctionnel de l'utilisateur.
-     * aligné sur SuiviController::listeProjet() — jusqu'ici COSUI
-     * n'avait aucune vérification de périmètre, seulement le pare-feu (ROLE_UTILISATEUR).
      *
      * @param string $maven_key
      * @param array<int, string> $groupes
@@ -105,8 +95,6 @@ class CosuiController extends AbstractController
     }
 
     /**
-     * [Description for addFlashAndRender]
-     *
      * Ajoute un message flash de type 'notice' puis rend la page demandée.
      *
      * @param string $type    Type du message flash (ex. : success, error, warning).
@@ -137,10 +125,8 @@ class CosuiController extends AbstractController
     }
 
     /**
-     * [Description for toHttpStatus]
      * Ramène un code d'erreur métier (souvent un code PostgreSQL/SQLSTATE côté
-     * repository, ex. 42703) vers un code HTTP standard, pour éviter d'envoyer
-     * un statut HTTP non conforme au navigateur.
+     * repository, ex. 42703) vers un code HTTP standard.
      *
      * @param int $code
      *
@@ -155,8 +141,6 @@ class CosuiController extends AbstractController
     }
 
     /**
-     * [Description for decodeToken]
-     *
      * Décode un token ROT13+base64 contenant deux parties séparées par |.
      * Retourne la seconde partie (en minuscule) si le format est correct, sinon null.
      *
@@ -168,13 +152,10 @@ class CosuiController extends AbstractController
      */
     private function decodeToken(string $token): ?string
     {
-        //token=BGR2ZQL5ZQLjA3kzpv5gLF1go3IfnJ5yqUEyBzkyYJAbLKD=
-        //1 - b64=OTE2MDY5MDYwN3xmci5tYS1tb3VsaW5ldHRlOmxlLWNoYXQ=
-        //2 - rot13=BGR2ZQL5ZQLjA3kzpv5gLF1go3IfnJ5yqUEyBzkyYJAbLKD=
         $this->logger->debug("[COSUI] 🛠️ Tentative de décodage du token", ['token_brut' => $token]);
 
         $string = str_rot13($token);
-        $decoded = base64_decode($string, true); // `true` => return false si invalide
+        $decoded = base64_decode($string, true); // strict : false si invalide plutôt qu'un résultat tronqué
         if ($decoded === false) {
             $this->logger->warning("[COSUI] ⚠️ Échec du décodage base64 du token", ['token_rot13' => $string]);
             return null;
@@ -194,8 +175,7 @@ class CosuiController extends AbstractController
     }
 
     /**
-     * [Description for projetCosui]
-     * On ouvre la page COSUI
+     * Page COSUI.
      *
      * @param Request $request
      *
@@ -214,9 +194,8 @@ class CosuiController extends AbstractController
 
         $token = $request->query->get('token');
         if (empty($token)) {
-            /* MODIF 2026-07-22 : token absent = navigation sans contexte, pas une
-             * anomalie — contrairement à un token présent mais indécodable
-             * (bloc suivant), qui reste une vraie erreur 400. */
+            // Token absent = navigation sans contexte, pas une anomalie (contrairement
+            // à un token présent mais indécodable ci-dessous, qui reste une erreur 400).
             $this->logger->info('[COSUI] ℹ️ Token absent, aucun projet sélectionné.');
             return $this->addFlashAndRender(200, 'info', self::$infoAucunProjet, 'token', $render);
         }
@@ -229,9 +208,6 @@ class CosuiController extends AbstractController
 
         $this->logger->info('[COSUI] ℹ️ Token décodé, maven_key reçu', ['maven_key' => $maven_key]);
 
-        // MODIF 2026-07-14 : ajout du filtrage par groupe fonctionnel, aligné sur
-        // SuiviController::suivi() — jusqu'ici seul le pare-feu (ROLE_UTILISATEUR)
-        // protégeait cette page, sans vérification de périmètre.
         $groupes = $this->appUser()->getListeGroupeFonctionnel();
         if (empty($groupes)) {
             $this->logger->warning('[COSUI] ⚠️ Utilisateur sans groupe fonctionnel');

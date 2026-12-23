@@ -16,9 +16,7 @@ namespace App\Service\DependencyCheck;
 use App\Entity\DcProcessingQueue;
 
 /**
- * [Description PayloadDecodeException]
- *
- * MODIF 2026-05-08  : decode et valide les payloads OWASP DependencyCheck.
+ * Décode et valide les payloads OWASP DependencyCheck.
  *
  * Pipeline en 7 contrôles :
  *   1. Taille brute (max 10 MB par défaut)
@@ -39,8 +37,6 @@ class PayloadDecoder
     ) {}
 
     /**
-     * [Description for decode]
-     *
      * Decode un payload depuis les bytes bruts reçus.
      *
      * @param string $rawBody
@@ -118,8 +114,6 @@ class PayloadDecoder
     }
 
     /**
-     * [Description for detectFormat]
-     *
      * Detection par magic bytes.
      *
      * @param string $body
@@ -155,19 +149,17 @@ class PayloadDecoder
     }
 
     /**
-     * [Description for probeGzipForTar]
-     *
      * Probe : le flux gzip contient-il un tar (donc un .tgz) plutôt qu'un simple fichier compressé ?
      *
      * Décompresse le corps en entier via l'API d'inflation incrémentale (`inflate_init`/`inflate_add`),
      * puis vérifie le magic "ustar" du header tar à l'offset 257 — POSIX (`"ustar\0"`) ou GNU (`"ustar "`,
      * variante produite par `tar czf` sur les serveurs Linux).
      *
-     * MODIF 2026-11-24 : `gzdecode($body, N)` (ancienne implémentation) a été abandonné — son 2ᵉ paramètre
-     * n'est pas une simple troncature de sortie : c'est une taille de buffer zlib qui fait échouer `gzdecode()`
-     * en bloc (retour `false`) dès que la taille décompressée réelle la dépasse, ce qui arrive
-     * systématiquement pour un vrai rapport (quelques dizaines de Ko à plusieurs Mo une fois décompressé,
-     * largement au-delà de la limite de 512 octets utilisée pour ne lire que l'en-tête).
+     * `gzdecode($body, N)` est volontairement évité : son 2ᵉ paramètre n'est pas une
+     * troncature de sortie mais une taille de buffer zlib, qui fait échouer `gzdecode()`
+     * en bloc (retour `false`) dès que la taille décompressée réelle la dépasse — ce
+     * qui arrive systématiquement pour un vrai rapport, bien au-delà de la limite de
+     * 512 octets utilisée ici pour ne lire que l'en-tête.
      *
      * @param string $body
      *
@@ -191,8 +183,6 @@ class PayloadDecoder
     }
 
     /**
-     * [Description for assertFormatMatchesContentType]
-     *
      * Vérifie la cohérence du Content-Type vs format détecté.
      * Tolérance : si Content-Type est absent, on fait confiance aux magic bytes.
      *
@@ -225,8 +215,6 @@ class PayloadDecoder
     }
 
     /**
-     * [Description for decodeGzip]
-     *
      * @param string $body
      *
      * @return string
@@ -244,8 +232,6 @@ class PayloadDecoder
     }
 
     /**
-     * [Description for decodeZip]
-     *
      * @param string $body
      *
      * @return string
@@ -293,8 +279,6 @@ class PayloadDecoder
     }
 
     /**
-     * [Description for decodeTgz]
-     *
      * @param string $body
      *
      * @return string
@@ -340,8 +324,6 @@ class PayloadDecoder
     }
 
     /**
-     * [Description for readStreamWithLimit]
-     *
      * Lit un stream en abandonnant si la limite est dépassée (anti-zip-bomb).
      *
      * @param mixed $stream
@@ -370,8 +352,6 @@ class PayloadDecoder
     }
 
     /**
-     * [Description for extractProjectInfo]
-     *
      * Validation du schema minimal du rapport DependencyCheck.
      *
      * @param array<string, mixed> $parsed

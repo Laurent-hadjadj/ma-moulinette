@@ -40,12 +40,9 @@ class SemgrepRule
     private int|string|null $id = null;
 
     /**
-     * MODIF 04/12/2026 : élargie de 32 à 255 — repli sur check_id quand le
-     * rapport ne porte pas la métadonnée rule-reference (rapport généré avec
-     * des règles hors référentiel externe, ex. registre Semgrep public pour un
-     * langage comme PHP) : un check_id de ce type peut dépasser largement 32
-     * caractères, provoquant un "value too long" à l'ingestion (même bug que
-     * dc_cve.cve_id, voir updates/20_alter_dc_cve_id_length.sql).
+     * Longueur 255, pas 32 : repli sur check_id quand le rapport ne porte pas la métadonnée
+     * rule-reference (règles hors référentiel externe) — un check_id de ce type peut dépasser
+     * largement 32 caractères (même type de bug que dc_cve.cve_id).
      */
     #[ORM\Column(
         name: 'rule_reference',

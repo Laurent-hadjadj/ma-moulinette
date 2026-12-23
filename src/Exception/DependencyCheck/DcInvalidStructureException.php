@@ -16,9 +16,7 @@ declare(strict_types=1);
 namespace App\Exception\DependencyCheck;
 
 /**
- * [Description DcInvalidStructureException]
- * MODIF 2026-05-11 : le JSON est
- * bien formé mais ne respecte pas le schema attendu d'un rapport
+ * Le JSON est bien formé mais ne respecte pas le schema attendu d'un rapport
  * DependencyCheck (clé `dependencies` absente ou pas un tableau).
  * Levée par DependencyCheckProcessCommand::processOne().
  *

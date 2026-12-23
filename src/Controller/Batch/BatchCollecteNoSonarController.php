@@ -20,17 +20,15 @@ use App\Entity\NoSonar;
 use App\Service\{ClientService, UrlBuilderService, GetSonarVersionService};
 
 /**
- * [Description BatchCollecteNoSonarController]
+ * Collecte des annotations noSonar/suppressWarning/noPMD/checkstyle d'un projet.
  */
 class BatchCollecteNoSonarController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = "sonar.url";
     private static string $europeParis = "Europe/Paris";
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -44,7 +42,8 @@ class BatchCollecteNoSonarController extends AbstractController
     ) {}
 
     /**
-     * [Description for BatchCollecteNoSonar]
+     * Collecte les annotations noSonar/suppressWarning/noPMD/checkstyle et les
+     * insère dans NoSonar.
      *
      * @param string $maven_key
      * @param string $mode_collecte
@@ -67,19 +66,14 @@ class BatchCollecteNoSonarController extends AbstractController
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** Sécurisation de l'URL */
-        /* MODIF 2026-10-11 : componentKeys renommée components depuis SonarQube 10.2. */
+        // componentKeys renommée components depuis SonarQube 10.2 (cf. componentKeyParam()).
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/issues/search',
             [
                 $this->sonarVersion->componentKeyParam() => $maven_key,
-                /**
-                 * MODIF 2026-05-06 :
-                 * Filtre étendu pour collecter les 6 rules supportées par le switch
-                 * en aval (java:S1310 = no_pmd, java:S1315 = check_style,
-                 * python:NoSonar et php:NoSonar). Sans ces rules, les colonnes
-                 * historique correspondantes restent NULL en base. */
+                // Les 6 rules couvrent tout le switch en aval (java:S1310 = no_pmd,
+                // java:S1315 = check_style) ; en retirer une laisse sa colonne historique à NULL.
                 'rules' => 'java:S1309,java:S1310,java:S1315,java:NoSonar,python:NoSonar,php:NoSonar',
                 'p' => 1,
                 'ps' => 500
@@ -89,7 +83,6 @@ class BatchCollecteNoSonarController extends AbstractController
         $this->logger->debug('[Batch Logger] 🛠️ Appel API SonarQube', ['url' => $url]);
         $result = $this->client->httpSonarQube($url);
 
-        /** On catch les erreurs HTTP :) */
         if (isset($result['code']) && in_array($result['code'], [400, 401, 403, 404, 407, 414, 418, 422, 429, 500, 502, 503, 504, 505])) {
             $this->logger->error('[Batch NoSonar] ❌ Erreur SonarQube', [
                 'url' => $url,
@@ -102,7 +95,6 @@ class BatchCollecteNoSonarController extends AbstractController
             ];
         }
 
-        /** On supprime les résultats pour la maven_key. */
         $map = ['maven_key' => $maven_key];
         $delete = $noSonarRepository->deleteNoSonarMavenKey($map);
         if ($delete['code'] != 200) {
@@ -117,10 +109,7 @@ class BatchCollecteNoSonarController extends AbstractController
             ];
         }
 
-        /**
-         * Si on a trouvé des @notations de type noSonar, noPMD, noCheckstyle ou suppressWarning.
-         * dans le code alors on les dénombre
-         */
+        // Dénombrement des annotations noSonar/noPMD/checkstyle/suppressWarning trouvées.
         $java_no_sonar = $python_no_sonar = $php_no_sonar = $suppress_warning = $no_pmd = $check_style = $inconnu = 0;
         $mapData = [];
         if ($result['json']['paging']['total'] !== 0) {
@@ -151,7 +140,6 @@ class BatchCollecteNoSonarController extends AbstractController
                 $component = str_replace('$maven_key :', '', $issue['component']);
                 $line = empty($issue['line']) ? 0 : $issue['line'];
 
-                /** On créé la map */
                 $mapData[] = [
                     'maven_key' => $maven_key,
                     'rule' => $issue["rule"],
@@ -163,7 +151,6 @@ class BatchCollecteNoSonarController extends AbstractController
                 ];
             }
         } else {
-            /** Il n'y a pas de noSOnar ou de suppressWarning */
             $this->logger->info("[Batch NoSonar] ℹ️ Il n'y a pas de no_sonar ou de suppress_warning.");
         }
 
@@ -177,7 +164,6 @@ class BatchCollecteNoSonarController extends AbstractController
             'inconnu' => $inconnu
         ]);
 
-        /* On enregistre */
         $insert = $noSonarRepository->insertNoSonar($mapData);
         if ($insert['code'] != 200) {
             $this->logger->error('[Batch NoSonar] ❌ Échec de la requête insertNoSonar', [
@@ -200,7 +186,6 @@ class BatchCollecteNoSonarController extends AbstractController
             'inconnu' => $inconnu
         ]);
 
-        /** On prépare les données pour l'historique */
         $historique = [
             'java_no_sonar' => $java_no_sonar,
             'python_no_sonar' => $python_no_sonar,

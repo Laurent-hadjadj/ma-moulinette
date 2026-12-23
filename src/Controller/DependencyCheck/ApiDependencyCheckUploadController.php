@@ -26,17 +26,12 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Uid\Ulid;
 
 /**
- * [Description ApiDependencyCheckUploadController]
+ * Endpoint de réception des rapports OWASP DependencyCheck.
  *
- * MODIF 2026-05-08  : endpoint reception rapports OWASP DependencyCheck.
- *
- * Flux :
- *   1. CI GitLab POST le rapport (JSON brut, gzip, zip ou tgz)
- *   2. Le PayloadDecoder valide en 7 étapes (cf service)
- *   3. Persist en BDD (gzippe en BYTEA) + sha256 unique
- *   4. Réponse 202 Accepted { ulid, status: queued, sha256 }
- *   5. Le worker app:dependency-check:process traite ensuite
- *
+ * Flux : la CI POST le rapport (JSON brut, gzip, zip ou tgz), PayloadDecoder
+ * valide en 7 étapes, persistance en queue (gzippée + sha256 unique), réponse
+ * 202 Accepted { ulid, status: queued, sha256 }, puis le worker
+ * app:dependency-check:process traite l'entrée en asynchrone.
  */
 class ApiDependencyCheckUploadController extends AbstractController
 {
@@ -48,9 +43,7 @@ class ApiDependencyCheckUploadController extends AbstractController
     ) {}
 
     /**
-     * [Description for upload]
-     *
-     * Téléchargement des fichiers (json, tgz ou zip)
+     * Réception d'un rapport OWASP DependencyCheck (json, tgz ou zip).
      *
      * @param Request $request
      *
@@ -112,18 +105,10 @@ class ApiDependencyCheckUploadController extends AbstractController
             );
         }
 
-        /**
-         * MODIF 2026-05-12 : lecture des headers optionnels d'archétype/parent envoyés par la CI.
-         * Toute valeur absente ou vide reste NULL en base. Tronquage défensif aux longueurs DB pour
-         * éviter une erreur SQL en cas de chaîne anormale.
-         * MODIF 2026-12-02 : normalisation de parent_label
-         * (SocleVersionParser::normalizeParentLabel()) — certaines CI envoient "groupId:artifactId"
-         * (ex. "fr.acme:java-config") au lieu de l'artifactId seul, un mauvais parsing du pom.xml côté
-         * script CI. Le groupId n'apporte aucune information utile pour identifier le socle, et créait
-         * des doublons dans les sélecteurs (le même socle apparaissant sous 2 libellés différents selon
-         * la CI). Normalisé dès l'injection pour que ça ne se reproduise plus ; voir
-         * app:dc:normalize-parent-label pour corriger les lignes déjà en base.
-         */
+        // Headers optionnels d'archétype/parent envoyés par la CI (NULL en base si absents).
+        // normalizeParentLabel() : certaines CI envoient "groupId:artifactId" (mauvais parsing
+        // du pom.xml) au lieu de l'artifactId seul, ce qui dédoublait le même socle sous 2
+        // libellés dans les sélecteurs — voir app:dc:normalize-parent-label pour les lignes déjà en base.
         $parentLabel = SocleVersionParser::normalizeParentLabel(
             $this->trimHeader($request->headers->get('X-Parent-Label'), 128)
         );
@@ -209,18 +194,7 @@ class ApiDependencyCheckUploadController extends AbstractController
     }
 
     /**
-     * [Description for status]
-     *
-     * MODIF 2026-05-08 : endpoint polling status.
-     *
-     * La CI GitLab peut interroger cet endpoint avec l'ulid renvoyé par /upload
-     * pour verifier l’état du traitement (queued / processing / done / failed).
-     *
-     * Auth : même bearer token via DependencyCheckTokenSubscriber.
-     *
-     * Réponses :
-     *   - 200 + payload complet (ulid, status, sha256, project, timestamps)
-     *   - 404 si ulid inconnu
+     * État d'un item de la queue (ulid renvoyé par /upload), pour le polling côté CI.
      *
      * @param string $ulid
      *
@@ -282,8 +256,6 @@ class ApiDependencyCheckUploadController extends AbstractController
     }
 
     /**
-     * [Description for httpStatusToType]
-     *
      * Mapping HTTP status -> type (convention common.css : info/warning/error/critical).
      *
      * @param int $status
@@ -305,11 +277,8 @@ class ApiDependencyCheckUploadController extends AbstractController
     }
 
     /**
-     * [Description for trimHeader]
-     *
-     * MODIF 2026-05-12 : nettoie une valeur d'en-tête HTTP optionnelle. Retourne null si vide après
-     * trim, tronque défensivement à la longueur cible pour éviter une SQL truncation error en cas de
-     * chaîne anormale envoyée par la CI.
+     * Nettoie une valeur d'en-tête HTTP optionnelle : null si vide après trim,
+     * tronquée à $maxLength pour éviter une SQL truncation error.
      *
      * @param string|null $raw
      * @param int $maxLength

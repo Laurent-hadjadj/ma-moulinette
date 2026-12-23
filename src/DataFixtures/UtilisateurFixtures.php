@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création UtilisateurFixtures.
  * Contrat : 5 utilisateurs (admin actif + 4 personnes inactives). Aurélie porte les
  * clés de préférence statut/suivi_projet/favori_projet/favori_version exigées par
  * UtilisateurRepositoryTest.

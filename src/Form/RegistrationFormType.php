@@ -34,8 +34,6 @@ class RegistrationFormType extends AbstractType
 {
 
     /**
-     * [Description for buildForm]
-     *
      * @param FormBuilderInterface<Utilisateur|null> $builder
      * @param array<int|string, mixed> $options
      *
@@ -165,8 +163,6 @@ class RegistrationFormType extends AbstractType
     }
 
     /**
-     * [Description for configureOptions]
-     *
      * @param OptionsResolver $resolver
      *
      * @return void

@@ -33,7 +33,7 @@ class HotspotsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -64,7 +64,6 @@ class HotspotsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteHotspotsMavenKey]
    * Supprime les hotspots pour la version courante (i.e. correspondant à la maven_key)
    *
    * @param array<int|string, mixed> $map
@@ -92,7 +91,6 @@ class HotspotsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectHotspotsToReview]
    * Retourne la liste des hotspots pour le status TO_REVIEW
    * @param array<int|string, mixed> $map
    *
@@ -117,7 +115,6 @@ class HotspotsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countHotspotsStatus]
    * Compte le nombre de hotspots au status TO_REVIEW, REVIEWED
    * @param array<int|string, mixed> $map
    *
@@ -142,7 +139,6 @@ class HotspotsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectHotspotsByNiveau]
    * Retourne la liste du niveau et du nombre de hotspots pour une version au status TO_REVIEWED
    * @param array<int|string, mixed> $map
    *
@@ -168,7 +164,7 @@ class HotspotsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertHotspots]
+   * Insère en masse les hotspots de sécurité collectés pour un projet.
    *
    * @param array<int|string, mixed> $map
    *

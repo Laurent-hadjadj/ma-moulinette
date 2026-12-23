@@ -11,8 +11,6 @@
 *  https://www.gnu.org/licenses/agpl-3.0.html
 */
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Maintenance. */
-
 namespace App\Command\Maintenance;
 
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,7 +21,6 @@ use Symfony\Component\Console\Input\{InputInterface, InputOption};
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * [Description MigrateCompteRenduCommand]
  *  php bin/console app:migrate-compte-rendu --batch-size=50 --dry-run
  *  php bin/console app:migrate-compte-rendu --startId=123 --batch-size=50 --dry-run
  */
@@ -49,8 +46,6 @@ class MigrateCompteRenduCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -73,8 +68,6 @@ HELP
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

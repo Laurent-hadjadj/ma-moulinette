@@ -29,8 +29,6 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * [Description ApiSemgrepImportController]
- *
  * Réception du formulaire d'import Semgrep — contrairement à
  * ApiDependencyCheckUploadController/ApiZapUploadController/ApiNpmAuditUploadController
  * (API, jeton bearer, PUBLIC_ACCESS côté firewall), c'est un formulaire de
@@ -51,7 +49,7 @@ class ApiSemgrepImportController extends AbstractController
     ) {}
 
     /**
-     * [Description for import]
+     * Traite le formulaire d'import d'un rapport Semgrep.
      *
      * @param Request $request
      *
@@ -167,14 +165,10 @@ class ApiSemgrepImportController extends AbstractController
     }
 
     /**
-     * [Description for depassementLimitePhp]
-     *
-     * BUG CORRIGÉ 06/12/2026 : un fichier dépassant `post_max_size` (8 Mo par
-     * défaut, souvent < `upload_max_filesize`) fait lire par PHP une requête
-     * vide — `$_POST` et `$_FILES` sont tous les deux perdus avant même que
-     * Symfony ne les voie, le jeton CSRF y compris. Sans ce contrôle, le premier échec
-     * rencontré était donc le CSRF ("Jeton de sécurité invalide"), un message trompeur qui
-     * ne dit rien du vrai problème (constaté avec un rapport de 13 Mo).
+     * Détecte un fichier dépassant `post_max_size` (souvent < `upload_max_filesize`) :
+     * PHP lit alors une requête vide, `$_POST`/`$_FILES` et le jeton CSRF perdus avant
+     * même que Symfony ne les voie — sans ce contrôle, le premier échec visible est un
+     * CSRF invalide, message trompeur qui ne dit rien du vrai problème.
      *
      * @param Request $request
      *
@@ -200,8 +194,6 @@ class ApiSemgrepImportController extends AbstractController
     private const EXTENSIONS_ACCEPTEES = ['json', 'gz', 'zip', 'tgz'];
 
     /**
-     * [Description for validerFichier]
-     *
      * Contrôles sur le fichier déposé, avant toute lecture de son contenu :
      *   1. Intégrité de l'upload (UploadedFile::isValid() — détecte un
      *      transfert interrompu/partiel, UPLOAD_ERR_* autre que OK).
@@ -246,8 +238,6 @@ class ApiSemgrepImportController extends AbstractController
     }
 
     /**
-     * [Description for estDansLePerimetre]
-     *
      * Même source que SemgrepPageController::mesProjetsAccessibles() —
      * `MesProjets::liste()` filtré par les groupes_fonctionnels de
      * l'utilisateur connecté.
@@ -278,7 +268,7 @@ class ApiSemgrepImportController extends AbstractController
     }
 
     /**
-     * [Description for splitMavenKey]
+     * Découpe une maven_key "group:artifact" en tuple.
      *
      * @param string $mavenKey
      *

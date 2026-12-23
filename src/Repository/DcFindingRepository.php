@@ -18,8 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description DcFindingRepository]
- * MODIF 2026-05-08 : findings = jointure scan x dependency x cve.
+ * Findings = jointure scan x dependency x cve.
  *
  * @extends ServiceEntityRepository<DcFinding>
  */
@@ -55,11 +54,7 @@ class DcFindingRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listForScan]
      * Vue projet : tous les findings d'un scan, joins dénormalisés.
-     *
-     * MODIF 2026-05-15 : @return aligné sur la vraie shape de retour
-     * (enveloppe {code, liste, erreur}).
      *
      * @param int $scanId
      *

@@ -13,8 +13,6 @@
 
 declare(strict_types=1);
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Dev. */
-
 namespace App\Command\Dev;
 
 use App\Entity\{DcCve, DcDependency, DcFinding, DcScan, ListeProjet};
@@ -28,10 +26,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * MODIF 2026-05-11 : commande dev pour générer des
- * scans DependencyCheck plausibles afin d'alimenter la base et tester les
- * fragments analytics du dashboard (cartographie risque, top deps
- * mutualisables, apparitions récentes).
+ * Commande dev pour générer des scans DependencyCheck plausibles afin
+ * d'alimenter la base et tester les fragments analytics du dashboard
+ * (cartographie risque, top deps mutualisables, apparitions récentes).
  *
  * Réservée env=dev (abort sinon). Choix :
  *  - on persiste directement les entities, sans passer par DependencyCheckIngester
@@ -88,15 +85,14 @@ class DevSeedDcScansCommand extends Command
         'CWE-285',  // Improper Authorization
     ];
 
-    /** MODIF 2026-05-11 : pool de CVE-IDs reels recycles
-     *  entre scans. AVANT : chaque finding générait un cve_id unique
-     *  (sprintf '...-seed%d-%d') -> impossible que la meme CVE touche
-     *  plusieurs projets -> findCriticalCvesAcrossProjects retournait toujours
-     *  vide. MAINTENANT : on pioche dans ce pool fixe, et on réutilise la
-     *  DcCve existante via cache local + lookup DB. La sévérité reste tirée
-     *  aléatoirement et appliquée à la première création seulement.
-     *
-     *  Liste = CVEs réelles celebres pour rester plausible dans les seeds dev. */
+    /**
+     * Pool de CVE-IDs réels recyclés entre scans (et non générés uniques par
+     * finding) pour que la même CVE puisse toucher plusieurs projets — sinon
+     * findCriticalCvesAcrossProjects() retournerait toujours vide. On réutilise
+     * la DcCve existante via cache local + lookup DB ; la sévérité reste tirée
+     * aléatoirement et appliquée à la première création seulement.
+     * Liste = CVEs réelles célèbres pour rester plausible dans les seeds dev.
+     */
     private const POOL_CVE_IDS = [
         'CVE-2021-44228',  // Log4Shell
         'CVE-2021-45046',  // Log4Shell - patch incomplet
@@ -132,10 +128,10 @@ class DevSeedDcScansCommand extends Command
     ];
 
     /**
-     * MODIF 2026-05-11 : cache local d'objets DcCve par
-     * cve_id, alimente au fur et a mesure des findings d'un meme run. Evite
-     * de re-persister un DcCve deja insère durant le meme appel (sinon
-     * violation unique constraint sur cve_id au flush).
+     * Cache local d'objets DcCve par cve_id, alimenté au fur et à mesure des
+     * findings d'un même run, pour éviter de re-persister un DcCve déjà
+     * inséré durant le même appel (sinon violation de la contrainte unique
+     * sur cve_id au flush).
      *
      * @var array<string, DcCve>
      */
@@ -151,8 +147,6 @@ class DevSeedDcScansCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -166,8 +160,6 @@ class DevSeedDcScansCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -179,8 +171,7 @@ class DevSeedDcScansCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
 
-        // MODIF 2026-05-11 : reset du cache au démarrage
-        // au cas ou la meme instance de commande serait réutilisée (tests).
+        // Reset du cache au démarrage, au cas où la même instance serait réutilisée (tests).
         $this->cveCacheById = [];
 
         /* Garde-fou : refuse strictement tout autre env que dev. La commande
@@ -263,7 +254,6 @@ class DevSeedDcScansCommand extends Command
     }
 
     /**
-     * [Description for cleanDcTables]
      * Truncate les 4 tables DC (CASCADE prend en charge les FK).
      *
      * @param SymfonyStyle $io
@@ -284,7 +274,6 @@ class DevSeedDcScansCommand extends Command
     }
 
     /**
-     * [Description for pickRandomProjects]
      * Pioche N projets distincts au hasard parmi la liste fournie.
      *
      * @param ListeProjet[] $allProjets
@@ -302,7 +291,6 @@ class DevSeedDcScansCommand extends Command
     }
 
     /**
-     * [Description for generateScanForProject]
      * Génère 1 scan complet (DcScan + dependencies + CVE + findings) pour 1 projet.
      * Retourne un resume des compteurs pour log console.
      *
@@ -388,7 +376,6 @@ class DevSeedDcScansCommand extends Command
     }
 
     /**
-     * [Description for generateFinding]
      * Cree 1 DcFinding lie a 1 DcDependency et 1 DcCve plausibles.
      * Les deps sont piochées dans POOL_DEPENDENCIES (-> mutualisation possible
      * entre scans). Les CVE sont générées avec un id unique par finding pour
@@ -419,12 +406,9 @@ class DevSeedDcScansCommand extends Command
             ->setVersion($tplDep['version']);
         $this->em->persist($dep);
 
-        /**
-         * MODIF 2026-05-11 : on pioche un cve_id dans
-         * un pool fixe au lieu de générer un id unique. La première fois
-         * qu'on rencontre ce cve_id durant le run on crée la DcCve ; sinon
-         * on réutilise celle déjà persisté (via cache local ou lookup DB
-         * pour les seeds successifs sans --clean). */
+        // Pioche dans un pool fixe (POOL_CVE_IDS) au lieu de générer un id unique : la première
+        // fois qu'on rencontre ce cve_id durant le run on crée la DcCve, sinon on réutilise celle
+        // déjà persistée (via cache local ou lookup DB pour les seeds successifs sans --clean).
         $cveId = self::POOL_CVE_IDS[array_rand(self::POOL_CVE_IDS)];
 
         $cve = $this->cveCacheById[$cveId] ?? null;
@@ -464,8 +448,8 @@ class DevSeedDcScansCommand extends Command
         // fixed_version : 70% du temps une version supérieure, 30% null (pas de fix disponible)
         $fixedVersion = null;
         if (random_int(0, 9) < 7) {
+            // Offset 0 garanti par explode, jamais vide pour les templates de version utilisés ici.
             $parts = explode('.', (string) $tplDep['version']);
-            // MODIF 2026-05-20 : offset 0 garanti par explode, jamais vide pour les templates de version utilisés ici.
             $parts[0] = (string) ((int) $parts[0] + 1);
             $fixedVersion = implode('.', $parts);
         }
@@ -481,7 +465,6 @@ class DevSeedDcScansCommand extends Command
     }
 
     /**
-     * [Description for pickWeightedSeverity]
      * Tirage pondère selon SEVERITY_DISTRIBUTION.
      *
      * @return string
@@ -502,7 +485,6 @@ class DevSeedDcScansCommand extends Command
     }
 
     /**
-     * [Description for randomSeverityForFinding]
      * Renvoie une severity à partir des compteurs deja prévus (décrémente
      * en passant). Garantit que les compteurs du scan correspondent aux
      * findings effectivement génères.

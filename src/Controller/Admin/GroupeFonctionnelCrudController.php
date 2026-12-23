@@ -24,13 +24,12 @@ use App\Entity\GroupeFonctionnel;
 /**
  * @extends AbstractCrudController<GroupeFonctionnel>
  */
-/* MODIF 2026-07-20 : restriction serveur manquante, voir UtilisateurCrudController. */
+// Restriction serveur manquante (voir UtilisateurCrudController).
 #[IsGranted('ROLE_GESTIONNAIRE', message: 'Vous ne disposez pas des droits suffisants pour accéder à cette page.', statusCode: 403)]
 class GroupeFonctionnelCrudController extends AbstractCrudController
 {
     /**
-     * [Description for __construct]
-     * emm = EntityManagerInterface
+     * Injection des dépendances du contrôleur.
      *
      * @author    Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -40,7 +39,7 @@ class GroupeFonctionnelCrudController extends AbstractCrudController
     ) {}
 
     /**
-     * [Description for getEntityFqcn]
+     * Entité gérée par ce CRUD EasyAdmin.
      *
      * @return string
      *
@@ -53,7 +52,7 @@ class GroupeFonctionnelCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for configureActions]
+     * Retire l'action Détail de la page liste.
      *
      * @param Actions $actions
      *
@@ -64,15 +63,13 @@ class GroupeFonctionnelCrudController extends AbstractCrudController
      */
     public function configureActions(Actions $actions): Actions
     {
-        // On désactive depuis la page INDEX, les pages de modification et de consultation
         return $actions
-            //->remove(Crud::PAGE_INDEX, Action::EDIT)
             ->remove(Crud::PAGE_INDEX, Action::DETAIL);
     }
 
     /**
-     * [Description for configureFilters]
-     * Ajoute un filtre de recherche
+     * Filtres disponibles sur la liste.
+     *
      * @param Filters $filters
      *
      * @return Filters
@@ -86,7 +83,7 @@ class GroupeFonctionnelCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for configureCrud]
+     * Titres des pages du CRUD.
      *
      * @param Crud $crud
      *
@@ -111,7 +108,7 @@ class GroupeFonctionnelCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for configureAssets]
+     * JS dédié à cette page CRUD.
      *
      * @param Assets $assets
      *
@@ -126,7 +123,7 @@ class GroupeFonctionnelCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for normalize]
+     * Normalise un nom de groupe fonctionnel en slug [a-z0-9_-].
      *
      * @param string $value
      *
@@ -143,7 +140,7 @@ class GroupeFonctionnelCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for listeTags]
+     * Tags distincts disponibles sur les projets, hors tags techniques (@AUCUN/aucun/test).
      *
      * @return array<int|string, mixed>
      *
@@ -152,27 +149,22 @@ class GroupeFonctionnelCrudController extends AbstractCrudController
      */
     private function listeTags(): array
     {
-        // Modifier la requête SQL pour exclure les tags indésirables
         $sql = "SELECT DISTINCT tag
                     FROM ma_moulinette.liste_projet
                     CROSS JOIN LATERAL json_array_elements_text(tags) AS tag
                     WHERE tag NOT IN ('@AUCUN', 'aucun', 'test')
                     ORDER BY tag ASC";
 
-        // Utiliser Doctrine pour exécuter la requête
         $conn = $this->emm->getConnection();
         $stmt = $conn->prepare($sql);
         $result = $stmt->executeQuery();
-
-        // Récupérer les résultats
         $results = $result->fetchAllAssociative();
 
-        // Extraire les tags des résultats
         return array_map(fn($result) => $result['tag'], $results);
     }
 
     /**
-     * [Description for configureFields]
+     * Configuration et propriétés des champs du formulaire/liste.
      *
      * @param string $pageName
      *
@@ -233,7 +225,7 @@ class GroupeFonctionnelCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for persistEntity]
+     * Normalise le nom et vérifie son unicité avant la création.
      *
      * @param EntityManagerInterface $em
      *
@@ -244,19 +236,15 @@ class GroupeFonctionnelCrudController extends AbstractCrudController
      */
     public function persistEntity(EntityManagerInterface $em, $entityInstance): void
     {
-        /* MODIF 2026-05-07 : guard instanceof. */
         // @phpstan-ignore-next-line instanceof.alwaysTrue (garde défensive EasyAdmin)
         if (!$entityInstance instanceof GroupeFonctionnel) {
             return;
         }
 
-        // Normalisation
         $clean = $this->normalize($entityInstance->getGroupeFonctionnel());
         $entityInstance->setGroupeFonctionnel($clean);
-
         $entityInstance->setDateEnregistrement(new \DateTimeImmutable());
 
-        // Vérification unicité (logique métier)
         $existing = $em->getRepository(GroupeFonctionnel::class)
             ->findOneBy(['groupeFonctionnel' => $clean,]);
 

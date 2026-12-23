@@ -18,7 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description SemgrepScanRepository]
+ * Scans Semgrep (1 scan = 1 rapport par projet/version).
  *
  * @extends ServiceEntityRepository<SemgrepScan>
  */
@@ -32,7 +32,7 @@ class SemgrepScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * Toute méthode SQL brut de cette classe catch \Throwable et délègue ici.
      *
@@ -59,7 +59,7 @@ class SemgrepScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findLatestForProject]
+     * Dernier scan Semgrep connu pour un projet/version.
      *
      * @param string $group
      * @param string $artifact
@@ -86,8 +86,6 @@ class SemgrepScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listLatestPerProject]
-     *
      * 1 ligne par (project_group, project_artifact) — le scan le plus récent, pour la page
      * d'index (liste des rapports déposés).
      *
@@ -144,8 +142,6 @@ class SemgrepScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listHistoryForProject]
-     *
      * Tous les scans d'un couple (group, artifact), toutes versions confondues, triés
      * chronologiquement — page Historique (évolution dans le temps), sur le modèle de
      * DcScanRepository::listHistoryForProject(). Mêmes compteurs dynamiques par sévérité que

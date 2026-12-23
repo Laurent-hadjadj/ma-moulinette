@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description ActivityHistorique]
+ * Agrégat annuel de l'activité (analyses, réussites) pour le tableau Activity, une ligne par année.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -38,7 +38,6 @@ class ActivityHistorique
     )]
     private int $id;
 
-    /* MODIF 2026-05-07 : NotNull → Positive/Range/PositiveOrZero (cf test). */
     #[ORM\Column(
         name: 'year',
         type: Types::INTEGER,

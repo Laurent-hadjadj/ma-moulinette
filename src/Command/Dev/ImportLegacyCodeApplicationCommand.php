@@ -24,8 +24,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description ImportLegacyCodeApplicationCommand]
- *
  * Commande de migration ponctuelle (à lancer une seule fois, lors du déploiement
  * de la page /admin/codes-applicatifs) : reprend en base les codes applicatifs
  * déjà présents dans le fichier JSON de tags métier (var/liste_code_appli.json,

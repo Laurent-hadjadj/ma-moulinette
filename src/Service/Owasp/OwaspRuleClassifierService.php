@@ -18,8 +18,6 @@ namespace App\Service\Owasp;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 /**
- * [Description OwaspRuleClassifierService]
- *
  * MODIF 27/10/2026 : nouveau service, remplace la boucle par catégorie
  * (owaspTop10=aX) + le secours par tag (owasp-aXX) de BatchCollecteOwaspController 
  * pour les VULNÉRABILITÉS uniquement
@@ -185,7 +183,6 @@ class OwaspRuleClassifierService
     ];
 
     /**
-     * [Description for allRuleKeys]
      * Toutes les clés de règle couvertes (core + findsecbugs), pour construire le paramètre `rules=` de l'appel unique `/api/issues/search`.
      *
      * @return string[]
@@ -202,7 +199,6 @@ class OwaspRuleClassifierService
     }
 
     /**
-     * [Description for ruleCount]
      * Nombre de règles locales couvrant ce référentiel (2017 ou 2021) — donnée statique (ne dépend pas d'un projet collecté), utilisée pour le callout d'information de la page OWASP.
      *
      * @param int $referential
@@ -230,7 +226,6 @@ class OwaspRuleClassifierService
     }
 
     /**
-     * [Description for classify]
      * Classe une liste brute d'issues SonarQube (`rule`, `component`, `line`, `severity`, `message`) par référentiel/catégorie/sévérité/module, avec la `source` de classification par catégorie (`core`, `findsecbugs` ou `mixed`).
      *
      * MODIF 28/10/2026 : construit en plus, dans la même boucle (pas de second
@@ -356,8 +351,6 @@ class OwaspRuleClassifierService
     }
 
     /**
-     * [Description for categoriesForRule]
-     *
      * @param string $ruleKey
      *
      * @return array{2017: string[], 2021: string[], origin: string}
@@ -380,7 +373,6 @@ class OwaspRuleClassifierService
     }
 
     /**
-     * [Description for buildRegexModules]
      * Construit les 3 regex de classification par module, à partir des mêmes paramètres (`module.frontend`/`module.backend`/`module.autre`) que BuildMeasuresRciService::buildRegexModules().
      *
      * @return array{0: string, 1: string, 2: string}
@@ -402,7 +394,6 @@ class OwaspRuleClassifierService
     }
 
     /**
-     * [Description for classifieModule]
      * Classe un chemin de fichier dans frontend/backend/autre/inconnu selon les 3 regex fournies — même logique que BuildMeasuresRciService::classifieModule().
      *
      * @param array{0: string, 1: string, 2: string} $regexModules

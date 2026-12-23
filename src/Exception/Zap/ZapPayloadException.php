@@ -16,17 +16,10 @@ declare(strict_types=1);
 namespace App\Exception\Zap;
 
 /**
- * [Description ZapPayloadException]
- * MODIF 2026-10-13 : exception parente pour toute défaillance liée au
- * payload d'un job d'ingestion ZAP (worker `app:zap:process`), sur le
- * gabarit DcPayloadException.
- *
- * Permet au worker de catcher une seule famille pour la branche "rapport
- * impossible à traiter, on requeue ou on marque failed", tout en laissant
- * la possibilité d'identifier la cause précise via le type concret.
- *
- * Hérite de \RuntimeException pour rester compatible avec les blocs
- * `catch (\RuntimeException $e)` génériques.
+ * Exception parente de toute défaillance liée au payload d'un job
+ * d'ingestion ZAP (worker `app:zap:process`), même rôle que
+ * DcPayloadException : permet au worker de catcher une seule famille tout en
+ * gardant la cause précise identifiable via le type concret.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

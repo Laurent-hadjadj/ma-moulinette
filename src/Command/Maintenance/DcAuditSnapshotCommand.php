@@ -13,8 +13,6 @@
 
 declare(strict_types=1);
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Maintenance. */
-
 namespace App\Command\Maintenance;
 
 use App\Repository\DcScanRepository;
@@ -25,9 +23,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * MODIF 2026-05-12 : commande d'audit qualité.
- *
- * Affiche un snapshot ASCII pur de l'état de la base DC :
+ * Commande d'audit qualité. Affiche un snapshot ASCII pur de l'état de la base DC :
  *   - Section A : liste des scans (id, maven_key, version, date, compteurs)
  *   - Section B : invariants compteurs (cveCountTotal == somme des severities)
  *   - Section C : groupage par projet, versions présentes, existence des
@@ -58,8 +54,6 @@ class DcAuditSnapshotCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -236,9 +230,7 @@ class DcAuditSnapshotCommand extends Command
     }
 
     /**
-     * [Description for renderSectionD]
-     * MODIF 2026-05-12 : Section D, vue
-     * groupement par archetype/parent_pom.
+     * Section D, vue groupement par archetype/parent_pom.
      *
      * D.1 : pour chaque (parent_label, parent_version) reference par >= 1
      *       app, statut "SCAN OK" (le scan archetype est en base) ou
@@ -336,7 +328,6 @@ class DcAuditSnapshotCommand extends Command
     }
 
     /**
-     * [Description for findArchetypeScan]
      * Cherche dans $rows le scan qui correspond a (label, version).
      * Match label "group:artifact" -> (project_group, project_artifact),
      * ou label "artifact" seul -> project_artifact.
@@ -372,8 +363,6 @@ class DcAuditSnapshotCommand extends Command
     }
 
     /**
-     * [Description for cap]
-     *
      * @param string|null $s
      * @param int $max
      *

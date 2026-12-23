@@ -19,10 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description DcDependency]
- *
- * MODIF 2026-05-08 : jointure ternaire scan x dependency x cve.
- * Snapshot severity/cvss au moment du scan.
+ * Jointure ternaire scan x dependency x cve. Snapshot severity/cvss au moment du scan.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -84,10 +81,9 @@ class DcFinding
     )]
     private ?string $cvssAtScan = null;
 
-    /**
-     * MODIF 2026-05-10 : 1re version safe pour ce couple (CVE, dependency), extraite du JSON DC.
-     * NULL si pas de correctif connu (CVE encore ouvert, projet abandonne) -> minore Upgrade->Mitigation
-     * dans DcExecutiveAnalyticsService::computeCveDecisions. */
+    /* 1re version "safe" pour ce couple (CVE, dependency). NULL si pas de correctif connu
+     * (CVE encore ouvert) -> influence le choix Upgrade/Mitigation dans
+     * DcExecutiveAnalyticsService::computeCveDecisions. */
     #[ORM\Column(
         name: 'fixed_version',
         type: Types::STRING,

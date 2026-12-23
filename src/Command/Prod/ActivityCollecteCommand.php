@@ -11,13 +11,6 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
-/**
- * MODIF 2026-05-24 : remplace le trio Messenger
- * (ActivityMessage / ActivityHandler / ProcessTaskHandler)
- * + ActivityYesterdaySchedule par une Command synchrone.
- * Avantages : 1 seule classe, debug direct sans queue, options CLI,
- * rattrapage auto depuis la dernière date enregistrée en base. */
-
 namespace App\Command\Prod;
 
 use App\Entity\Activity;
@@ -36,8 +29,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 /**
- * [Description ActivityCollecteCommand]
- *
  * Collecte les tâches SonarQube CE Activity depuis la dernière date enregistrée.
  *
  * Sans options : détecte la dernière date en base et rattrape en fenêtres
@@ -71,9 +62,7 @@ class ActivityCollecteCommand extends Command
         private readonly ActivityReportService $activityReportService,
         private readonly EntityManagerInterface $em,
         private readonly ClientService $client,
-        /**
-         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
-         * (cf. config/packages/monolog.yaml, channel "cron"). */
+        // Log dédié aux commandes de la crontab Docker (channel "cron").
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
         private readonly ParameterBagInterface $params,
@@ -83,8 +72,6 @@ class ActivityCollecteCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -135,8 +122,6 @@ class ActivityCollecteCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface  $input
      * @param OutputInterface $output
      *
@@ -306,7 +291,6 @@ class ActivityCollecteCommand extends Command
     }
 
     /**
-     * [Description for collectWindow]
      * Collecte et persiste les tâches pour une fenêtre [fromDate, toDate].
      *
      * @param array<string, mixed> $infos  (passage par référence pour le rapport)
@@ -414,7 +398,6 @@ class ActivityCollecteCommand extends Command
     }
 
     /**
-     * [Description for persistTask]
      * Persiste une tâche SonarQube. Retourne 'inserted', 'skipped' ou 'error'.
      *
      * @param array<string, mixed> $task

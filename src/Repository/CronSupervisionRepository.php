@@ -18,7 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description CronSupervisionRepository]
+ * État de supervision des commandes cron.
  *
  * @extends ServiceEntityRepository<CronSupervision>
  */
@@ -32,7 +32,7 @@ class CronSupervisionRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -57,7 +57,7 @@ class CronSupervisionRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findByCommandName]
+     * Dernier état de supervision connu pour une commande cron.
      *
      * @param string $commandName
      *

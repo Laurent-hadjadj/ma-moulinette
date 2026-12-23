@@ -13,9 +13,6 @@
 
 declare(strict_types=1);
 
-/* MODIF 2026-05-21 : converti depuis update_sonarqube_tags_cli.php
-   vers Symfony Command (namespace App\Command\Prod, CommandTester, LoggerInterface). */
-
 namespace App\Command\Prod;
 
 use App\Exception\SonarCommandException;
@@ -30,16 +27,11 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description UpdateSonarqubeTagsCommand]
- *
  * Met à jour les tags SonarQube des projets selon leur groupe de permissions.
  *
  * Doc complète (comportement détaillé, options, configuration, format du
  * fichier de tags métier) : mkDocs/docs/ma-moulinette/commandes/prod.md,
  * section 5.
- *
- * MODIF 2026-05-21 : conversion du script CLI
- * `update_sonarqube_tags_cli.php` (v1.1.0) en Symfony Command.
  */
 #[AsCommand(
     name: 'app:sonar:update-tags',
@@ -55,9 +47,7 @@ class UpdateSonarqubeTagsCommand extends Command
      * @param string[] $sonarTagsBusinessTagFileCandidates
      */
     public function __construct(
-        /**
-         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
-         * (cf. config/packages/monolog.yaml, channel "cron"). */
+        // Log dédié aux commandes de la crontab Docker (channel "cron").
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
         private readonly int $mamoulCliVerifyPeer,
@@ -81,8 +71,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -100,8 +88,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -184,14 +170,10 @@ class UpdateSonarqubeTagsCommand extends Command
 
         foreach ($projects as $key) {
             try {
-                /**
-                 * MODIF 2026-11-22 : la détection du groupe (déjà nécessaire pour le
-                 * tag) sert aussi de critère de périmètre — un seul appel API
-                 * /api/permissions/groups par projet (au lieu de 2 : archive + groupe
-                 * interrogeaient déjà la même route séparément). Avec un périmètre
-                 * explicite (sonar_tags.target_groups), getProjectGroup() ne peut
-                 * renvoyer qu'un groupe de cette liste (ou null) — un $groupName non
-                 * null y figure donc toujours forcément. */
+                // La détection du groupe sert aussi de critère de périmètre : un seul appel
+                // /api/permissions/groups par projet (au lieu de 2 appels séparés archive + groupe).
+                // Avec un périmètre explicite (sonar_tags.target_groups), getProjectGroup() ne peut
+                // renvoyer qu'un groupe de cette liste ou null.
                 $groups    = $this->fetchProjectGroups($sonarUrl, $auth, $sslConfig, $proxyConfig, $key, $debug, $io);
                 $groupData = $this->getProjectGroup($groups);
                 $groupName = $groupData['name'] ?? null;
@@ -222,14 +204,9 @@ class UpdateSonarqubeTagsCommand extends Command
 
                 $this->setProjectTags($sonarUrl, $auth, $sslConfig, $proxyConfig, $key, $finalTags, $dryRun, $debug, $io);
 
-                /**
-                 * MODIF 2026-11-22 : compteurs incrémentés seulement APRÈS le succès
-                 * de l'appel de tag ci-dessus — pas avant. Un projet dont le clean
-                 * "aucun" passe mais dont le retag échoue (403 "Insufficient privileges"
-                 * SonarQube, ex. permission manquante) tombait dans le catch ci-dessous
-                 * SANS annuler l'incrément déjà fait, et se retrouvait compté "Tagué"
-                 * dans le résumé final alors que son tag de groupe n'avait en réalité
-                 * jamais été appliqué. */
+                // Compteurs incrémentés seulement APRÈS le succès de l'appel de tag ci-dessus :
+                // sinon un retag en échec (403 SonarQube, permission manquante) tombe dans le
+                // catch ci-dessous mais reste compté "Tagué" dans le résumé final.
                 if ($isArchived) {
                     $archive++;
                 } elseif ($groupData !== null) {
@@ -251,13 +228,8 @@ class UpdateSonarqubeTagsCommand extends Command
             }
         }
 
-        /* MODIF 2026-05-24 : chemin var/ + méthode protégée mockable. */
         $mappingFile = 'var/mapping_projets_groupes.json';
-        /**
-         * MODIF 2026-07-21 : cette écriture était inconditionnelle — le fichier
-         * était donc bien réécrit sur disque même en --dry-run, alors que l'option
-         * annonce explicitement "aucune modification réelle" (seuls les appels de
-         * tag SonarQube étaient jusqu'ici simulés). */
+        // --dry-run doit aussi couvrir cette écriture, pas seulement les appels de tag SonarQube.
         if ($dryRun) {
             $io->text(sprintf('  [DRY-RUN] Mapping non écrit : %s', $mappingFile));
         } else {
@@ -285,7 +257,10 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for buildSslConfig]
+     * verify_peer/verify_host sont typés int non-nullables (résolus par Symfony via
+     * %env(int:MAMOUL_CLI_VERIFY_*)%, qui échoue au démarrage si absents) : un "?: 0"
+     * ne serait qu'une réécriture de la même valeur, pas un vrai fallback. Voir
+     * docker/.env.template pour les valeurs par défaut réellement sûres.
      *
      * @return array{verify_peer: int, verify_host: int, ciphers: non-empty-string}
      *
@@ -294,13 +269,6 @@ class UpdateSonarqubeTagsCommand extends Command
      */
     private function buildSslConfig(): array
     {
-        /**
-         * MODIF 2026-07-21 : verify_peer/verify_host sont typés int non-nullables
-         * (résolus par Symfony via %env(int:MAMOUL_CLI_VERIFY_*)%, qui échoue au
-         * démarrage si la variable est absente) — un "?: 0" ici ne pouvait donc
-         * jamais retomber sur un défaut sûr, il ne faisait que réécrire la même
-         * valeur en donnant l'illusion trompeuse d'un fallback. Voir
-         * docker/.env.template pour les valeurs par défaut réellement sûres. */
         return [
             'verify_peer' => $this->mamoulCliVerifyPeer,
             'verify_host' => $this->mamoulCliVerifyHost,
@@ -309,8 +277,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for buildProxyConfig]
-     *
      * @return array{use_proxy: int, proxy_url: string, proxy_userpwd: string, no_proxy: string[]}
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -331,8 +297,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for sanitizeTag]
-     *
      * @param string $tag
      *
      * @return string
@@ -394,8 +358,7 @@ class UpdateSonarqubeTagsCommand extends Command
                 continue;
             }
             $mavenKey  = trim((string) ($row['project_key'] ?? ''));
-            // MODIF 2026-11-25 : alias "code_appli" (double "p") ajouté - le fichier
-            // réel fourni par l'export externe utilise cette forme, pas "code_apli".
+            // "code_appli" (double "p") : alias accepté, l'export externe utilise cette forme.
             $codeAppli = trim((string) ($row['code_apli'] ?? $row['code_appli'] ?? ''));
             if ($mavenKey === '' || $codeAppli === '') {
                 continue;
@@ -407,7 +370,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for callApi]
      * Appel cURL vers l'API SonarQube.
      * Protected pour permettre le mock dans les tests.
      *
@@ -508,8 +470,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for getAllProjects]
-     *
      * @param string $sonarUrl
      * @param string $auth
      * @param bool $debug
@@ -560,8 +520,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for setProjectTag]
-     *
      * @param string $sonarUrl
      * @param string $auth
      * @param array{verify_peer: int, verify_host: int, ciphers: non-empty-string} $sslConfig
@@ -592,8 +550,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for setProjectTags]
-     *
      * Variante de setProjectTag() pour plusieurs tags combinés en un seul
      * appel (ex. tag de groupe + tag métier, phase 3) : l'API SonarQube
      * remplace la liste complète des tags d'un projet à chaque appel, donc
@@ -644,8 +600,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for fetchProjectGroups]
-     *
      * Récupère la liste brute des groupes de permissions d'un projet.
      * Point d'entrée API unique, réutilisé par getProjectGroup() et
      * isArchivedProject() (auparavant 2 appels séparés vers la même route).
@@ -687,30 +641,17 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for getProjectGroup]
-     *
      * Détermine le groupe "projet" parmi les groupes déjà récupérés via
      * fetchProjectGroups() : celui dont le nom figure exactement dans
-     * `sonar_tags.target_groups` (recherche directe par nom).
+     * `sonar_tags.target_groups`. Périmètre vide = aucun groupe ne peut jamais
+     * matcher, donc toujours null.
      *
-     * MODIF 2026-11-22 : l'ancien critère de repli (permissions
-     * {codeviewer,securityhotspotadmin,user} + marqueur de description
-     * "2021", utilisé pour deviner le "bon" groupe quand aucune liste
-     * explicite n'existait) a été retiré — les groupes cibles sont
-     * désormais toujours explicites, cette convention de nommage n'a plus
-     * d'utilité. Périmètre vide = aucun groupe ne peut jamais matcher, donc
-     * toujours null (voir le docblock de la classe pour ce que ça implique
-     * côté appelant).
-     *
-     * BUG CORRIGÉ 2026-11-22 :
-     * `/api/permissions/groups` renvoie TOUJOURS tous les groupes de
-     * l'instance SonarQube (pas seulement ceux qui ont un droit sur ce
-     * projet précis) — `permissions` est un tableau VIDE pour un groupe qui
-     * n'a en réalité aucun droit sur ce projet. Sans la vérification
-     * `$permissions !== []` ci-dessous, un projet dont le vrai groupe est
-     * hors périmètre se faisait rattacher au premier groupe du périmètre
-     * trouvé dans la liste malgré un tableau `permissions` vide pour ce groupe —
-     * c'est-à-dire un groupe auquel le projet n'appartient en réalité pas du tout.
+     * `/api/permissions/groups` renvoie TOUJOURS tous les groupes de l'instance
+     * SonarQube, pas seulement ceux qui ont un droit sur ce projet précis —
+     * `permissions` est un tableau VIDE pour un groupe sans droit réel dessus.
+     * Sans la vérification `$permissions !== []` ci-dessous, un projet dont le
+     * vrai groupe est hors périmètre se rattacherait au premier groupe du
+     * périmètre trouvé dans la liste, même sans aucun droit réel sur ce groupe.
      *
      * @param array<int, array{name?: string, permissions?: string[], description?: string}> $groups
      *
@@ -732,8 +673,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for writeMappingFile]
-     *
      * Écriture du fichier de mapping — méthode protégée pour permettre le mock en tests.
      *
      * @param string $path
@@ -750,8 +689,6 @@ class UpdateSonarqubeTagsCommand extends Command
     }
 
     /**
-     * [Description for isArchivedProject]
-     *
      * Détermine si un projet est archivé parmi les groupes déjà récupérés
      * via fetchProjectGroups().
      *

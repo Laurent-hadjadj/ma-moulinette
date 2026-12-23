@@ -11,8 +11,6 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Prod. */
-
 namespace App\Command\Prod;
 
 use App\Entity\DcProcessingQueue;
@@ -30,9 +28,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description DependencyCheckProcessCommand]
- *
- * MODIF 2026-05-08 : worker court de traitement de la queue OWASP DependencyCheck.
+ * Worker court de traitement de la queue OWASP DependencyCheck.
  *
  * Pourquoi un process court (pas un long-running Messenger) :
  *  - retour d'experience utilisateur : Messenger long-running fuit en mémoire.
@@ -75,23 +71,18 @@ class DependencyCheckProcessCommand extends Command
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly DcProcessingQueueRepository $queueRepository,
-        /**
-         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
-         * (cf. config/packages/monolog.yaml, channel "cron"). */
+        // Log dédié aux commandes de la crontab Docker (channel "cron").
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
         private readonly CronSupervisionGuard $cronGuard,
-        // MODIF 2026-05-08 : injection de l'Ingester metier.
-        // Optionnel : si null (cas tests Unit pre-phase-2), on bascule sur le
-        // comportement legacy (juste validation).
+        // Optionnel : si null (cas tests Unit pré-phase-2), bascule sur le comportement
+        // legacy (juste validation, sans Ingester métier).
         private readonly ?DependencyCheckIngester $ingester = null,
     ) {
         parent::__construct();
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -124,8 +115,6 @@ class DependencyCheckProcessCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -156,8 +145,6 @@ class DependencyCheckProcessCommand extends Command
     }
 
     /**
-     * [Description for runOneShot]
-     *
      * Execution one-shot (cron classique).
      *
      * @param SymfonyStyle $io
@@ -193,19 +180,13 @@ class DependencyCheckProcessCommand extends Command
 
         $this->printSummary($io, $totals);
 
-        /**
-         * MODIF 2026-07-21 : le code retour ignorait totals['failed'] — un rapport
-         * passé en status=failed définitif (après MAX_ATTEMPTS) ne remontait
-         * jamais comme échec côté cron/supervision, alors que le worker avait bien
-         * détecté et enregistré l'échec. Sans effet sur la planification (Supercronic
-         * ne fait rien de spécial sur un code non nul, il relance à la minute
-         * suivante quoi qu'il arrive) — seule la visibilité du log change. */
+        // Un rapport en status=failed définitif (après MAX_ATTEMPTS) doit remonter comme échec
+        // côté cron/supervision, même si Supercronic relance à la minute suivante quoi qu'il
+        // arrive : seule la visibilité du log change.
         return $totals['failed'] > 0 ? Command::FAILURE : Command::SUCCESS;
     }
 
     /**
-     * [Description for runWatch]
-     *
      * Execution en boucle (dev only).
      *
      * @param SymfonyStyle $io
@@ -246,8 +227,6 @@ class DependencyCheckProcessCommand extends Command
     }
 
     /**
-     * [Description for processOneBatch]
-     *
      * Réclame et traite un batch.
      *
      * @param SymfonyStyle $io
@@ -360,13 +339,9 @@ class DependencyCheckProcessCommand extends Command
     }
 
     /**
-     * [Description for processOne]
-     *
-     * Traitement d'UN rapport.
-     *
-     * MODIF 2026-05-08 :
-     *   - si Ingester injecte : délègue tout le pipeline metier (parse + dedup +
-     *     creation scan + findings) avec idempotence par (projet, version, scan_date).
+     * Traitement d'UN rapport :
+     *   - si Ingester injecté : délègue tout le pipeline métier (parse + dedup +
+     *     création scan + findings) avec idempotence par (projet, version, scan_date).
      *   - sinon : fallback sur la validation light (compatibilité tests Unit phase 1).
      *
      * @param DcProcessingQueue $entry
@@ -433,8 +408,6 @@ class DependencyCheckProcessCommand extends Command
     }
 
     /**
-     * [Description for printSummary]
-     *
      * @param SymfonyStyle $io
      * @param array{done: int, failed: int, requeued: int} $totals
      *
@@ -454,8 +427,6 @@ class DependencyCheckProcessCommand extends Command
     }
 
     /**
-     * [Description for logHeartbeatIfDue]
-     *
      * Preuve de vie throttlée : la commande tourne chaque minute via la
      * crontab mais ne journalise rien quand la queue est vide, donc
      * cron.log n'apparaît jamais tant qu'aucun rapport n'a été ingéré. Log
@@ -478,8 +449,6 @@ class DependencyCheckProcessCommand extends Command
     }
 
     /**
-     * [Description for isHeartbeatDue]
-     *
      * @param int $minute
      *
      * @return bool

@@ -16,17 +16,13 @@ namespace App\Controller\HealthCheck;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\{JsonResponse, Request};
 use Symfony\Component\Routing\Attribute\Route;
-/**
- * MODIF 2026-05-05 : programme sur l'interface
- * RateLimiterFactoryInterface (la classe concrete final RateLimiterFactory n'est pas mockable).
- * Le service autowire `limiter.healthcheck` implémente l'interface. */
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Psr\Log\LoggerInterface;
 use App\Service\HealthCheckService;
 
 /**
- * [Description HealthCheckController]
+ * Endpoint public de healthcheck (supervision externe).
  */
 class HealthCheckController extends AbstractController
 {
@@ -34,6 +30,7 @@ class HealthCheckController extends AbstractController
     private const MESSAGE_PUBLIC_INDISPONIBLE = 'Le service est temporairement indisponible.';
 
     public function __construct(
+        // RateLimiterFactoryInterface : la classe concrète RateLimiterFactory est final, donc non mockable.
         #[Autowire(service: 'limiter.healthcheck')]
         private RateLimiterFactoryInterface $healthcheckLimiter,
         private HealthCheckService $healthCheckService,
@@ -41,8 +38,8 @@ class HealthCheckController extends AbstractController
     ) {}
 
     /**
-     * [Description for status]
-     * Page de healthCheck
+     * Healthcheck : rate-limité par IP, puis délègue à HealthCheckService. Réponse
+     * publique volontairement générique (le détail va dans les journaux).
      *
      * @param Request $request
      *
@@ -54,7 +51,6 @@ class HealthCheckController extends AbstractController
     #[Route('/api/public/healthcheck/status', name: 'healthcheck_status', methods: ['GET'])]
     public function status(Request $request): JsonResponse
     {
-        // Rate limiting
         $key = $request->getClientIp() ?? 'anonymous';
         $limiter = $this->healthcheckLimiter->create($key);
 
@@ -68,7 +64,6 @@ class HealthCheckController extends AbstractController
             ], 429);
         }
 
-        // Healthcheck métier
         $errors = $this->healthCheckService->check();
 
         if (empty($errors)) {

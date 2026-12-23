@@ -14,21 +14,11 @@
 namespace App\Security;
 
 /**
- * [Description CspNonceProvider]
- *
  * Une seule valeur de nonce par requête, partagée entre le rendu Twig
- * (App\Twig\NonceAwareImportMapRenderer, injectée dans les balises <script>
- * inline d'asset-mapper) et l'en-tête Content-Security-Policy
- * (App\EventSubscriber\SecurityHeadersSubscriber) — les deux doivent porter
- * la même valeur pour que le navigateur autorise les scripts inline.
- *
- * asset-mapper rend `<script type="importmap">` et le point d'entrée
- * `<script type="module">import '...'</script>` en INLINE (vérifié dans
- * Symfony\Component\AssetMapper\ImportMap\ImportMapRenderer::render(), pas
- * de balise <script src="...">) — une CSP `script-src 'self'` sans nonce ni
- * `'unsafe-inline'` bloque donc silencieusement tout JS applicatif en
- * production/recette (où la CSP est active), sans aucune trace dans l'onglet
- * Réseau des DevTools (le blocage a lieu avant toute requête HTTP).
+ * (App\Twig\NonceAwareImportMapRenderer) et l'en-tête Content-Security-Policy
+ * (App\EventSubscriber\SecurityHeadersSubscriber, qui détaille le pourquoi) —
+ * les deux doivent porter la même valeur pour que le navigateur autorise les
+ * scripts inline générés par asset-mapper.
  *
  * @author      Laurent HADJADJ <laurent_h@me.com>
  * @copyright   Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -38,8 +28,6 @@ class CspNonceProvider
     private ?string $nonce = null;
 
     /**
-     * [Description for getNonce]
-     *
      * @return string
      *
      * @author      Laurent HADJADJ <laurent_h@me.com>

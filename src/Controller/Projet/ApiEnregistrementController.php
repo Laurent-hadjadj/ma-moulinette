@@ -23,24 +23,18 @@ use App\Entity\{Historique, CleanCode};
 use App\Service\GetSonarVersionService;
 
 /**
- * [Description ApiEnregistrementController]
+ * API d'enregistrement : copie les valeurs déjà affichées dans le DOM (peinture.js)
+ * vers la table historique, en un seul payload (/api/secure/enregistrement).
  */
 class ApiEnregistrementController extends AbstractController
 {
     use AppUserAware;
 
-    /** Définition des constantes */
     private static string $europeParis = "Europe/Paris";
     private static string $erreur400 = "La requête est incorrecte (Erreur 400).";
     private static string $erreur403 = "Vous devez avoir le rôle COLLECTE pour réaliser cette action (Erreur 403).";
     private static string $loggerE403 = "[Enregistrement] 🚫 Accès refusé pour l'utilisateur (pas le rôle ROLE_COLLECTE).";
 
-    /**
-     * [Description for __construct]
-     *
-     * @author    Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
     public function __construct(
         private EntityManagerInterface $em,
         private LoggerInterface $logger,
@@ -48,8 +42,7 @@ class ApiEnregistrementController extends AbstractController
     ) {}
 
     /**
-     * [Description for enregistrement]
-     * Enregistrement des données du projet
+     * Enregistrement des données du projet.
      *
      * @param Request $request
      *
@@ -65,10 +58,8 @@ class ApiEnregistrementController extends AbstractController
 
         $user = $this->appUser();
 
-        /** On instancie l'entityRepository */
         $historiqueRepos = $this->em->getRepository(Historique::class);
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->error(self::$loggerE403, ['user' => $user]);
 
@@ -79,10 +70,8 @@ class ApiEnregistrementController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On décode le body. */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if ($data === null) {
             $this->logger->error(
                 "[Enregistrement] ❌ Requête invalide : clé 'data' manquante ou JSON mal formé.",
@@ -96,29 +85,20 @@ class ApiEnregistrementController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On créé un objet date Immutable, avec la date courante. */
         $dateEnregistrement = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel();
 
-        /* MODIF 2026-10-08 : Récupération de la version du serveur sonarqube */
         $getVersionSonar = $this->getSonarVersionService->getSonarQubeVersion();
         $sonarqube_server_version = (empty($getVersionSonar) || is_array($getVersionSonar)) ? 'inconnu' : $getVersionSonar;
 
-        /**
-         * MODIF 2026-05-17 : lecture depuis clean_code pour
-         * alimenter les colonnes historique (retro-compatible : null si pas de collecte). */
+        // Colonnes clean_code -> historique, rétro-compatible : null si pas de collecte.
         $cleanCodeRepos = $this->em->getRepository(CleanCode::class);
         $cleanCodeResult = $cleanCodeRepos->selectCleanCode(['maven_key' => $data->maven_key]);
         $cc = (!empty($cleanCodeResult['liste'])) ? $cleanCodeResult['liste'][0] : [];
 
         try {
-            /**
-             * MODIF 2026-07-23 : $json valait auparavant toujours [] — actuator_info
-             * n'était donc jamais persisté par ce chemin d'enregistrement interactif
-             * (seul le batch/cron CollecteController écrivait réellement dans cette
-             * colonne). Même pattern de décodage que logger_breakdown ci-dessous. */
+            // Même pattern de décodage que logger_breakdown ci-dessous.
             $json = [];
             if (property_exists($data, 'actuator_info') && is_object($data->actuator_info)) {
                 $encoded = json_encode($data->actuator_info);
@@ -159,9 +139,7 @@ class ApiEnregistrementController extends AbstractController
                 'bugs' => $data->bugs,
                 'vulnerabilities' => $data->vulnerabilities,
                 'code_smells' => $data->code_smells,
-                /**
-                 * MODIF 2026-10-06 : répartition par portée SonarQube (MAIN/TEST),
-                 * même flux que les autres indicateurs (DOM -> payload, pas de relecture serveur). */
+                // Répartition par portée SonarQube (MAIN/TEST), même flux DOM -> payload que les autres indicateurs.
                 'scope_main' => $data->scope_main ?? null,
                 'scope_test' => $data->scope_test ?? null,
                 'bug_scope_main' => $data->bug_scope_main ?? null,
@@ -185,9 +163,7 @@ class ApiEnregistrementController extends AbstractController
                 'code_smell_major' => $data->code_smell_major,
                 'code_smell_minor' => $data->code_smell_minor,
                 'code_smell_info' => $data->code_smell_info,
-                /**
-                 * MODIF 2026-10-11 : ?? null — la ligne anomalie peut ne jamais avoir
-                 * existé (aucune collecte), pas seulement "module inconnu = 0". */
+                // ?? null : la ligne anomalie peut ne jamais avoir existé (aucune collecte), pas seulement "module inconnu = 0".
                 'repartition_frontend' => $data->repartition_frontend ?? null,
                 'repartition_backend' => $data->repartition_backend ?? null,
                 'repartition_autre' => $data->repartition_autre ?? null,
@@ -208,17 +184,12 @@ class ApiEnregistrementController extends AbstractController
                 'menace_potentielle_reviewed_high' => $data->menace_potentielle_reviewed_high,
                 'menace_potentielle_reviewed_medium' => $data->menace_potentielle_reviewed_medium,
                 'menace_potentielle_reviewed_low' => $data->menace_potentielle_reviewed_low,
-                /**
-                 * MODIF 2026-05-06 : nouveaux champs propages depuis ApiPeintureController
-                 * via window.peintureData (cf. peinture.js + enregistrement.js).
-                 * Tous en `?? null` pour rester retro-compatible si le
-                 * payload JS n'envoie pas le champ (anciennes versions du client). */
+                // Champs propagés depuis ApiPeintureController via window.peintureData (peinture.js + enregistrement.js) ;
+                // `?? null` pour rester rétro-compatible si le payload JS ne les envoie pas (anciens clients).
                 'alert_status' => $data->alert_status ?? null,
                 'statements' => $data->statements ?? null,
-                /**
-                 * MODIF 2026-05-06 : ApiPeintureController pre-parse ncloc_language_distribution
-                 * en array (pour l'affichage des langages dans la modale Ajouter).
-                 * Mais la colonne historique attend un string format SonarQube "java=12345;js=3000". On reconstitue. */
+                // ApiPeintureController pré-parse ncloc_language_distribution en array pour l'affichage ;
+                // la colonne historique attend le format string SonarQube "java=12345;js=3000", on le reconstitue.
                 'ncloc_language_distribution' => self::serializeLanguageDistribution($data->ncloc_language_distribution ?? null),
                 /* Commentaires */
                 'comment_lines' => $data->comment_lines ?? null,
@@ -285,10 +256,8 @@ class ApiEnregistrementController extends AbstractController
                 /* Hotspots */
                 'security_hotspots' => $data->security_hotspots ?? null,
                 'security_hotspots_reviewed' => $data->security_hotspots_reviewed ?? null,
-                /**
-                 * MODIF 2026-05-06 : nouveaux champs propagés depuis ApiPeintureController via window.peintureData
-                 * Counts NoSonar et To.do par langage,  `suppress_warning` est deja mappé (legacy total) — on le laisse pour
-                 * compatibilité, le payload peinture l’écrasera. */
+                // Counts NoSonar/To.do par langage, propagés depuis ApiPeintureController via window.peintureData ;
+                // `suppress_warning` (legacy total) est déjà mappé plus haut, laissé pour compatibilité.
                 'java_no_sonar' => $data->java_no_sonar ?? null,
                 'python_no_sonar' => $data->python_no_sonar ?? null,
                 'php_no_sonar' => $data->php_no_sonar ?? null,
@@ -302,9 +271,7 @@ class ApiEnregistrementController extends AbstractController
                 'javascript_todo' => $data->javascript_todo ?? null,
                 'typescript_todo' => $data->typescript_todo ?? null,
                 'ruby_todo' => $data->ruby_todo ?? null,
-                /**
-                 * MODIF 2026-05-17 : indicateurs SonarQube 10+
-                 * lus depuis clean_code (null si pas encore collectés). */
+                // Indicateurs SonarQube 10+ lus depuis clean_code (null si pas encore collectés).
                 'cc_consistent' => isset($cc['cc_consistent']) ? (int) $cc['cc_consistent'] : null,
                 'cc_intentional' => isset($cc['cc_intentional']) ? (int) $cc['cc_intentional'] : null,
                 'cc_adaptable' => isset($cc['cc_adaptable']) ? (int) $cc['cc_adaptable'] : null,
@@ -320,10 +287,8 @@ class ApiEnregistrementController extends AbstractController
                 'owasp_top10' => isset($cc['owasp_top10']) ? (int) $cc['owasp_top10'] : null,
                 'sans_top25' => isset($cc['sans_top25']) ? (int) $cc['sans_top25'] : null,
                 'cwe' => isset($cc['cwe']) ? (int) $cc['cwe'] : null,
-                /**
-                 * MODIF 2026-10-06 : RCI suit le même flux que les autres indicateurs
-                 * (anomalie, nosonar, mesures...) — les valeurs sont chargées dans le DOM par peinture.js,
-                 * puis enregistrement.js les relit et les envoie dans le payload. */
+                // RCI suit le même flux que les autres indicateurs : chargé dans le DOM par peinture.js,
+                // relu et envoyé dans le payload par enregistrement.js.
                 'rci_indicator' => $data->rci_indicator ?? null,
                 'rci_rating' => $data->rci_rating ?? null,
                 'rci_ncloc' => $data->rci_ncloc ?? null,
@@ -372,23 +337,19 @@ class ApiEnregistrementController extends AbstractController
                 }
             }
 
-            /**
-             * MODIF 2026-05-15 : propagation du breakdown logger (level × framework) vers historique.logger_breakdown.
-             * Le payload JS contient `logger_breakdown` (cf data.breakdown
-             * retourné par /api/secure/collecte/logger). Null si plugin v1.x
-             * ou collecte non lancée. */
+            // Breakdown logger (level × framework) vers historique.logger_breakdown ; cf. data.breakdown
+            // retourné par /api/secure/collecte/logger. Null si plugin v1.x ou collecte non lancée.
             $loggerBreakdown = null;
             if (property_exists($data, 'logger_breakdown') && is_object($data->logger_breakdown)) {
                 $encodedBreakdown = json_encode($data->logger_breakdown);
                 $loggerBreakdown = $encodedBreakdown === false ? null : json_decode($encodedBreakdown, true);
             } elseif (property_exists($data, 'logger_breakdown') && is_array($data->logger_breakdown)) {
                 $loggerBreakdown = $data->logger_breakdown;
-                // MODIF 2026-05-26 : else terminal requis par S126 (logger_breakdown absent ou null = plugin v1.x).
+                // else terminal requis par la règle Sonar S126.
             } else {
                 $this->logger->debug('[Enregistrement] 🔍 logger_breakdown absent ou null (plugin v1.x ou collecte non lancée).');
             }
 
-            /** Enregistrement dans le table historique */
             $historique = $historiqueRepos->insertHistoriqueAjoutProjet($map, $json, $loggerBreakdown);
             if ($historique['code'] != 200 && $historique['code'] != 23505) {
                 $this->logger->error("[Enregistrement] ❌ Échec de la requête insertHistoriqueAjoutProjet.", [
@@ -426,13 +387,11 @@ class ApiEnregistrementController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** Tout va bien ! */
         return new JsonResponse(['code' => 200], Response::HTTP_OK);
     }
 
     /**
-     * [Description for serializeLanguageDistribution]
-     * MODIF 2026-05-06 : Reserialise ncloc_language_distribution au format string SonarQube
+     * Resérialise ncloc_language_distribution au format string SonarQube
      * "java=12345;js=3000" pour insertion dans la colonne historique (TEXT).
      *
      * Cas d'entrée :
