@@ -344,6 +344,61 @@ class DependencyCheckPageControllerTest extends TestCase
     }
 
     /**
+     * MODIF 2026-12-23 : colonne "Socle" - légende limitée aux socles distincts présents dans
+     * l'historique, et pastille associée au bon id de scan (2 scans sur 2 versions de socle
+     * différentes doivent produire 2 entrées de légende distinctes).
+     */
+    public function testHistoryBuildsSocleLegendAndPerScanColor(): void
+    {
+        $this->analyticsMode();
+        $this->scanRepo->method('listHistoryForProject')->willReturn([
+            'code' => 200,
+            'liste' => [
+                [
+                    'id'                   => 1,
+                    'scan_date'            => new \DateTimeImmutable('2026-01-01'),
+                    'project_version'      => '1.0.0',
+                    'dep_count_total'      => 10,
+                    'dep_count_vulnerable' => 3,
+                    'cve_count_critical'   => 2,
+                    'cve_count_high'       => 3,
+                    'cve_count_medium'     => 1,
+                    'cve_count_low'        => 0,
+                    'parent_label'         => 'fr.ma-moulinette:socle-parent',
+                    'parent_version'       => '4.2.2-RELEASE',
+                ],
+                [
+                    'id'                   => 2,
+                    'scan_date'            => new \DateTimeImmutable('2026-02-01'),
+                    'project_version'      => '1.1.0',
+                    'dep_count_total'      => 12,
+                    'dep_count_vulnerable' => 4,
+                    'cve_count_critical'   => 1,
+                    'cve_count_high'       => 2,
+                    'cve_count_medium'     => 3,
+                    'cve_count_low'        => 1,
+                    'parent_label'         => null,
+                    'parent_version'       => null,
+                ],
+            ],
+        ]);
+
+        $capturedCtx = [];
+        $this->twig->method('render')->willReturnCallback(function ($template, $ctx) use (&$capturedCtx) {
+            $capturedCtx = $ctx;
+            return '<html>ok</html>';
+        });
+
+        $response = $this->controller->history(self::GROUP, self::ARTIFACT, Request::create('/'));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertCount(1, $capturedCtx['socle_legend']);
+        $this->assertSame('fr.ma-moulinette:socle-parent', $capturedCtx['socle_legend'][0]['label']);
+        $this->assertSame('4.2.2', $capturedCtx['socle_par_scan_id'][1]['version_simple']);
+        $this->assertArrayNotHasKey(2, $capturedCtx['socle_par_scan_id']);
+    }
+
+    /**
      * MODIF 2026-11-30 : regroupement par jour calendaire - plusieurs scans le même jour pour la même
      * version (CI relancée plusieurs fois par jour) ne doivent produire qu'UNE seule ligne (le dernier scan du jour), avec le bon compteur de scans réels.
      */
@@ -619,6 +674,54 @@ class DependencyCheckPageControllerTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('application/pdf', $response->headers->get('Content-Type') ?? '');
+    }
+
+    /**
+     * MODIF 2026-12-23 : pastille socle du tableau Identification - calculée seulement quand le
+     * scan porte un parent_label/parent_version, transmise au PDF sous 'socle_scan'.
+     */
+    public function testProjetPdfPassesSocleScanWhenParentKnown(): void
+    {
+        $this->analyticsMode();
+        $scan = $this->makeDcScan([
+            'parent_label'   => 'fr.ma-moulinette:socle-parent',
+            'parent_version' => '4.2.2-RELEASE',
+        ]);
+        $this->scanRepo->method('findLatestForProject')->willReturn($scan);
+        $this->findingRepo->method('listForScan')->willReturn(['code' => 200, 'liste' => []]);
+
+        $capturedData = [];
+        $this->pdfService->method('generateDcPdf')->willReturnCallback(
+            function (array $data) use (&$capturedData): string {
+                $capturedData = $data;
+                return '%PDF-1.4 fake';
+            }
+        );
+
+        $this->controller->projetPdf(self::GROUP, self::ARTIFACT, self::VERSION, Request::create('/'));
+
+        $this->assertSame('4.2.2', $capturedData['socle_scan']['version_simple']);
+        $this->assertSame('fr.ma-moulinette:socle-parent', $capturedData['socle_scan']['label']);
+    }
+
+    public function testProjetPdfPassesNullSocleScanWhenParentUnknown(): void
+    {
+        $this->analyticsMode();
+        $scan = $this->makeDcScan(); // parent_label/parent_version null par défaut
+        $this->scanRepo->method('findLatestForProject')->willReturn($scan);
+        $this->findingRepo->method('listForScan')->willReturn(['code' => 200, 'liste' => []]);
+
+        $capturedData = [];
+        $this->pdfService->method('generateDcPdf')->willReturnCallback(
+            function (array $data) use (&$capturedData): string {
+                $capturedData = $data;
+                return '%PDF-1.4 fake';
+            }
+        );
+
+        $this->controller->projetPdf(self::GROUP, self::ARTIFACT, self::VERSION, Request::create('/'));
+
+        $this->assertNull($capturedData['socle_scan']);
     }
 
     public function testProjetPdfRedirectsWhenNoScanFound(): void

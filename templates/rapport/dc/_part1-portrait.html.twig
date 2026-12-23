@@ -72,6 +72,15 @@
                     <td class="label">Group ID</td>
                     <td>{{ data.project_group }}</td>
                 </tr>
+                {% if data.socle_scan is defined and data.socle_scan is not null %}
+                <tr>
+                    <td class="label">Socle</td>
+                    <td>
+                        <span class="socle-pastille" style="background-color: {{ data.socle_scan.color }};"></span>
+                        {{ data.socle_scan.version_simple }} ({{ data.socle_scan.label }})
+                    </td>
+                </tr>
+                {% endif %}
                 <tr>
                     <td class="label">Version</td>
                     <td>{{ data.project_version }}</td>
