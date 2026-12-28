@@ -1,0 +1,40 @@
+# Surcharge de PUBLICATION de la démonstration. Elle n'est ajoutée automatiquement (deployer-demo.sh, restaurer-demo.sh)
+# que si DEMO_HOTE est défini dans docker/demo/.env. Sans elle, la démo reste publiée sur 127.0.0.1:8081 seulement.
+#
+# Elle fait trois choses, et rien d'autre :
+#   1. rattache nginx au réseau du reverse proxy (pour qu'il joigne « nginx-ma-moulinette-demo:80 ») ;
+#   2. rattache php-fpm au réseau de SonarQube (pour l'interroger par son nom interne, jamais par Internet) ;
+#   3. déclare le nom public de la démo (hôtes de confiance, origines autorisées, adresse du site).
+#
+# Pourquoi un fichier à part : « docker compose up --force-recreate » du déploiement recrée les conteneurs avec les seuls
+# fichiers listés ; des réseaux ajoutés à la main seraient perdus à chaque déploiement.
+#
+# Variables (docker/demo/.env, ignoré par git ; aucune adresse ni aucun secret dans ce fichier) :
+#   DEMO_HOTE           nom public de la démo, sans « https:// »                    (obligatoire pour activer ce fichier)
+#   DEMO_RESEAU_PROXY   réseau Docker partagé avec le reverse proxy                 (défaut : proxy)
+#   DEMO_RESEAU_SONAR   réseau Docker partagé avec SonarQube                        (défaut : sonarqube)
+# Les deux réseaux doivent déjà exister (réseaux externes) : demo_reseaux_publication le vérifie avant le démarrage.
+services:
+  nginx-demo:
+    networks:
+      - demo-net
+      - proxy-externe
+
+  php-fpm-demo:
+    environment:
+      - TRUST_HOST1=${DEMO_HOTE:-localhost}
+      - TRUST_HOST2=127.0.0.1
+      - APP_ALLOWED_ORIGINS=${DEMO_HOTE:-localhost},127.0.0.1
+      - CGU_URL_SITE=https://${DEMO_HOTE:-localhost}
+      - DEFAULT_URI=https://${DEMO_HOTE:-localhost}
+    networks:
+      - demo-net
+      - sonar-externe
+
+networks:
+  proxy-externe:
+    external: true
+    name: ${DEMO_RESEAU_PROXY:-proxy}
+  sonar-externe:
+    external: true
+    name: ${DEMO_RESEAU_SONAR:-sonarqube}

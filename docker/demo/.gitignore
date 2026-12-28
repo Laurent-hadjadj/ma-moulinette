@@ -1,3 +1,6 @@
 # Jeu de données de démonstration et mots de passe locaux : jamais commités.
 donnees/
 .env
+# Dossier jetable de la collecte en conteneurs (code copié + vendor/), supprimé en fin de script.
+.preparation/
+.env.neuf

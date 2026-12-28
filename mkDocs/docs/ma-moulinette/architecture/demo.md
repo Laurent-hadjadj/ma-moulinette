@@ -63,6 +63,8 @@ flowchart LR
 | **remettre la démo à zéro** (un visiteur a changé des réglages) | `restaurer-demo.sh` | serveur | [Mise à jour](demo/mise-a-jour.md#remise-a-zero) |
 | **revenir** à la version précédente | restaurer l'archive de `app` et le tag précédent | serveur | [Mise à jour](demo/mise-a-jour.md#retour-arriere) |
 | vérifier que le **compte SonarQube** de la démo est en lecture seule | `verifier-sonar.sh` | poste | [Préparer les données](demo/donnees.md#verifier-le-compte-sonarqube) |
+| vérifier, **avant chaque release**, que le schéma s'installe à neuf | `verifier-schema.sh` | poste | [Référence des scripts](demo/scripts.md#6️⃣-verifier-schemash) |
+| **planifier** la restauration nocturne | `planifier-restauration.sh` (root) | serveur | [Référence des scripts](demo/scripts.md#7️⃣-planifier-restaurationsh) |
 | **comprendre** un script, ses options, ce qu'il modifie | — | — | [Référence des scripts](demo/scripts.md) |
 | **diagnostiquer** une erreur | — | — | [Dépannage](demo/depannage.md) |
 
