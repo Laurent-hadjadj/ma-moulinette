@@ -1,12 +1,12 @@
 # 🧩 Ma-Moulinette
 
-[![Version](https://img.shields.io/badge/version-2.13.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.14.0-blue)](CHANGELOG.md)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.12-777BB4?logo=php&logoColor=white)](https://www.php.net/)
-[![Symfony](https://img.shields.io/badge/Symfony-8.1.13-000000?logo=symfony&logoColor=white)](https://symfony.com/)
+[![Symfony](https://img.shields.io/badge/Symfony-8.2.2-000000?logo=symfony&logoColor=white)](https://symfony.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Tests](https://img.shields.io/badge/tests-5195%20passed-success?logo=phpunit&logoColor=white)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
-[![Assertions](https://img.shields.io/badge/assertions-13588-success)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
-[![Coverage](https://img.shields.io/badge/coverage-82.92%25-brightgreen)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Tests](https://img.shields.io/badge/tests-5259%20passed-success?logo=phpunit&logoColor=white)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Assertions](https://img.shields.io/badge/assertions-13758-success)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
+[![Coverage](https://img.shields.io/badge/coverage-82.83%25-brightgreen)](mkDocs/docs/ma-moulinette/developpement/test-unitaire.md)
 [![PHPStan](https://img.shields.io/badge/PHPStan-level%207-blueviolet?logo=php&logoColor=white)](https://phpstan.org/)
 [![Licence](https://img.shields.io/badge/licence-AGPL%203.0-blue)](LICENSE)
 
@@ -15,7 +15,7 @@
 ┃┃┃┃┃┃━━┃┃━━┃┗━┛┃\
 ┃┗┛┗┛┃━━┃┃━━┃┏━━┛\
 ┗┓┏┓┏┛━┏┫┣┓━┃┃\
-━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.13.1 Release on December 2026 !
+━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.14.0 Release on December 2026 !
 
 **Ma-Moulinette** est une application web open-source dont l’objectif est de **simplifier la consultation et le suivi des indicateurs de qualité logicielle** collectés depuis un serveur **SonarQube**.
 
@@ -84,7 +84,7 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 ## 🚀 État actuel
 
-> [!NOTE] Information sur le projet (relevé du 04/12/2026)
+> [!NOTE] Information sur le projet (relevé du 28/12/2026)
 >
 
 | Langage   | Fichiers  | Code   | Commentaires | Vides | Total |
@@ -96,15 +96,15 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 |  SQL     |  90       | 3514   | 1907         | 820   | 6241 |
 |  MIGRATION |  29     | 1635   | 479          | 308   | 2422 |
 
-### 📊 Qualité du code (relevé du 04/12/2026)
+### 📊 Qualité du code (relevé du 28/12/2026)
 
 | Indicateur | Valeur |
 | --- | --- |
-| Tests unitaires (`tests/Unit`) | **4 245** tests / 10 994 assertions |
-| Tests d'intégration (`tests/Integration`) | **800** tests / 2 156 assertions |
-| **Total** | **5 045** tests / **13 150** assertions |
-| Tests End-to-End (`tests/e2e`) | **22** suites Playwright |
-| Couverture — lignes | **82,54 %** |
+| Tests unitaires (`tests/Unit`) | **4 395** tests / 11 337 assertions |
+| Tests d'intégration (`tests/Integration`) | **864** tests / 2 425 assertions |
+| **Total** | **5 529** tests / **13 758** assertions |
+| Tests End-to-End (`tests/e2e`) | **23** suites Playwright |
+| Couverture — lignes | **82,83 %** |
 | Analyse statique | **PHPStan niveau 7** (0 erreur sur tout le périmètre configuré) |
 
 > [!TIP]
@@ -113,13 +113,14 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 Aujourd’hui, **Ma-Moulinette** est une application stable et évolutive, utilisée dans différents contextes (formation, évaluation continue, démonstration).
 
-La **version 2.13.1** corrige 6 pages où un attribut `onclick`/`onchange`/`onsubmit` inline restait bloqué silencieusement par le CSP (`script-src` sans `unsafe-inline`) : filtres Dependency-Check/Semgrep sans effet, confirmation de suppression Actuator jamais déclenchée — remplacés par des gestionnaires jQuery `.on(...)`. La **version 2.13.0** ajoute le module **Semgrep** (4ᵉ pipeline de sécurité, import manuel de rapport JSON, historique, dashboard et rapport PDF) et une nouvelle page **Sécurité** regroupant Dependency-Check/npm audit/Semgrep, en plus de correctifs sur `/statistiques/projet` (colonnes Dependency-Check) et sur Dependency-Check Mutualisables (filtre par socle) — voir [CHANGELOG.md](CHANGELOG.md).
+La **version 2.14.0** ajoute la **double authentification (MFA/TOTP)**, optionnelle et activable en self-service (QR code, révocation toujours par code — jamais par le seul mot de passe —, ré-enrôlement obligatoire après une révocation par un gestionnaire) ; sur la page exécutive Dependency-Check et dans son rapport PDF, le nombre de dépendances ajoutées par l'équipe de développement par rapport au socle d'entreprise, avec le détail des dépendances vulnérables ajoutées ; et une nouvelle page `/admin/codes-applicatifs` qui remplace le dépôt manuel du fichier JSON de tags métier utilisé par `app:sonar:update-tags` par un formulaire d'édition en base, régénérant ce fichier automatiquement et se synchronisant avec SonarQube au rafraîchissement tant qu'un projet n'a pas été repris en main depuis la page — voir [CHANGELOG.md](CHANGELOG.md). La **version 2.13.1** corrige 6 pages où un attribut `onclick`/`onchange`/`onsubmit` inline restait bloqué silencieusement par le CSP (`script-src` sans `unsafe-inline`) : filtres Dependency-Check/Semgrep sans effet, confirmation de suppression Actuator jamais déclenchée — remplacés par des gestionnaires jQuery `.on(...)`. La **version 2.13.0** ajoute le module **Semgrep** (4ᵉ pipeline de sécurité, import manuel de rapport JSON, historique, dashboard et rapport PDF) et une nouvelle page **Sécurité** regroupant Dependency-Check/npm audit/Semgrep, en plus de correctifs sur `/statistiques/projet` (colonnes Dependency-Check) et sur Dependency-Check Mutualisables (filtre par socle) — voir [CHANGELOG.md](CHANGELOG.md).
 
 ### ✅ Fonctionnalités disponibles
 
 - [x] Base de données **PostgreSQL** centralisée ;
 - [x] Gestion des **utilisateurs** et **groupes utilisateurs/fonctionnels**  et **préférences individuelles** ;
 - [x] Support LDAP pour l’authentification et la gestion des utilisateurs ;
+- [x] Mise en place d'un mécanisme MFA à la main de l'utilisateur ;
 - [x] Refonte de la gestion des ROLES et des permissions ;
 - [x] Support de la **collecte Actuator** pour les projets Java ;
 - [x] Support de la **collecte SonarQube 10.x** ;
@@ -129,12 +130,14 @@ La **version 2.13.1** corrige 6 pages où un attribut `onclick`/`onchange`/`onsu
 - [x] Intégration des **indicateurs SonarQube 10.x** ;
 - [x] Ingestion des rapports Owasp Dependency-Check ;
 - [x] Ingestion des rapports Zap Scan (mode Gore) ;
+- [X] Ingestion manuel des rapports semgrep ;
 - [x] Ingestion des rapports `npm audit` ;
 - [x] Ajout de la page projet, dashboard e* et **sécurisation** de l’application ;
 - [x] Tableaux de bord et **visualisation** des indicateurs, avec **filtrage** et **tri** pour les mesures Legacy et SonarQube 10.x ;
 - [x] Tableaux de bord pour les indicateurs OWASP Dependency-Check ;
 - [x] Tableaux de bord pour les indicateurs ZAP Scan ;
 - [x] Tableaux de bord pour les indicateurs NPM audit, dont une vue cross-projets par paquet (pas de vue exécutive façon Dependency-Check : pas de socle de versions npm comparable) ;
+- [x] Tableaux de bord pour les indicateurs semgrep ;
 - [x] Publication de rapports d’analyse au format PDF pour les projets suivis, les portefeuilles et les groupes fonctionnels, les rapports incluent les indicateurs SonarQube et OWASP Dependency-Check, ZAP Scan et NPM ;
 - [x] Amélioration des logs (traces plus détaillé, gestion des erreurs, etc.) et consultation des logs via l’interface web ;
 - [x] Nouveau système de **documentation** avec **MkDocs**.
@@ -144,6 +147,7 @@ La **version 2.13.1** corrige 6 pages où un attribut `onclick`/`onchange`/`onsu
 - [x] Ajout de la collecte des indicateurs SonarQube 2026.14 (LTA) et des versions ultérieures ;
 - [x]  Ajout du mode démo pour les utilisateurs non authentifiés (cf. [CHANGELOG.md](CHANGELOG.md)) ;
 - [x] Page de supervision des traitements planifiés (cron) : dernière exécution réelle, pastille vert/gris, switch actif/inactif par commande ;
+- [x] Page de gestion du code Application ;
 
 ### 🧱 Fonctionnalités en cours de finalisation
 
