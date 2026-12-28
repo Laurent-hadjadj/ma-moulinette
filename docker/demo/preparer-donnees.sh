@@ -122,10 +122,18 @@ collecter_en_conteneurs() {
     # Toute variable citée par config/ reçoit une valeur factice, SAUF celles que la commande utilise réellement et celles
     # qui ont une valeur par défaut déclarée dans la configuration.
     local reels=" DATABASE_URL SONAR_URL SONAR_TOKEN SONAR_VERSION SONAR_USER SONAR_PASSWORD SONAR_ORGANIZATION SONAR_PROFILES APP_ENV APP_DEBUG "
-    local defauts n envs=()
-    defauts=" $(grep -rhoE 'env\(([A-Z0-9_]+)\):' "$dir/config" | sed -E 's/env\(([A-Z0-9_]+)\):/\1/' | sort -u | tr '\n' ' ') "
+    local vus=" " l envs=()
+    # Valeurs simples du conteneur php-fpm de la démo (PROXY vide, VERIFY_*, CIPHERS...) : la collecte se comporte comme la démo.
+    # Celles qui contiennent ${...} (secrets, adresses) sont ignorées ici.
+    while IFS= read -r l; do
+        n="${l%%=*}"
+        case "$reels" in *" $n "*) continue ;; esac
+        envs+=(-e "$l"); vus="$vus$n "
+    done < <(sed -nE 's/^[[:space:]]+- ([A-Z][A-Z0-9_]*=[^$]*)$/\1/p' docker-compose.demo.yml | grep -v -E '\$\{')
+    local defauts n
+    defauts=" $(grep -rhoE 'env\(([A-Z0-9_]+)\):' "$dir/config" | sed -E 's/env\(([A-Z0-9_]+)\):/\1/' | sort -u | tr '\n' ' ' || true) "
     for n in $(grep -rhoE '%env\((\w+:)*[A-Z0-9_]+\)%' "$dir/config" | sed -E 's/.*[(:]([A-Z0-9_]+)\)%/\1/' | sort -u); do
-        case "$reels$defauts" in *" $n "*) continue ;; esac
+        case "$reels$defauts$vus" in *" $n "*) continue ;; esac
         envs+=(-e "$n=construction")
     done
     # Les secrets passent par l'environnement du processus (-e NOM sans valeur) : jamais dans la ligne de commande.
