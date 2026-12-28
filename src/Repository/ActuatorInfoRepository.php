@@ -31,7 +31,7 @@ class ActuatorInfoRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * Même contrat que les autres repositories (voir DcScanRepository) — toute méthode SQL
      * brut de cette classe catch \Throwable et délègue ici, jamais de retour inline dupliqué.
@@ -59,7 +59,7 @@ class ActuatorInfoRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findActuatorInfoById]
+     * Nom et clé Actuator d'un enregistrement par son identifiant.
      *
      * @param array<int|string, mixed> $map
      *

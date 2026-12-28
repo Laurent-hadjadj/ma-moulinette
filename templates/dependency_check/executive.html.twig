@@ -167,6 +167,70 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                         </a>
                     </div>
 
+                    {# === Dépendances ajoutées par rapport au socle (MODIF 2026-12-20) ===
+                    Diff vs le scan du socle lui-même (pas un diff dans le temps, pas la macro render_diff_block plus bas) : compteur global (dep_count_total, inclut les dépendances saines) + détail des dépendances vulnérables ajoutées (archetype_dependency_diff.new, limité aux dépendances portant une CVE, seules persistées à l'ingestion). #}
+                    {% if has_socle %}
+                        <h3 class="h5 claire-hand"><span aria-hidden="true">➕</span> Dépendances ajoutées par rapport au socle</h3>
+                        {% if archetype_scan is null %}
+                            <div class="callout alert-callout-border info margin-bottom-1">
+                                <p>Socle déclaré (<strong>{{ scan.parentLabel }}</strong> v{{ scan.parentVersion }}) mais son
+                                    scan n'est pas en base — comparaison indisponible.</p>
+                            </div>
+                        {% else %}
+                            <div class="callout alert-callout-border {{ archetype_extra_dep_count > 0 ? 'info' : 'secondary' }} margin-bottom-1">
+                                <p class="open-sans"><strong>{{ archetype_extra_dep_count }}</strong> dépendance{{ archetype_extra_dep_count != 1 ? 's' }}
+                                    en plus par rapport au socle ({{ archetype_scan.depCountTotal }} dépendances), dont
+                                    <strong>{{ archetype_new_deps_grouped|length }}</strong> avec au moins une CVE connue
+                                    (détail ci-dessous) — les autres sont saines, non détaillées individuellement.</p>
+                            </div>
+                            {% if archetype_new_deps_grouped is empty %}
+                                <p class="open-sans text-muted">Aucune dépendance vulnérable ajoutée par rapport au socle.</p>
+                            {% else %}
+                                {# MODIF 2026-12-20 : 1 ligne par dépendance (sévérité max + compteurs par évérité), pas 1 ligne par CVE - même regroupement que "Plan de remédiation"
+                                plus bas (computeTopDepsBreakdown). Détail CVE par CVE conservé dans archetype_dependency_diff.new (non affiché ici), pour le rapport. #}
+                                <div class="cell table-scroll margin-bottom-1">
+                                    <table class="open-sans">
+                                        <thead>
+                                            <tr>
+                                                <th>Dépendance</th>
+                                                <th class="text-center">Version</th>
+                                                <th class="text-center">Sév. max</th>
+                                                <th class="text-center">CRITICAL / HIGH / MED / LOW</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for d in archetype_new_deps_grouped %}
+                                                <tr class="v-middle">
+                                                    <td><strong>{{ d.product }}</strong></td>
+                                                    <td class="text-center">{{ d.version ?: '-' }}</td>
+                                                    <td class="text-center">
+                                                        {% if d.sev_max == 'CRITICAL' %}
+                                                            <span class="badge-level critical">CRITICAL</span>
+                                                        {% elseif d.sev_max == 'HIGH' %}
+                                                            <span class="badge-level high">HIGH</span>
+                                                        {% elseif d.sev_max == 'MEDIUM' %}
+                                                            <span class="badge-level medium">MEDIUM</span>
+                                                        {% elseif d.sev_max == 'LOW' %}
+                                                            <span class="badge-level low">LOW</span>
+                                                        {% else %}
+                                                            <span class="badge-level unknown">{{ d.sev_max }}</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="text-center">{{ d.nb_critical }} / {{ d.nb_high }} / {{ d.nb_medium }} / {{ d.nb_low }}</td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% endif %}
+                            <p class="open-sans font-size-085 text-muted">
+                                <em>Seules les dépendances portant au moins une CVE apparaissent dans le tableau ci-dessus
+                                (seules celles-ci sont identifiées individuellement) ; le compteur global ci-dessus inclut
+                                aussi les dépendances saines.</em>
+                            </p>
+                        {% endif %}
+                    {% endif %}
+
                     {# === 2. Vue globale des vulnérabilités ================================= #}
                     <h3 class="h5 claire-hand"><span aria-hidden="true">🔎</span> Vue globale des vulnérabilités</h3>
                     <div class="grid-x grid-margin-x margin-bottom-1">

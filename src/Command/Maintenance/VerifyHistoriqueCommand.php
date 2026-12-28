@@ -13,8 +13,6 @@
 
 declare(strict_types=1);
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Maintenance. */
-
 namespace App\Command\Maintenance;
 
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,8 +22,8 @@ use Symfony\Component\Console\Input\{InputArgument, InputInterface};
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * MODIF 2026-05-15 : commande verify qui détecte
- * les drifts JS↔Controller↔SQL dans la chaîne d'enregistrement historique.
+ * Commande verify qui détecte les drifts JS↔Controller↔SQL dans la chaîne
+ * d'enregistrement historique.
  *
  * Pour une maven_key donnée, lit la dernière ligne `historique` et classe
  * chaque colonne en 3 catégories :
@@ -72,8 +70,6 @@ class VerifyHistoriqueCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -90,8 +86,6 @@ class VerifyHistoriqueCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

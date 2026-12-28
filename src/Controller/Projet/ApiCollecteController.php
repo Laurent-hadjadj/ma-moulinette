@@ -23,13 +23,12 @@ use Psr\Log\LoggerInterface;
 use App\Controller\Batch\{BatchCollecteInformationProjetController, BatchCollecteMesureController, BatchCollecteOwaspController, BatchCollecteHotspotController, BatchCollecteAnomalieController, BatchCollecteAnomalieDetailController, BatchCollecteHotspotOwaspController, BatchCollecteHotspotDetailController, BatchCollecteNoSonarController, BatchCollecteTodoController, BatchCollecteActuatorController, BatchCollecteLoggerController, BatchCollecteCleanCodeController, BatchCollecteRciController, BatchCollecteEmpreinteEcologiqueController, BatchCollecteAccessibilityController};
 
 /**
- * [Description ApiMesureController]
+ * API de collecte interactive — une méthode par indicateur, appelée en séquence par index-projet.js (pipeline clic).
  */
 class ApiCollecteController extends AbstractController
 {
     use AppUserAware;
 
-    /** Définition des constantes */
     private static string $erreur400 = "La requête est incorrecte (Erreur 400).";
     private static string $erreur403 = "Vous devez avoir le rôle COLLECTE pour réaliser cette action (Erreur 403).";
     private static string $loggerE400 = "[Collecte] ❌ Requête invalide : clé 'maven_key' manquante ou JSON mal formé.";
@@ -51,20 +50,16 @@ class ApiCollecteController extends AbstractController
         private BatchCollecteTodoController $batchCollecteTodo,
         private BatchCollecteActuatorController $batchCollecteActuator,
         private BatchCollecteLoggerController $batchCollecteLogger,
-        /* MODIF 2026-05-15 : indicateurs SonarQube 10+. */
         private BatchCollecteCleanCodeController $batchCollecteCleanCode,
-        /** MODIF 2026-09-27 : Calcul du RCI */
         private BatchCollecteRciController $batchCollecteRci,
-        /** MODIF 2026-10-08 : Empreinte Écologique (plugins SonarQube Creedengo) */
         private BatchCollecteEmpreinteEcologiqueController $batchCollecteEmpreinteEcologique,
-        /** MODIF 26/10/2026 : Accessibilité (tag SonarQube Accessibility) */
         private BatchCollecteAccessibilityController $batchCollecteAccessibility,
         private Security $security,
         private LoggerInterface $logger,
     ) {}
 
     /**
-     * [Description for apiCollecteInformation]
+     * Collecte les informations générales du projet (versions, dates).
      *
      * @param Request $request
      *
@@ -78,10 +73,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/information");
 
-        // On décode le body
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -95,7 +88,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        // Vérifie si l'utilisateur a bien le rôle nécessaire
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -110,21 +102,18 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        // Récupération du courriel pour la collecte
         $utilisateur_collecte = $this->appUser()->getCourriel();
         $this->logger->info('[Collecte] ℹ️ Début de collecte des informations du projet.', [
             'maven_key' => $data->maven_key,
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        // Appel à la collecte
         $information = $this->batchCollecteInformation->batchCollecteInformation(
             $data->maven_key,
             'COLLECTE',
             $utilisateur_collecte
         );
 
-        // Gestion des erreurs de collecte
         if (($information['code'] ?? 500) !== 200) {
             $this->logger->error('[Collecte] ❌ Échec de la collecte des informations du projet.', [
                 'maven_key' => $data->maven_key,
@@ -167,7 +156,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteMesure]
+     * Collecte les mesures du projet (lignes de code, coverage, dette...).
      *
      * @param Request $request
      *
@@ -181,10 +170,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/mesure");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -201,7 +188,6 @@ class ApiCollecteController extends AbstractController
             );
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -219,14 +205,12 @@ class ApiCollecteController extends AbstractController
             );
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel() ?? 'null';
         $this->logger->info('[Collecte] ℹ️ Début de collecte des mesures du projet.', [
             'maven_key' => $data->maven_key,
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** Mesures du projet (ligne de code, coverage, dette, ...) */
         $mesure = $this->batchCollecteMesure->batchCollecteMesure(
             $data->maven_key,
             'COLLECTE',
@@ -265,7 +249,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteRci]
+     * Collecte et calcule les indicateurs RCI (Risk Criticality Index) du projet.
      *
      * @param Request $request
      *
@@ -279,10 +263,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/rci");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -299,7 +281,6 @@ class ApiCollecteController extends AbstractController
             );
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -317,7 +298,6 @@ class ApiCollecteController extends AbstractController
             );
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel() ?? 'null';
         $this->logger->info('[Collecte] ℹ️ Début de collecte des indicateurs RCI du projet.', [
             'maven_key' => $data->maven_key,
@@ -366,7 +346,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteOwasp]
+     * Collecte les menaces OWASP (2017/2021) du projet.
      *
      * @param Request $request
      *
@@ -380,10 +360,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/owasp");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -397,7 +375,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -412,14 +389,12 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel();
         $this->logger->info('[Collecte] ℹ️ Début de collecte des menaces OWASP du projet.', [
             'maven_key' => $data->maven_key,
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** Signalement des Anomalies pour le projet */
         $owasp = $this->batchCollecteOwasp->batchCollecteOwasp(
             $data->maven_key,
             'COLLECTE',
@@ -461,7 +436,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteHotspot]
+     * Collecte les hotspots de sécurité du projet.
      *
      * @param Request $request
      *
@@ -475,10 +450,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/hotspot");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -492,7 +465,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -507,14 +479,12 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel();
         $this->logger->info('[Collecte] ℹ️ Début de collecte des menaces potentielles du projet.', [
             'maven_key' => $data->maven_key,
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** Signalement Hotspots pour le projet */
         $hotspot = $this->batchCollecteHotspot->batchCollecteHotspot(
             $data->maven_key,
             'COLLECTE',
@@ -558,7 +528,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteAnomalie]
+     * Collecte les anomalies (bugs/vulnérabilités/code smells) du projet.
      *
      * @param Request $request
      *
@@ -572,10 +542,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/anomalie");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -589,7 +557,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -604,7 +571,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel();
         $this->logger->info('[Collecte] ℹ️ Début de collecte des anomalies du projet.', [
             'maven_key' => $data->maven_key,
@@ -612,7 +578,6 @@ class ApiCollecteController extends AbstractController
         ]);
 
 
-        /** Signalement des Anomalies pour le projet */
         $anomalie = $this->batchCollecteAnomalie->BatchCollecteAnomalie(
             $data->maven_key,
             'COLLECTE',
@@ -673,7 +638,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteAnomalieDetail]
+     * Collecte le détail des anomalies par type et sévérité du projet.
      *
      * @param Request $request
      *
@@ -687,10 +652,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/anomalie/detail");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -704,7 +667,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -719,14 +681,12 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel();
         $this->logger->info('[Collecte] ℹ️ Début de collecte du détail des anomalies pour le projet.', [
             'maven_key' => $data->maven_key,
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** collecte des signalements du détail des Anomalies pour le projet */
         $anomalieDetail = $this->batchCollecteAnomalieDetail->BatchCollecteAnomalieDetail(
             $data->maven_key,
             'COLLECTE',
@@ -762,7 +722,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteHotspotOwasp]
+     * Collecte le rattachement des hotspots aux catégories OWASP du projet.
      *
      * @param Request $request
      *
@@ -776,10 +736,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/hotspot/owasp");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (
             !is_object($data) ||
             !property_exists($data, 'maven_key') ||
@@ -798,7 +756,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -813,7 +770,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel();
         $this->logger->info('[Collecte] ℹ️ Début de collecte des menaces OWASP potentielles du projet.', [
             'maven_key' => $data->maven_key,
@@ -862,7 +818,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteHotspotDetail]
+     * Collecte le détail des hotspots du projet.
      *
      * @param Request $request
      *
@@ -876,10 +832,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/hotspot/detail");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -893,7 +847,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -908,14 +861,12 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel();
         $this->logger->info('[Collecte] ℹ️ Début de collecte du détail des menaces potentielle du projet.', [
             'maven_key' => $data->maven_key,
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** collecte du détail des hotspots pour le projet */
         $hotspotDetail = $this->batchCollecteHotspotDetail->BatchCollecteHotspotDetail(
             $data->maven_key,
             'COLLECTE',
@@ -951,7 +902,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteNoSonar]
+     * Collecte les occurrences NoSonar du projet.
      *
      * @param Request $request
      *
@@ -965,10 +916,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/nosonar");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -982,7 +931,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -997,14 +945,12 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel() ?? 'null';
         $this->logger->info('[Collecte] ℹ️ Début de collecte des noSonar du projet.', [
             'maven_key' => $data->maven_key,
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** collecte des suppressWarning et noSonar du projet */
         $noSonar = $this->batchCollecteNoSonar->BatchCollecteNoSonar(
             $data->maven_key,
             'COLLECTE',
@@ -1043,7 +989,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteTodo]
+     * Collecte les occurrences TODO du projet.
      *
      * @param Request $request
      *
@@ -1057,10 +1003,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/todo");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -1074,7 +1018,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -1089,14 +1032,12 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel() ?? 'null';
         $this->logger->info('[Collecte] ℹ️ Début de collecte des todos du projet.', [
             'maven_key' => $data->maven_key,
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** collecte des to.do présent dans le projet */
         $todo = $this->batchCollecteTodo->BatchCollecteTodo(
             $data->maven_key,
             'COLLECTE',
@@ -1133,7 +1074,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteActuator]
+     * Collecte les informations Actuator (Spring Boot) du projet.
      *
      * @param Request $request
      *
@@ -1147,10 +1088,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/actuator/info");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -1164,7 +1103,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -1179,14 +1117,12 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel();
         $this->logger->info('[Collecte] ℹ️ Début de collecte des informations Actuator du projet JAVA.', [
             'maven_key' => $data->maven_key,
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** collecte des to.do présent dans le projet */
         $actuatorInfo = $this->batchCollecteActuator->BatchCollecteActuatorInfo($data->maven_key);
 
         if ($actuatorInfo['code'] !== 200) {
@@ -1217,7 +1153,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteLogger]
+     * Collecte la répartition des logs applicatifs (level × framework) du projet.
      *
      * @param Request $request
      *
@@ -1231,10 +1167,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/logger");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -1248,7 +1182,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -1263,14 +1196,12 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel();
         $this->logger->info('[Collecte] ℹ️ Début de collecte des loggers du projet.', [
             'maven_key' => $data->maven_key,
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** collecte des Logger présent dans le projet */
         $logger = $this->batchCollecteLogger->BatchCollecteLogger(
             $data->maven_key,
             'COLLECTE',
@@ -1305,7 +1236,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteEmpreinteEcologique]
+     * Collecte les indicateurs d.empreinte écologique (plugins SonarQube Creedengo) du projet.
      *
      * @param Request $request
      *
@@ -1319,10 +1250,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/empreinte-ecologique");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -1336,7 +1265,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -1351,7 +1279,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel() ?? 'null';
         $this->logger->info('[Collecte] ℹ️ Début de collecte de l\'Empreinte Écologique du projet.', [
             'maven_key' => $data->maven_key,
@@ -1392,7 +1319,7 @@ class ApiCollecteController extends AbstractController
     }
 
     /**
-     * [Description for apiCollecteAccessibility]
+     * Collecte les indicateurs d.accessibilité (tag SonarQube Accessibility) du projet.
      *
      * @param Request $request
      *
@@ -1406,10 +1333,8 @@ class ApiCollecteController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/collecte/accessibility");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (!is_object($data) || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -1423,7 +1348,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403, [
                 'maven_key' => $data->maven_key,
@@ -1438,7 +1362,6 @@ class ApiCollecteController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel() ?? 'null';
         $this->logger->info('[Collecte] ℹ️ Début de collecte de l\'Accessibilité du projet.', [
             'maven_key' => $data->maven_key,

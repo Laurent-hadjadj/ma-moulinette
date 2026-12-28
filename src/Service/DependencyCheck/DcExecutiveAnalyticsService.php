@@ -18,17 +18,14 @@ namespace App\Service\DependencyCheck;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description DcExecutiveAnalyticsService]
- *
- * MODIF 2026-05-09 : service d'analyse pour la vue
- * exécutive prise de décision (page /dependency-check/projet/.../executive).
+ * Service d'analyse pour la vue exécutive prise de décision
+ * (page /dependency-check/projet/.../executive).
  *
  * Toutes les méthodes prennent un tableau de findings (issu de
  * DcFindingRepository::listForScan) et retournent des structures pures
  * adaptées au template / aux charts. Pas d'I/O ici : facile à tester unit.
  *
- * MODIF 2026-05-12 : formule JH
- * paramétrable par famille technologique + sévérité max.
+ * Formule JH paramétrable par famille technologique + sévérité max :
  *   JH_dep = (test_effort_by_family[famille] + upgrade_overhead) * safety_margin
  *          + severity_bonus[sev_max]
  *   arrondi au demi-jour.
@@ -47,8 +44,7 @@ final class DcExecutiveAnalyticsService
     ];
 
     /**
-     * MODIF 2026-05-12 : paramètres
-     * de la formule JH injectés depuis config/packages/dc_remediation.yaml.
+     * Paramètres de la formule JH injectés depuis config/packages/dc_remediation.yaml.
      * Permet de modifier les coefficients sans toucher au code (juste un cache:clear après edition du YAML).
      *
      * @param float $upgradeOverhead  effort fixe de bump version + recompile + release (j)
@@ -87,7 +83,7 @@ final class DcExecutiveAnalyticsService
             'Spring Framework' => 2.0,
         ],
         /**
-         * MODIF 2026-05-14 : paramètres du score sécurité par app (page KPI + comparer). Cf YAML pour
+         * paramètres du score sécurité par app (page KPI + comparer). Cf YAML pour
          * la formule complete. */
         #[Autowire(param: 'dc.score_secu.weights')]
         private readonly array $scoreSecuWeights = [
@@ -106,9 +102,7 @@ final class DcExecutiveAnalyticsService
     ) {}
 
     /**
-     * [Description for computeScoreSecu]
-     *
-     * MODIF 2026-05-14 : calcule le score sécurité d'une application (0-100, 100 = saine).
+     * calcule le score sécurité d'une application (0-100, 100 = saine).
      *
      * Formule :
      *   Score = 100 - sum( weights[sev] * min(nb_cve[sev], caps[sev]) )
@@ -137,9 +131,7 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for getScoreSecuRule]
-     *
-     * MODIF 2026-05-14 : retourne la règle de calcul du score sécurité sous forme structurée, pour affichage
+     * retourne la règle de calcul du score sécurité sous forme structurée, pour affichage
      * dans le callout info de la page KPI / modale méthodologie.
      *
      * @return array{
@@ -164,9 +156,7 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeDepJh]
-     *
-     * MODIF 2026-05-12 : calcule le JH d'une dépendance a upgrader. Centralisée ici pour partager entre
+     * calcule le JH d'une dépendance a upgrader. Centralisée ici pour partager entre
      * computeRemediationPlan (page executive) et controller dashboard (mutualisations). Arrondi au demi-jour.
      *
      * @param string $family
@@ -188,9 +178,7 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for getFamily]
-     *
-     * MODIF 2026-05-12 : expose guessFamily en méthode publique pour que le controller puisse calculer
+     * expose guessFamily en méthode publique pour que le controller puisse calculer
      * la famille d'une dépendance avant d'appeler computeDepJh.
      *
      * @param string $vendor
@@ -207,8 +195,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for getSeverityBonus]
-     *
      * Accesseurs publics pour exposer les paramètres au template (modale
      * méthodologie + affichage des constantes effectives).
      *
@@ -223,8 +209,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for getTestEffortByFamily]
-     *
      * @return array<string, float>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -236,8 +220,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for getUpgradeOverhead]
-     *
      * @return float
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -249,8 +231,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for getSafetyMargin]
-     *
      * @return float
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -262,8 +242,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeCriticityCounts]
-     *
      * Compteurs par sévérité (pie chart + cards de la vue globale).
      *
      * @param array<int, array<string, mixed>> $findings
@@ -285,8 +263,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeTopCwes]
-     *
      * Top N CWE par occurrence (radar chart).
      *
      * @param array<int, array<string, mixed>> $findings
@@ -315,8 +291,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeFamilyBreakdown]
-     *
      * Répartition des CVE par famille technologique (heuristique vendor/product).
      * Reproduit la section 4 de var/socle-java-audit.md.
      *
@@ -345,9 +319,7 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeFamilyDepsBreakdown]
-     *
-     * MODIF 2026-11-26 : variante détaillée de computeFamilyBreakdown() pour le rapport PDF (page 3) -
+     * Variante détaillée de computeFamilyBreakdown() pour le rapport PDF (page 3) -
      * en plus du total de CVE par famille, porte le nombre de CVE CRITICAL et la liste des dépendances
      * (label + version) distinctes rattachées à cette famille, qui peut en regrouper plusieurs
      * (ex. "Spring Framework" = spring-core, spring-web, spring-security...).
@@ -392,7 +364,7 @@ final class DcExecutiveAnalyticsService
         }
         unset($row);
 
-        // MODIF 2026-11-26 : "Autres" (fourre-tout de guessFamily(), ce n'est pas une
+        // "Autres" (fourre-tout de guessFamily(), ce n'est pas une
         // vraie famille technologique identifiée) reste toujours en dernière ligne,
         // quel que soit son nombre de CVE - les familles nommées sont triées par nb_cves DESC entre elles.
         usort($stats, static function (array $a, array $b): int {
@@ -409,8 +381,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeTopDepsBreakdown]
-     *
      * Top N dépendances avec détail par sévérité. Tri sev_max ASC, puis nb_cves DESC.
      *
      * @param array<int, array<string, mixed>> $findings
@@ -477,8 +447,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeTopPriorityCves]
-     *
      * Top N CVE prioritaires (CVSS DESC, sévérité tie-breaker), dédupliquées par cve_id.
      *
      * @param array<int, array<string, mixed>> $findings
@@ -519,14 +487,11 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeCveDecisions]
-     *
      * Table CVE → Décision → Justification.
      *
-     * MODIF 2026-05-12 : retrait du signal `fixed_version` du pipeline.
-     * Il dérivait de versionEndExcluding du JSON DC (= borne supérieure d'un range CPE),
-     * pas d'une fix recommandée officielle.
-     * Heuristique simplifiée à 2 signaux fiables :
+     * Le signal `fixed_version` a été retiré du pipeline : il dérivait de
+     * versionEndExcluding du JSON DC (= borne supérieure d'un range CPE), pas d'une
+     * fix recommandée officielle. Heuristique simplifiée à 2 signaux fiables :
      *   1. Decision de base par severity (CRITICAL/HIGH/MEDIUM=Upgrade, LOW=Mitigation, autres=Surveillance)
      *   2. Attack vector LOCAL/PHYSICAL minore d'un cran (Upgrade->Mitigation, Mitigation->Surveillance),
      *      SAUF CRITICAL qu'on conserve en Upgrade (un CRITICAL local reste un CRITICAL :
@@ -560,11 +525,11 @@ final class DcExecutiveAnalyticsService
             ];
         }
         /**
-         * MODIF 2026-05-12 : tri enrichi avec `product` comme tie-breaker entre `severity`
-         * et `cve_id`. Détecte en audit qualité : sur un scan avec 5 CVE même sévérité sur cxf-core,
-         * elles étaient dispersées entre d'autres deps de même sévérité.
-         * Avec `product` en 2e clé, les CVE d'une meme dep se suivent. 1 ligne par CVE préservée
-         * (la decision peut différer entre 2 CVE meme product). */
+         * Tri par `severity` puis `product` (tie-breaker) puis `cve_id` : sans le
+         * `product`, les CVE de même sévérité sur une même dépendance se retrouvent
+         * dispersées parmi les autres. 1 ligne par CVE préservée (la décision peut
+         * différer entre 2 CVE du même product).
+         */
         usort($rows, static function (array $a, array $b): int {
             $rankA = self::SEVERITY_RANK[$a['severity']] ?? 99;
             $rankB = self::SEVERITY_RANK[$b['severity']] ?? 99;
@@ -581,8 +546,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeDecisionFromHeuristic]
-     *
      * Pipeline pur de calcul de la decision : severity + vector.
      * Externalisée pour faciliter les TU et clarté du raisonnement.
      *
@@ -615,8 +578,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for buildDecisionJustification]
-     *
      * Justification dynamique résumant les 2 signaux exploités.
      *
      * @param string $severity
@@ -637,8 +598,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeRemediationPlan]
-     *
      * REMEDIATION_BASE_JH / REMEDIATION_BONUS_CRITICAL_JH supprimées au profit de la formule paramétrable
      * injectée depuis dc_remediation.yaml et exposée via computeDepJh($family, $sevMax).
      * Voir constructeur du service.
@@ -685,8 +644,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeTopActions]
-     *
      * Top N actions recommandées = top JH parmi celles avec ≥1 CRITICAL ou HIGH.
      *
      * @param array<int, array<string, mixed>> $findings
@@ -714,12 +671,10 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for isUnchanged]
-     *
-     * MODIF 2026-05-12 : true si une diff (issue de computeScanDiff) ne contient ni nouvelle CVE
-     * ni CVE corrigée.
-     * Permet au template de distinguer "diff calculée et vraiment vide = pas de changement depuis
-     * le dernier passage" (encart vert rassurant) du cas "pas de scan antérieur du tout" (section masquée).
+     * True si une diff (issue de computeScanDiff) ne contient ni nouvelle CVE ni CVE
+     * corrigée. Permet au template de distinguer "diff calculée et vraiment vide = pas
+     * de changement depuis le dernier passage" (encart vert) de "pas de scan antérieur
+     * du tout" (section masquée).
      *
      * @param array{new: array, fixed: array, unchanged_count: int}|array<string, mixed> $diff
      *
@@ -734,8 +689,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for computeScanDiff]
-     *
      * @param array<int, array<string, mixed>> $previousFindings
      * @param array<int, array<string, mixed>> $currentFindings
      *
@@ -751,12 +704,11 @@ final class DcExecutiveAnalyticsService
     public function computeScanDiff(array $previousFindings, array $currentFindings): array
     {
         /**
-         * MODIF 2026-05-12 : clé enrichie `product|dep_version|cve_id` au lieu de `product|cve_id`.
-         * Détecte en audit qualité : un projet multi-modules peut contenir plusieurs versions de la même
-         * lib (ex : log4j-core 2.14.0 et 2.13.0 côte à côte), et la même CVE peut toucher les 2.
-         * Avec l'ancienne clé, le `$prevByKey[$key] = $f` écrasait silencieusement la 1re entrée,
-         * et la diff perdait des findings. Les invariants algébriques (`new + unchanged == count(currents)`
-         * et `fixed + unchanged == count(previous)`) ne tombaient pas juste. */
+         * Clé `product|dep_version|cve_id`, pas juste `product|cve_id` : un projet
+         * multi-modules peut contenir plusieurs versions de la même lib (ex. log4j-core
+         * 2.14.0 et 2.13.0 côte à côte) touchées par la même CVE. Sans dep_version,
+         * `$prevByKey[$key] = $f` écraserait silencieusement une des deux entrées.
+         */
         $key = static fn(array $f): string =>
         (string) ($f['product'] ?? '')
             . '|' . (string) ($f['dep_version'] ?? '')
@@ -799,8 +751,6 @@ final class DcExecutiveAnalyticsService
     }
 
     /**
-     * [Description for guessFamily]
-     *
      * Heuristique de regroupement par famille technologique. Liste extensible.
      *
      * @param string $vendor
@@ -813,7 +763,7 @@ final class DcExecutiveAnalyticsService
      */
     private function guessFamily(string $vendor, string $product): string
     {
-        // MODIF 2026-11-26 : distinction Spring Boot / Spring Framework -
+        // distinction Spring Boot / Spring Framework -
         // vérifié AVANT le cas générique ci-dessous, puisque "spring-boot-*"
         // matche aussi "spring-" (spring-boot-starter-web, spring-boot-actuator...).
         if (str_contains($product, 'spring-boot') || str_contains($vendor, 'springboot')) {

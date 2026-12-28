@@ -1,0 +1,41 @@
+/**
+ *  Ma-Moulinette
+ *  --------------
+ *  Copyright (c) 2021-2026.
+ *  Laurent HADJADJ <laurent_h@me.com>.
+ *  Licensed under the GNU AGPL 3.0 or later (AGPL-3.0-or-later).
+ *  ---
+ *  Vous pouvez obtenir une copie de la licence à l'adresse suivante :
+ *  https://www.gnu.org/licenses/agpl-3.0.html
+ */
+
+#code-application-table { table-layout: fixed; width: 100%; }
+#code-application-table td { vertical-align: middle; }
+
+.code-application-col-maven   { width: 26%; }
+.code-application-col-projet  { width: 26%; }
+.code-application-col-tag     { width: 14%; }
+.code-application-col-code    { width: 14%; }
+.code-application-col-actions { width: 20%; text-align: center; }
+
+.code-application-maven-group,
+.code-application-maven-artifact {
+  display: block;
+  overflow-wrap: break-word;
+  font-size: 0.8rem;
+}
+
+.code-application-maven-artifact { font-weight: 600; }
+
+.code-application-code-vide { color: #767676; font-style: italic; }
+
+/* Bouton d'action "Modifier" (répété par ligne, donc une classe et non un #id) */
+.js-bouton-modifier-code-application { margin-bottom: 0; }
+
+/* Bouton plein de la modale Code applicatif */
+#bouton-confirmer-code-application {
+  color: #fff;
+  background-color: #00445b;
+}
+
+#bouton-confirmer-code-application:hover { background-color: #006182; }

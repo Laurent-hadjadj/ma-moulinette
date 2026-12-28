@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création OwaspFixtures.
  * Contrat : 3 lignes pour la même mavenKey (référentiel 2017) afin de satisfaire
  * OwaspKernelTest::testOwaspCount (assertCount 3 sur findBy mavenKey) et
  * OwaspKernelTest::testOwaspFindOneBy (findOneBy mavenKey non null).

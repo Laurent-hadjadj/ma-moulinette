@@ -628,6 +628,7 @@ body {
 .margin-top-2 { margin-top: 2rem; }
 .margin-top-1125 { margin-top: 1.125rem; }
 .margin-bottom-0 { margin-bottom: 0; }
+.margin-bottom-01 { margin-bottom: 0.1rem; }
 .margin-bottom-05 { margin-bottom: 0.5rem; }
 .margin-bottom-07 { margin-bottom: 0.7rem; }
 .margin-bottom-1 { margin-bottom: 1rem; }
@@ -1054,7 +1055,11 @@ button.identifiant-titre {
 .identifiant-titre:hover { color: #e7552c; }
 
 #bouton-fermer-information-utilisateur,
-#bouton-fermer-mes-avatars {
+#bouton-fermer-mes-avatars,
+#bouton-ouvrir-mfa,
+#bouton-mfa-demarrer,
+#bouton-mfa-confirmer,
+#bouton-fermer-mfa {
   min-width: 9rem;
   font-size: 0.95rem;
   border-radius: 0.375rem;
@@ -1064,6 +1069,19 @@ button.identifiant-titre {
   text-align: center;
   background-color: #00445b;
 }
+
+#bouton-mfa-desactiver {
+  min-width: 9rem;
+  font-size: 0.95rem;
+  border-radius: 0.375rem;
+  margin: 0 0.25rem 0.5rem 0.25rem;
+  padding: 0.8rem 0.6rem;
+  color: #fff;
+  text-align: center;
+  background-color: #8d0710; }
+
+#bouton-mfa-desactiver:hover,
+#bouton-mfa-desactiver:focus-within { background-color: #904d52; }
 
 #bouton-changer-avatar {
     font-size: 0.8rem;
@@ -1075,7 +1093,34 @@ button.identifiant-titre {
     background-color: #00445b;
 }
 #bouton-fermer-information-utilisateur:hover,
-#bouton-changer-avatar:hover, #bouton-fermer-mes-avatars:hover { background-color: #006182; }
+#bouton-changer-avatar:hover, #bouton-fermer-mes-avatars:hover,
+#bouton-ouvrir-mfa:hover, #bouton-mfa-demarrer:hover,
+#bouton-mfa-confirmer:hover, #bouton-fermer-mfa:hover { background-color: #006182; }
+
+/* ==== MFA : saisie du code à 6 chiffres, une case par chiffre ==== */
+.otp-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0 1rem 0;
+}
+
+.otp-digit {
+  width: 2.75rem;
+  height: 3.25rem;
+  flex: 0 1 2.75rem;
+  padding: 0;
+  font-size: 1.4rem;
+  font-family: "open sans", sans-serif;
+  text-align: center;
+  border-radius: 0.375rem;
+}
+
+@media screen and (max-width: 420px) {
+  .otp-group { gap: 0.35rem; }
+  .otp-digit { width: 2.25rem; height: 2.75rem; flex-basis: 2.25rem; font-size: 1.2rem; }
+}
 
 /***************  Avatar                        *******************************/
 .sepia { filter: sepia(0); }

@@ -53,15 +53,16 @@ security:
 
         # Firewall principal (web)
         main:
-            # MODIF 2026-12-02 : bloc MFA commenté - nécessite scheb/two-factor-bundle,
-            # pas encore installé. "two_factor" n'est pas une option Symfony native
-            # (cassait tout le conteneur : "Unrecognized option two_factor"). À
-            # réactiver uniquement après avoir installé le bundle et câblé le
-            # véritable flux MFA (étape prévue après la correction du flux de
-            # connexion existant).
-            # two_factor:
-            #     prepare_on_login: true
-            #     prepare_on_access_denied: true
+            # MFA (TOTP) non obligatoire : scheb/2fa-bundle intercepte après une
+            # connexion réussie seulement si l'utilisateur a activé le sien
+            # (Utilisateur::isTotpAuthenticationEnabled()) - indépendant de
+            # CustomAuthenticator, qui n'a pas besoin d'être modifié.
+            two_factor:
+                prepare_on_login: true
+                prepare_on_access_denied: true
+                auth_form_path: 2fa_login
+                check_path: 2fa_login_check
+                enable_csrf: true
 
             pattern: ^/
             lazy: true
@@ -97,10 +98,22 @@ security:
                 #signature_properties: [password]
 
     access_control:
+        # Sans cette ligne : un pare-feu "lazy" (main) force une évaluation
+        # immédiate de access_control dès qu'une route n'est pas PUBLIC_ACCESS,
+        # avant que LogoutListener n'ait son tour - un TwoFactorToken (2FA en
+        # attente) n'a pas ROLE_UTILISATEUR, donc /logout était refusé et
+        # renvoyait sur /2fa au lieu de déconnecter.
+        - { path: ^/logout, roles: PUBLIC_ACCESS }
+
+        # MFA : page/validation du code, accessible seulement en cours de 2FA
+        # (avant les règles générales - le firewall redirige déjà dessus,
+        # cette ligne couvre l'accès direct à l'URL).
+        - { path: ^/2fa, role: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+
         # API
         - { path: ^/api/public/, roles: PUBLIC_ACCESS }
         # MODIF 2026-05-08 : endpoints OWASP DependencyCheck appelés par
-        # la CI GitLab (machine-to-machine). Pas de session utilisateur, l'auth se fait
+        # la CI GitLab. Pas de session utilisateur, l'auth se fait
         # via DependencyCheckTokenSubscriber avec un bearer token dédié.
         - { path: ^/api/secure/dependency-check/, roles: PUBLIC_ACCESS }
         # MODIF 2026-10-13 : idem pour les endpoints ZAP (DAST), authentification
@@ -128,9 +141,10 @@ security:
 when@test:
     security:
         password_hashers:
-            # By default, password hashers are resource intensive and take time. This is
-            # important to generate secure password hashes. In tests however, secure hashes
-            # are not important, waste resources and increase test times. The following
+            # By default, password hashers are resource intensive and take time.
+            # This is important to generate secure password hashes. In tests
+            # however, secure hashes are not important, waste resources and
+            # increase test times. The following
 
             # reduces the work factor to the lowest possible values.
             Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:

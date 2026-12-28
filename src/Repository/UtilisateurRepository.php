@@ -37,7 +37,7 @@ class UtilisateurRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -68,8 +68,7 @@ class UtilisateurRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertUtilisateurFavoriVersion]
-   * On ajoute ou supprime la version du projet dans les favori_version
+   * On ajoute ou supprime la version du projet dans les favori_version.
    * Utilisé par le contrôleur SUIVI
    *
    * @param array<int|string, mixed> $preference
@@ -168,8 +167,7 @@ class UtilisateurRepository extends ServiceEntityRepository
       }
     }
 
-    // MODIF 2026-06-11 : préserver la clé suivi_version
-    // pour ne pas l'effacer lorsque seul favori_version change.
+    // Préserver la clé suivi_version pour ne pas l'effacer lorsque seul favori_version change.
     $encodedPreference = json_encode([
       'statut' => $preference['statut'],
       'suivi_projet' => $preference['suivi_projet'],
@@ -202,8 +200,7 @@ class UtilisateurRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for updateUtilisateurFavoriProjet]
-   * Met à jour pour le projet le statut de favori - true ou false
+   * Met à jour pour le projet le statut de favori - true ou false.
    * Utilisé par le contrôleur PROJET
    *
    * @param array<int|string, mixed> $preference attend `statut`, `suivi_projet`, `favori_projet`,
@@ -247,7 +244,7 @@ class UtilisateurRepository extends ServiceEntityRepository
       }
 
 
-      // MODIF 2026-06-11 : préserver la clé suivi_version.
+      // Préserver la clé suivi_version.
       $jsonArray = json_encode([
         'statut' => $preference['statut'],
         'suivi_projet' => $preference['suivi_projet'],
@@ -285,7 +282,7 @@ class UtilisateurRepository extends ServiceEntityRepository
       array_push($preference['favori_projet'], $map['maven_key']);
       $preference['statut']['favori_projet'] = true;
 
-      // MODIF 2026-06-11 : préserver la clé suivi_version.
+      // Préserver la clé suivi_version.
       /** On met à jour l'objet. */
       $jsonArray = json_encode([
         'statut' => $preference['statut'],
@@ -324,17 +321,6 @@ class UtilisateurRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for updateUtilisateurResetPassword]
-   * Modifie l'indicateur reset du mot de passe.
-   *
-   * @param array<int|string, mixed> $map
-   *
-   * @return array<int|string, mixed>
-   * @author     Laurent HADJADJ <laurent_h@me.com>
-   * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-   */
-  /**
-   * [Description for updateUtilisateurSuiviVersion]
    * Ajoute ou supprime une version du dictionnaire suivi_version pour un projet.
    * Max 15 versions par projet. La référence (initial=true) est toujours incluse par SuiviController.
    * @param array<int|string, mixed> $preference
@@ -430,14 +416,12 @@ class UtilisateurRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countUtilisateurActif]
    * Compte les utilisateurs avec le flag actif = true.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
    * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
    */
-  // MODIF 2026-06-09 : méthode manquante pour UserAgentReportingService
   public function countUtilisateurActif(): array
   {
     $sql = "SELECT COUNT(*) AS total FROM ma_moulinette.utilisateur WHERE actif = true";
@@ -452,14 +436,12 @@ class UtilisateurRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countUtilisateurDisponible]
    * Compte tous les utilisateurs enregistrés (sans filtre actif).
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
    * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
    */
-  // MODIF 2026-06-09 : méthode manquante pour UserAgentReportingService
   public function countUtilisateurDisponible(): array
   {
     $sql = "SELECT COUNT(*) AS total FROM ma_moulinette.utilisateur";
@@ -474,6 +456,8 @@ class UtilisateurRepository extends ServiceEntityRepository
   }
 
   /**
+   * Modifie l'indicateur reset du mot de passe.
+   *
    * @param array<string, mixed> $map attend `reset_password`, `courriel`
    *                                  et `date_modification` (\DateTimeInterface)
    *
@@ -494,6 +478,63 @@ class UtilisateurRepository extends ServiceEntityRepository
       $stmt->bindValue(':reset_password_count', 1);
       $stmt->bindValue(self::$courriel, $map['courriel']);
       $stmt->bindValue(':date_modification', $map['date_modification']->format(self::$dateFormatted));
+      $stmt->executeStatement();
+      $this->getEntityManager()->getConnection()->commit();
+    } catch (\Throwable $e) {
+      $this->getEntityManager()->getConnection()->rollBack();
+      return $this->handleDatabaseException($e);
+    }
+    return ['code' => 200, 'erreur' => ''];
+  }
+
+  /**
+   * Active le MFA (TOTP) de l'utilisateur - persiste le secret confirmé.
+   *
+   * @return array<int|string, mixed>
+   */
+  public function enableTotp(string $courriel, string $secret): array
+  {
+    $sql = "UPDATE ma_moulinette.utilisateur
+            SET totp_secret = :totp_secret,
+                totp_enabled = TRUE,
+                mfa_reenrollment_required = FALSE,
+                date_modification = :date_modification
+            WHERE courriel=:courriel";
+
+    try {
+      $this->getEntityManager()->getConnection()->beginTransaction();
+      $stmt = $this->getEntityManager()->getConnection()->prepare(preg_replace(self::$removeReturnLine, " ", $sql));
+      $stmt->bindValue(':totp_secret', $secret);
+      $stmt->bindValue(self::$courriel, $courriel);
+      $stmt->bindValue(':date_modification', (new \DateTime('now'))->format(self::$dateFormatted));
+      $stmt->executeStatement();
+      $this->getEntityManager()->getConnection()->commit();
+    } catch (\Throwable $e) {
+      $this->getEntityManager()->getConnection()->rollBack();
+      return $this->handleDatabaseException($e);
+    }
+    return ['code' => 200, 'erreur' => ''];
+  }
+
+  /**
+   * Désactive le MFA (TOTP) de l'utilisateur - efface le secret.
+   *
+   * @return array<int|string, mixed>
+   */
+  public function disableTotp(string $courriel): array
+  {
+    $sql = "UPDATE ma_moulinette.utilisateur
+            SET totp_secret = NULL,
+                totp_enabled = FALSE,
+                mfa_reenrollment_required = FALSE,
+                date_modification = :date_modification
+            WHERE courriel=:courriel";
+
+    try {
+      $this->getEntityManager()->getConnection()->beginTransaction();
+      $stmt = $this->getEntityManager()->getConnection()->prepare(preg_replace(self::$removeReturnLine, " ", $sql));
+      $stmt->bindValue(self::$courriel, $courriel);
+      $stmt->bindValue(':date_modification', (new \DateTime('now'))->format(self::$dateFormatted));
       $stmt->executeStatement();
       $this->getEntityManager()->getConnection()->commit();
     } catch (\Throwable $e) {

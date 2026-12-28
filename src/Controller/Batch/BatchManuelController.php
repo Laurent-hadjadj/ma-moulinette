@@ -26,7 +26,8 @@ use App\Entity\{BatchTraitement, BatchExecution, BatchExecutionJournal, BatchPro
 use App\Service\ListeProjetPortefeuilleService;
 
 /**
- * [Description BatchController]
+ * Pipeline batch/manuel : file d'attente (pending/in_progress), lancement d'un
+ * traitement (collecte projet par projet via CollecteController) et profiling.
  */
 class BatchManuelController extends AbstractController
 {
@@ -50,7 +51,7 @@ class BatchManuelController extends AbstractController
     ) {}
 
     /**
-     * [Description for worker]
+     * Sert le script JS du worker de polling (file d'attente des traitements).
      *
      * @return Response
      *
@@ -65,7 +66,7 @@ class BatchManuelController extends AbstractController
     }
 
     /**
-     * [Description for countPendingJob]
+     * Renvoie le nombre de traitements en attente et en cours d'exécution.
      *
      * @return JsonResponse
      *
@@ -102,7 +103,7 @@ class BatchManuelController extends AbstractController
     }
 
     /**
-     * [Description for addPending]
+     * Place un traitement en file d'attente (pending).
      *
      * @param Request $request
      *
@@ -118,7 +119,6 @@ class BatchManuelController extends AbstractController
 
         $batchTraitementRepos = $this->em->getRepository(BatchTraitement::class);
 
-        /** On récupère les données du POST */
         $data = json_decode($request->getContent());
 
         if ($data === null || !property_exists($data, 'traitement_id')) {
@@ -159,7 +159,6 @@ class BatchManuelController extends AbstractController
     }
 
     /**
-     * [Description for traitementManuel]
      * Lance le traitement des projets en manuel
      *
      * @param Request $request
@@ -174,16 +173,6 @@ class BatchManuelController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /traitement/start");
 
-        // ========= Debug =========
-        /*"$this->collecte->collecte(
-                'test_portefeuille',
-                'fr.ma-moulinette:monapplication',
-                self::$traitementManuel,
-                'test_utilisateur'
-            );
-        die('Debug collecte terminée');*/
-        // =========================
-
         $batchTraitementRepos = $this->em->getRepository(BatchTraitement::class);
         $user = $this->appUser();
 
@@ -193,7 +182,6 @@ class BatchManuelController extends AbstractController
             "L'utilisateur essaye d’accéder à la page sans avoir le rôle ROLE_BATCH"
         );
 
-        /** On récupère les données du POST */
         $data = json_decode($request->getContent());
 
         if (
@@ -214,7 +202,6 @@ class BatchManuelController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On regarde si un traitement est déjà démarré */
         $isStarted = $batchTraitementRepos->findBy(['inProgress' => true]);
         if ($isStarted) {
             $this->logger->info("[Traitement-Manuel] ⚠️ Un traitement est déjà en cours d'execution.");
@@ -247,7 +234,6 @@ class BatchManuelController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        // On extrait la liste des projets pour le portefeuille depuis la table batch_traitement
         $les_projets = $this->listeProjetService->listeProjet($data->titre_portefeuille, $data->portefeuille);
 
         if ($les_projets['code'] === 404) {
@@ -264,10 +250,8 @@ class BatchManuelController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = $this->appUser()->getCourriel();
 
-        // Création du job principal
         $execution_id = new Ulid();
 
         $batchExecution = new BatchExecution(
@@ -283,7 +267,6 @@ class BatchManuelController extends AbstractController
 
         $debut_traitement = new \DateTime('now', new \DateTimeZone(self::$europeParis));
 
-        /** Mise à jour de la table des traitements */
         $map = [
             'debut_traitement' => $debut_traitement->format(self::$dateFormat),
             'fin_traitement' => null,
@@ -310,25 +293,19 @@ class BatchManuelController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        // =====================================================
-        // === PROFILING - INITIALISATION ======================
-        // =====================================================
+        // Profiling - initialisation.
         $totalStart = microtime(true);
         $profilingRecords = [];
 
         $this->profilerLogger->info('[PROFILING] --- Démarrage du traitement manuel ---');
         $this->profilerLogger->info(sprintf('[PROFILING] Portefeuille: %s / Utilisateur: %s', $data->portefeuille, $utilisateur_collecte));
 
-        /** On lance la collecte */
         $processed = 0;
 
         foreach ($les_projets['liste'] as $le_projet) {
-
-            // Démarre le chronomètre et la mesure mémoire
             $projectStart = microtime(true);
             $memBefore = memory_get_usage(true);
 
-            // === Collecte principale ===
             $result = $this->collecte->collecte(
                 $data->portefeuille,
                 $le_projet,
@@ -336,7 +313,6 @@ class BatchManuelController extends AbstractController
                 $utilisateur_collecte
             );
 
-            // === Statistiques ===
             $memAfter = memory_get_usage(true);
             $elapsed = microtime(true) - $projectStart;
             $memUsed = round(($memAfter - $memBefore) / 1024 / 1024, 1);
@@ -348,7 +324,6 @@ class BatchManuelController extends AbstractController
                 'status' => $result['code'],
             ];
 
-            // === Journal d’exécution ===
             $explose_le_projet = explode(':', $le_projet, 2);
             $nom_projet = (count($explose_le_projet) === 2) ? $explose_le_projet[1] : $le_projet;
 
@@ -387,7 +362,6 @@ class BatchManuelController extends AbstractController
                 return new JsonResponse(compact('code', 'type', 'message'), Response::HTTP_OK);
             }
 
-            // === Flush périodique et nettoyage mémoire ===
             $this->logger->debug('peak before flush: ' . memory_get_peak_usage(true) / 1024 / 1024 . ' MB');
             $this->em->flush();
             $this->logger->debug('peak after flush: ' . memory_get_peak_usage(true) / 1024 / 1024 . ' MB');
@@ -406,10 +380,7 @@ class BatchManuelController extends AbstractController
             ));
         }
 
-        // =====================================================
-        // === PROFILING - SYNTHÈSE GLOBALE ====================
-        // =====================================================
-
+        // Profiling - synthèse globale.
         $totalEnd = microtime(true);
         $totalTime = round($totalEnd - $totalStart, 2);
         $avgTime = $totalTime / max(count($profilingRecords), 1);
@@ -435,14 +406,12 @@ class BatchManuelController extends AbstractController
         $interval = $debut_traitement->diff($fin_traitement);
         $temps_traitement = $interval->format('%H:%i:%s.%f');
 
-        // On récupère les stats issues du profiling
         $nb_projets = count($les_projets['liste']);
         $memoire_peak = memory_get_peak_usage(true) / 1024 / 1024; // MB
         $memoire_moyenne = round($avgMem, 2);
         $temps_total = round($totalEnd - $totalStart, 2);
         $temps_moyen = $temps_total / max(count($les_projets['liste']), 1);
 
-        // Création du profiling en base
         $profiling = new BatchProfiling(
             portefeuille: $data->portefeuille,
             nbProjets: $nb_projets,
@@ -460,7 +429,6 @@ class BatchManuelController extends AbstractController
         $this->logger->debug('peak after flush: ' . memory_get_peak_usage(true) / 1024 / 1024 . ' MB');
         $this->em->clear();
 
-        /** On met à jour la table des traitements */
         $map = [
             'debut_traitement' => $debut_traitement->format(self::$dateFormat),
             'fin_traitement' => $fin_traitement->format(self::$dateFormat),

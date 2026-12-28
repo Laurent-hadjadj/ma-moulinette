@@ -28,7 +28,9 @@ use App\Security\{ClientTokenVerifier, ResultatJeton};
 use App\Service\ListeProjetPortefeuilleService;
 
 /**
- * [Description BatchController]
+ * Pipeline batch/automatique (cron) : routes publiques protégées par jeton
+ * client, lancement d'un traitement (collecte projet par projet via
+ * CollecteController) et profiling.
  */
 class BatchAutoController extends AbstractController
 {
@@ -54,7 +56,7 @@ class BatchAutoController extends AbstractController
     ) {}
 
     /**
-     * [Description for traitementListe]
+     * Renvoie la liste des traitements prévus pour le pipeline automatique (route publique, jeton requis).
      *
      * @param Request $request
      *
@@ -70,7 +72,6 @@ class BatchAutoController extends AbstractController
 
         $batchTraitementRepos = $this->em->getRepository(BatchTraitement::class);
 
-        /** On récupère les données du POST */
         $data = json_decode($request->getContent());
 
         // `!is_object` : un corps JSON qui n'est pas un objet (entier, tableau…) faisait lever une TypeError à
@@ -93,7 +94,6 @@ class BatchAutoController extends AbstractController
             return $refus;
         }
 
-        /** On récupère la liste des traitements Automatique */
         $get_liste = $batchTraitementRepos->selectBatchTraitementAutomatiqueListe();
 
         if ($get_liste['code'] !== 200) {
@@ -118,7 +118,6 @@ class BatchAutoController extends AbstractController
     }
 
     /**
-     * [Description for traitementAuto]
      * Lance le traitement automatique programmé
      *
      * @param Request $request
@@ -135,7 +134,6 @@ class BatchAutoController extends AbstractController
 
         $batchTraitementRepos = $this->em->getRepository(BatchTraitement::class);
 
-        /** On récupère les données du POST */
         $data = json_decode($request->getContent());
 
         if (
@@ -162,7 +160,7 @@ class BatchAutoController extends AbstractController
         if ($refus !== null) {
             return $refus;
         }
-        // MODIF 2026-06-10 — $data->portefeuille = groupe_fonctionnel (slug) → critère de recherche
+        // $data->portefeuille = groupe_fonctionnel (slug), critère de recherche.
         $les_projets = $this->listeProjetService->listeProjet($data->nom_traitement, $data->portefeuille);
         if ($les_projets['code'] === 404) {
             $this->logger->warning("[Traitement-Automatique] ❌ La liste est vide ou n'existe plus.", [
@@ -178,10 +176,8 @@ class BatchAutoController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On contrôle le mode d'utilisation */
         $utilisateur_collecte = "🤖 I am a Robot";
 
-        // Création du job principal
         $execution_id = new Ulid();
 
         try {
@@ -210,7 +206,6 @@ class BatchAutoController extends AbstractController
 
         $debut_traitement = new \DateTime('now', new \DateTimeZone(self::$europeParis));
 
-        /** On met à jour la table des traitements */
         $map = [
             'debut_traitement' => $debut_traitement->format(self::$dateFormat),
             'fin_traitement' => null,
@@ -239,24 +234,19 @@ class BatchAutoController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        // =====================================================
-        // === PROFILING - INITIALISATION ======================
-        // =====================================================
+        // Profiling - initialisation.
         $totalStart = microtime(true);
         $profilingRecords = [];
 
         $this->profilerLogger->info('[PROFILING] --- Démarrage du traitement automatique ---');
         $this->profilerLogger->info(sprintf('[PROFILING] Portefeuille: %s / Utilisateur: %s', $data->portefeuille, $utilisateur_collecte));
 
-        /** On lance la collecte */
         $processed = 0;
 
         foreach ($les_projets['liste'] as $le_projet) {
-            // Démarre le chronomètre et la mesure mémoire
             $projectStart = microtime(true);
             $memBefore = memory_get_usage(true);
 
-            // === Collecte principale ===
             $result = $this->collecte->collecte(
                 $data->portefeuille,
                 $le_projet,
@@ -264,7 +254,6 @@ class BatchAutoController extends AbstractController
                 $utilisateur_collecte
             );
 
-            // === Statistiques ===
             $memAfter = memory_get_usage(true);
             $elapsed = microtime(true) - $projectStart;
             $memUsed = round(($memAfter - $memBefore) / 1024 / 1024, 1);
@@ -276,7 +265,6 @@ class BatchAutoController extends AbstractController
                 'status' => $result['code'],
             ];
 
-            // === Journal d’exécution ===
             $explose_le_projet = explode(':', $le_projet, 2);
             $nom_projet = (count($explose_le_projet) === 2) ? $explose_le_projet[1] : $le_projet;
 
@@ -318,7 +306,6 @@ class BatchAutoController extends AbstractController
                 return new JsonResponse(compact('code', 'message'), Response::HTTP_OK);
             }
 
-            // === Flush périodique et nettoyage mémoire ===
             $this->logger->debug('peak before flush: ' . memory_get_peak_usage(true) / 1024 / 1024 . ' MB');
             $this->em->flush();
             $this->logger->debug('peak after flush: ' . memory_get_peak_usage(true) / 1024 / 1024 . ' MB');
@@ -337,10 +324,7 @@ class BatchAutoController extends AbstractController
             ));
         }
 
-        // =====================================================
-        // === PROFILING - SYNTHÈSE GLOBALE ====================
-        // =====================================================
-
+        // Profiling - synthèse globale.
         $totalEnd = microtime(true);
         $totalTime = round($totalEnd - $totalStart, 2);
         $avgTime = $totalTime / max(count($profilingRecords), 1);
@@ -364,14 +348,12 @@ class BatchAutoController extends AbstractController
 
         $fin_traitement = new \DateTime('now', new \DateTimeZone(self::$europeParis));
 
-        // On récupère les stats issues du profiling
         $nb_projets = count($les_projets['liste']);
         $memoire_peak = memory_get_peak_usage(true) / 1024 / 1024; // MB
         $memoire_moyenne = round($avgMem, 2);
         $temps_total = round($totalEnd - $totalStart, 2);
         $temps_moyen = $temps_total / max(count($les_projets['liste']), 1);
 
-        // Création du profiling en base
         $profiling = new BatchProfiling(
             portefeuille: $data->portefeuille,
             nbProjets: $nb_projets,
@@ -389,7 +371,6 @@ class BatchAutoController extends AbstractController
         $this->logger->debug('peak after flush: ' . memory_get_peak_usage(true) / 1024 / 1024 . ' MB');
         $this->em->clear();
 
-        /** On met à jour la table des traitements */
         $map = [
             'debut_traitement' => $debut_traitement->format(self::$dateFormat),
             'fin_traitement' => $fin_traitement->format(self::$dateFormat),
@@ -426,19 +407,17 @@ class BatchAutoController extends AbstractController
     }
 
     /**
-     * [Description for refuserSiJetonInvalide]
      * Contrôle le jeton client des routes publiques de traitement automatique.
      *
      * - jeton attendu non configuré (absent, vide ou `changeme`) : 503, service fermé (échec fermé) ;
      * - jeton fourni absent, vide ou différent : 403 ;
      * - sinon `null` : la requête peut continuer.
      *
-     * La comparaison est faite en temps constant par {@see ClientTokenVerifier}. Le jeton fourni n'est JAMAIS écrit
-     * dans les journaux (il pourrait être l'ancien jeton valide, ou le bon jeton envoyé par erreur) : seule l'adresse
-     * du client est conservée.
+     * Comparaison en temps constant via {@see ClientTokenVerifier}. Le jeton fourni n'est jamais journalisé
+     * (pourrait être l'ancien jeton valide, ou le bon jeton envoyé par erreur) : seule l'adresse IP l'est.
      *
      * @param Request $request
-     *  @param mixed $jetonFourni valeur de la clé `token` du corps JSON
+     * @param mixed $jetonFourni valeur de la clé `token` du corps JSON
      *
      * @return JsonResponse|null
      *
@@ -479,7 +458,6 @@ class BatchAutoController extends AbstractController
     }
 
     /**
-     * [Description for chargeUtileSansJeton]
      * Charge utile décodée, sans la clé `token`, pour qu'un journal d'erreur ne contienne jamais le jeton
      * (un client légitime qui envoie le bon jeton avec un JSON incomplet le voyait écrit en clair).
      *

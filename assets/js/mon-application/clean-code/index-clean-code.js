@@ -50,6 +50,12 @@ const SEVERITY_COLORS = [
     '#777777', /* INFO    — gris     */
 ];
 
+/* Retour à la page précédente (historique navigateur) plutôt que le href statique */
+$('#bouton-retour-precedent').on('click', function (e) {
+    e.preventDefault();
+    history.back();
+});
+
 document.addEventListener('DOMContentLoaded', () => {
     const node = document.getElementById('clean-code-chart-data');
     if (!node) { return; }

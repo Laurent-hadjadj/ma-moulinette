@@ -19,9 +19,7 @@ use Doctrine\DBAL\{ArrayParameterType, ParameterType};
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description SemgrepFindingRepository]
- *
- * Findings = jointure scan x rule.
+ * Findings Semgrep = jointure scan x rule.
  *
  * @extends ServiceEntityRepository<SemgrepFinding>
  */
@@ -35,7 +33,7 @@ class SemgrepFindingRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * Toute méthode SQL brut de cette classe catch \Throwable et délègue ici.
      *
@@ -62,8 +60,6 @@ class SemgrepFindingRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listForScan]
-     *
      * Tous les findings d'un scan (faux positifs inclus — sinon aucun moyen
      * de les décocher depuis l'interface), joints à leur règle. Groupés par
      * famille du référentiel externe (NULL en dernier), triés par sévérité native Semgrep.
@@ -116,8 +112,6 @@ class SemgrepFindingRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countBySeverite]
-     *
      * Compteurs par sévérité (toutes familles confondues), pour les tuiles KPI en tête de la
      * page de détail — occurrences actives uniquement (faux positifs exclus, comptés à part
      * via countFalsePositives()).
@@ -168,8 +162,6 @@ class SemgrepFindingRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countFalsePositives]
-     *
      * Nombre total d'occurrences marquées faux positif sur ce scan, pour la tuile KPI dédiée.
      *
      * Retour scalaire : pas de catch silencieux ici (même convention que
@@ -192,18 +184,16 @@ class SemgrepFindingRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for groupByRule]
-     *
-     * Un finding Semgrep réel est souvent répété des dizaines de fois sur un même projet
-     * (même règle, fichiers différents) : la liste brute devient vite illisible. Vue groupée
-     * par règle — une ligne par rule_reference, avec son nombre d'occurrences actives et de
-     * faux positifs — pour l'affichage par défaut. Une règle entièrement traitée en faux
-     * positif (occurrences actives = 0) reste listée : sinon plus aucun moyen de la
-     * retrouver pour décocher.
+     * Un finding Semgrep réel est souvent répété des dizaines de fois sur un même
+     * projet (même règle, fichiers différents) : la liste brute devient vite
+     * illisible. Vue groupée par règle — une ligne par rule_reference, avec son
+     * nombre d'occurrences actives et de faux positifs — pour l'affichage par
+     * défaut. Une règle entièrement traitée en faux positif (occurrences actives =
+     * 0) reste listée : sinon plus aucun moyen de la retrouver pour décocher.
      *
      * @param int $scanId
      *
-     * @return array{code: 200, liste: array<int, array<string, mixed>>, erreur: string}|array {code: 500, erreur: string}|array{code: 23505, erreur: string}
+     * @return array{code: 200, liste: array<int, array<string, mixed>>, erreur: string}|array{code: 500, erreur: string}|array{code: 23505, erreur: string}
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -248,8 +238,6 @@ class SemgrepFindingRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listForScanAndRule]
-     *
      * Toutes les occurrences d'une règle précise sur un scan — page dédiée
      * `/semgrep/.../regle/{ruleReference}`, pour ne pas surcharger la vue
      * d'ensemble "Par règle" avec le détail fichier/ligne de chaque règle.
@@ -284,8 +272,6 @@ class SemgrepFindingRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listFalsePositivesForScan]
-     *
      * Toutes les occurrences marquées faux positif sur ce scan, avec qui et quand — pour la
      * section « Faux positifs » du rapport PDF (demande explicite : la liste complète, pas
      * seulement le total déjà disponible via countFalsePositives()).
@@ -321,8 +307,6 @@ class SemgrepFindingRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for setFalsePositive]
-     *
      * Marque/démarque une occurrence comme faux positif, avec une justification libre —
      * décochable, seuls l'état, le commentaire et l'auteur du dernier changement sont
      * conservés (pas un historique).
@@ -366,8 +350,6 @@ class SemgrepFindingRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for setFalsePositiveBulk]
-     *
      * Même marquage que setFalsePositive(), appliqué d'un coup à plusieurs occurrences
      * («  Tout cocher »/« Tout décocher » sur la page règle) — un seul commentaire/motif
      *  partagé pour tout le lot, plutôt qu'un commentaire par occurrence. `scanId` contraint

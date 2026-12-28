@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : creation RepartitionFixtures.
  * Contrat : 1 ligne Repartition pour la maven_key fr.ma-moulinette:ma-moulinette
  * et le setup 1739816022572 (timestamp ms attendu par RepartitionKernelTest:
  * findOneBy(maven_key+setup) et findBy(setup) -> count 1).

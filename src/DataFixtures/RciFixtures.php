@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-09-25 : fixtures pour rci.
  * Contrat :
  *  - RciRepositoryTest::testSelectRci  : findBy(mavenKey) → 1 ligne (LIMIT 1)
  *  - RciRepositoryTest::testDeleteRciMavenKey : présence de lignes pour la mavenKey

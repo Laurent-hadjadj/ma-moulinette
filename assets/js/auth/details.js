@@ -14,7 +14,7 @@ import $ from 'jquery';
 window.$ = $;
 
 /** On importe les constantes */
-import { http_200, http_400, http_500, un, content_type } from '../common/constante.js';
+import { http_200, http_400, http_422, http_500, un, content_type } from '../common/constante.js';
 
 /* On importe les paramètres serveur. */
 import { serveur } from '../common/properties.js';
@@ -24,6 +24,9 @@ import { showMessage, prepareTechnicalDetails } from '../common/messageHelper.js
 
 /** Gestion des modales zurb foundation compatible WCAG  */
 import { modalSafe } from '../common/safeModal.js';
+
+/** Saisie du code à 6 chiffres (cases OTP) - partagé avec la page de challenge /2fa. */
+import { otpValeur, otpReinitialiser, cablerGroupeOtp } from './otp.js';
 
 // Initialisation de l'état du switch à l'ouverture
 const mon_switch_password = $('#js-reset-password');
@@ -298,5 +301,121 @@ $('.thumbnail').on('keydown', function(event){
   if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
     event.preventDefault();
     selectAvatar(this);
+  }
+});
+
+/** Double authentification (MFA) - non obligatoire, self-service. */
+
+cablerGroupeOtp('#mfa-code-confirmation');
+cablerGroupeOtp('#mfa-desactiver-code');
+
+/** Remet la modale MFA dans l'état correspondant au statut actuel (activé/désactivé). */
+function afficherEtatMfa() {
+  const actif = $('#modal-mfa').data('mfa-enabled') == un;
+  $('#mfa-etat-actif').prop('hidden', !actif);
+  $('#mfa-etat-inactif').prop('hidden', actif);
+  $('#mfa-enrolement').prop('hidden', true);
+  otpReinitialiser('#mfa-code-confirmation');
+  otpReinitialiser('#mfa-desactiver-code');
+  $('#mfa-message').html('');
+}
+
+$('#bouton-ouvrir-mfa').on('click', function () {
+  afficherEtatMfa();
+  modalSafe.open('#modal-mfa');
+});
+
+$('#bouton-fermer-mfa').on('click', function () {
+  modalSafe.close('#modal-mfa');
+});
+
+/** Génère le secret TOTP et affiche le QR code + la clé manuelle. */
+$('#bouton-mfa-demarrer').on('click', async function () {
+  const options = {
+    url: serveur() + `/api/secure/mfa/demarrer`,
+    method: 'POST',
+    dataType: 'json',
+    contentType: content_type,
+    headers: {
+      'X-API-Custom-403': 'true',
+      'X-Internal-Front': 'front-app'
+    }
+  };
+
+  try {
+    const t = await $.ajax(options);
+    if (Number(t.code) !== http_200) {
+      $('#mfa-message').html(t.message);
+      return;
+    }
+    $('#mfa-qr-code').html(t.qr_svg);
+    $('#mfa-cle-manuelle').text(t.secret);
+    $('#mfa-enrolement').prop('hidden', false);
+    $('#mfa-message').html('');
+  } catch (error) {
+    const trace = prepareTechnicalDetails(error);
+    showMessage('critical', "Une erreur critique inconnue est survenue (Erreur 500).", trace);
+  }
+});
+
+/** Confirme le code saisi et active le MFA si valide. */
+$('#bouton-mfa-confirmer').on('click', async function () {
+  const code = otpValeur('#mfa-code-confirmation');
+  const options = {
+    url: serveur() + `/api/secure/mfa/confirmer`,
+    method: 'POST',
+    dataType: 'json',
+    data: JSON.stringify({ code }),
+    contentType: content_type,
+    headers: {
+      'X-API-Custom-403': 'true',
+      'X-Internal-Front': 'front-app'
+    }
+  };
+
+  try {
+    const t = await $.ajax(options);
+    if (Number(t.code) === http_400 || Number(t.code) === http_422 || Number(t.code) === http_500) {
+      $('#mfa-message').html(t.message);
+      return;
+    }
+    $('#modal-mfa').data('mfa-enabled', 1).attr('data-mfa-enabled', 1);
+    $('#bouton-ouvrir-mfa').html('<span aria-hidden="true">🔐</span> Double authentification (activée)');
+    afficherEtatMfa();
+    showMessage('info', "✅ La double authentification est activée.", null);
+  } catch (error) {
+    const trace = prepareTechnicalDetails(error);
+    showMessage('critical', "Une erreur critique inconnue est survenue (Erreur 500).", trace);
+  }
+});
+
+/** Désactive le MFA après confirmation par un code TOTP valide (jamais le mot de passe seul). */
+$('#bouton-mfa-desactiver').on('click', async function () {
+  const code = otpValeur('#mfa-desactiver-code');
+  const options = {
+    url: serveur() + `/api/secure/mfa/desactiver`,
+    method: 'POST',
+    dataType: 'json',
+    data: JSON.stringify({ code }),
+    contentType: content_type,
+    headers: {
+      'X-API-Custom-403': 'true',
+      'X-Internal-Front': 'front-app'
+    }
+  };
+
+  try {
+    const t = await $.ajax(options);
+    if (Number(t.code) === http_400 || Number(t.code) === http_422 || Number(t.code) === http_500) {
+      $('#mfa-message').html(t.message);
+      return;
+    }
+    $('#modal-mfa').data('mfa-enabled', 0).attr('data-mfa-enabled', 0);
+    $('#bouton-ouvrir-mfa').html('<span aria-hidden="true">🔐</span> Double authentification');
+    afficherEtatMfa();
+    showMessage('info', "✅ La double authentification est désactivée.", null);
+  } catch (error) {
+    const trace = prepareTechnicalDetails(error);
+    showMessage('critical', "Une erreur critique inconnue est survenue (Erreur 500).", trace);
   }
 });

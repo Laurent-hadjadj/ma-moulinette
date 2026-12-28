@@ -18,7 +18,8 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description OwaspDetailsRepository]
+ * Détail des menaces OWASP Top 10 détectées par projet.
+ *
  * @extends ServiceEntityRepository<OwaspDetails>
  */
 class OwaspDetailsRepository extends ServiceEntityRepository
@@ -42,7 +43,7 @@ class OwaspDetailsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -70,7 +71,6 @@ class OwaspDetailsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectOwaspDetailsTop10BySeverity]
      * Les 10 vulnérabilités les plus critiques d'un (maven_key, referential_owasp), triées par
      * sévérité (Bloquant > Critique > Majeur > Mineur > Info) — pour le tableau de détail de la page
      * OWASP et de l'export PDF. Le total réel (pas limité à 10) est fourni séparément par
@@ -102,7 +102,6 @@ class OwaspDetailsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countOwaspDetails]
      * Nombre total de vulnérabilités classées pour un (maven_key, referential_owasp) — pas limité à 10,
      * contrairement à selectOwaspDetailsTop10BySeverity().
      *
@@ -130,7 +129,6 @@ class OwaspDetailsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for deleteOwaspDetailsMavenKey]
      * Supprime le détail existant pour un projet (les 2 référentiels sont toujours reconstruits
      * ensemble à chaque collecte, même logique que OwaspRepository::deleteOwaspMavenKey()).
      *
@@ -160,7 +158,7 @@ class OwaspDetailsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertOwaspDetails]
+     * Insère en masse le détail des menaces OWASP détectées pour un projet.
      *
      * @param array<int, array<int|string, mixed>> $map
      *

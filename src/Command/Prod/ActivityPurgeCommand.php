@@ -24,12 +24,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description ActivityPurgeCommand]
- *
- * MODIF 2026-10-18 : purge RGPD de l'activité de collecte SonarQube
- * (activity + activity_historique), jusqu'ici conservée sans limite —
- * écart identifié dans mkDocs/docs/ma-moulinette/conformite/rgpd.md
- * (section 13, action 2).
+ * Purge RGPD de l'activité de collecte SonarQube (activity +
+ * activity_historique), jusqu'ici conservée sans limite — écart identifié
+ * dans mkDocs/docs/ma-moulinette/conformite/rgpd.md (section 13, action 2).
  *
  * Les deux tables sont purgées l'une après l'autre (pas de contrainte de clé
  * étrangère entre elles) sur le même seuil de rétention ; une purge partielle
@@ -58,9 +55,7 @@ class ActivityPurgeCommand extends Command
         private readonly ActivityRepository $activityRepository,
         private readonly ActivityHistoriqueRepository $activityHistoriqueRepository,
         private readonly int $defaultDays,
-        /**
-         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
-         * (cf. config/packages/monolog.yaml, channel "cron"). */
+        // Log dédié aux commandes de la crontab Docker (channel "cron").
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
         private readonly CronSupervisionGuard $cronGuard,
@@ -69,8 +64,6 @@ class ActivityPurgeCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -95,8 +88,6 @@ class ActivityPurgeCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

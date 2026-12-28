@@ -20,7 +20,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Form\Extension\Core\Type\{UrlType, TextType, CollectionType};
 
 /**
- * [Description ActuatorFormType]
+ * Formulaire de création/édition d'un Actuator Spring Boot suivi.
  *
  * @extends AbstractType<Actuator>
  */
@@ -29,8 +29,6 @@ class ActuatorFormType extends AbstractType
     private const STYLE = 'color-bleu open-sans font-size-08';
 
     /**
-     * [Description for buildForm]
-     *
      * @param FormBuilderInterface<Actuator|null> $builder
      * @param array<string, mixed> $options
      *
@@ -111,10 +109,10 @@ class ActuatorFormType extends AbstractType
                         maxMessage: "L'URL ne doit pas comporter plus de {{ limit }} caractères.",
                     ),
                     /**
-                     * MODIF 2026-07-23 : sans cette contrainte, une URL sans schéma
-                     * (ex. "localhost:8081/app") passait la validation et ne plantait
-                     * qu'au moment du ping (exception non catchée, erreur 500) — bug
-                     * réel trouvé en test manuel. */
+                     * Sans cette contrainte, une URL sans schéma (ex. "localhost:8081/app")
+                     * passait la validation et ne plantait qu'au moment du ping (exception
+                     * non catchée, erreur 500).
+                     */
                     new Url(
                         message: "Entrez une URL valide, avec http:// ou https:// (ex. http://localhost:8081/monapplication).",
                         protocols: ['http', 'https'],
@@ -146,9 +144,9 @@ class ActuatorFormType extends AbstractType
                     'class' => 'color-bleu margin-left-05'
                 ],
                 /**
-                 * MODIF 2026-07-23 : mot de passe obligatoire uniquement à la création.
-                 * En modification, vide = conserver le mot de passe déjà enregistré
-                 * (ActuatorController::actuatorModifier ne préremplit jamais ce champ). */
+                 * Obligatoire uniquement à la création ; en modification, vide = conserver
+                 * le mot de passe déjà enregistré (jamais préremplit dans ce champ).
+                 */
                 'constraints' => $options['mode'] === 'ajouter'
                     ? [new NotBlank(message: "Entrez le mot de passe du compte Actuator.")]
                     : [],
@@ -163,8 +161,6 @@ class ActuatorFormType extends AbstractType
     }
 
     /**
-     * [Description for configureOptions]
-     *
      * @param OptionsResolver $resolver
      *
      * @return void

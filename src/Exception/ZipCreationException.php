@@ -14,8 +14,6 @@
 namespace App\Exception;
 
 /**
- * [Description ZipCreationException]
- *
  * L'archive ZIP n'a pas pu être ouverte en écriture (dossier temporaire
  * inaccessible, disque plein, droits insuffisants…).
  *
@@ -38,7 +36,7 @@ class ZipCreationException extends LogArchiveException
     }
 
     /**
-     * [Description for getZipPath]
+     * Chemin de l'archive ZIP dont la création a échoué.
      *
      * @return string
      *

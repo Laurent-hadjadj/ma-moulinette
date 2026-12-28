@@ -20,9 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 
 /**
- * [Description DependencyCheckTokenSubscriber]
- * MODIF 2026-05-08 : authentification bearer pour les endpoints
- * /api/secure/dependency-check/*.
+ * Authentification bearer pour les endpoints /api/secure/dependency-check/*.
  *
  * Pourquoi un subscriber dédié plutôt que le firewall security :
  *  - flux machine-to-machine (CI GitLab) sans session
@@ -50,8 +48,6 @@ class DependencyCheckTokenSubscriber implements EventSubscriberInterface
     ) {}
 
     /**
-     * [Description for getSubscribedEvents]
-     *
      * @return array<class-string, array{0: string, 1: int}>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -67,8 +63,6 @@ class DependencyCheckTokenSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * [Description for onKernelRequest]
-     *
      * @param RequestEvent $event
      *
      * @return void

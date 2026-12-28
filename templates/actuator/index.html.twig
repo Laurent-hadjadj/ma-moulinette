@@ -95,8 +95,8 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                 <span class="open-sans"><strong>Date de création</strong> :
                     <span>{{ actuator.date_enregistrement|date('Y-m-d H:i:s') }}</span></span>
 
-                <form method="post" action="{{ path('actuator_supprimer', {id: actuator.id}) }}" class="inline-block"
-                    onsubmit="return confirm('Supprimer définitivement cette fiche Actuator ?');">
+                <form method="post" action="{{ path('actuator_supprimer', {id: actuator.id}) }}"
+                    class="inline-block js-form-supprimer-actuator">
                     <input type="hidden" name="_token" value="{{ csrf_token('actuator_supprimer' ~ actuator.id) }}">
                     <div class="grid-x grid-margin-x align-right margin-top-1">
                         <div class="cell shrink">

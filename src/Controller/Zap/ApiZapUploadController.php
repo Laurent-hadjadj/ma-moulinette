@@ -26,8 +26,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Uid\Ulid;
 
 /**
- * [Description ApiZapUploadController]
- * MODIF 2026-10-13 : endpoint reception rapports ZAP (DAST).
+ * Endpoint de réception des rapports ZAP (DAST).
  *
  * Flux :
  *   1. CI POST le rapport (JSON traditional-json brut, gzip, zip ou tgz)
@@ -50,7 +49,6 @@ class ApiZapUploadController extends AbstractController
     ) {}
 
     /**
-     * [Description for upload]
      * Téléchargement du rapport ZAP (json, tgz ou zip).
      *
      * @param Request $request
@@ -154,7 +152,7 @@ class ApiZapUploadController extends AbstractController
             $this->em->persist($entry);
             $this->em->flush();
         } catch (UniqueConstraintViolationException) {
-            // Race condition : 2 uploads simultanés du meme sha256.
+            // 2 uploads simultanés du même sha256.
             $this->em->clear();
             $existing = $this->queueRepository->findByPayloadSha256($decoded->sha256);
             if ($existing !== null) {
@@ -204,8 +202,7 @@ class ApiZapUploadController extends AbstractController
     }
 
     /**
-     * [Description for status]
-     * Endpoint polling status.
+     * Endpoint de polling du statut d'un rapport en file.
      *
      * @param string $ulid
      *
@@ -266,7 +263,6 @@ class ApiZapUploadController extends AbstractController
     }
 
     /**
-     * [Description for httpStatusToType]
      * Mapping HTTP status -> type (convention common.css : info/warning/error/critical).
      *
      * @param int $status
@@ -288,7 +284,6 @@ class ApiZapUploadController extends AbstractController
     }
 
     /**
-     * [Description for trimHeader]
      * Nettoie une valeur d'en-tête HTTP. Retourne null si absente ou vide
      * apres trim, tronque défensivement à la longueur cible.
      *

@@ -26,7 +26,7 @@ use App\Exception\SqlRequestException;
 /**
  * @extends AbstractCrudController<Batch>
  */
-/* MODIF 2026-07-20 : restriction serveur manquante, voir PortefeuilleCrudController. */
+// Restriction par portefeuille manquante côté serveur, voir PortefeuilleCrudController.
 #[IsGranted('ROLE_BATCH', message: 'Vous ne disposez pas des droits suffisants pour accéder à cette page.', statusCode: 403)]
 class BatchCrudController extends AbstractCrudController
 {
@@ -35,7 +35,7 @@ class BatchCrudController extends AbstractCrudController
     private static string $europeParis = 'Europe/Paris';
 
     /**
-     * [Description for __construct]
+     * Injection des dépendances du contrôleur.
      *
      * @author    Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -45,8 +45,7 @@ class BatchCrudController extends AbstractCrudController
     ) {}
 
     /**
-     * [Description for formatUsername]
-     * Retourne un short name à partir du prénom.nom sauf pour admin
+     * Retourne un short name à partir du prénom.nom sauf pour admin.
      *
      * @param string $first_name
      * @param string $last_name
@@ -77,7 +76,7 @@ class BatchCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for getEntityFqcn]
+     * Entité gérée par ce CRUD EasyAdmin.
      *
      * @return string
      *
@@ -90,7 +89,7 @@ class BatchCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for configureActions]
+     * Retire l'action Détail de la page liste.
      *
      * @param Actions $actions
      *
@@ -101,14 +100,12 @@ class BatchCrudController extends AbstractCrudController
      */
     public function configureActions(Actions $actions): Actions
     {
-        // On désactive depuis la page INDEX, la page de modification
         return $actions
             ->remove(Crud::PAGE_INDEX, Action::DETAIL);
     }
 
     /**
-     * [Description for configureFilters]
-     * On ajoute un filtre de recherche
+     * Filtres disponibles sur la liste.
      *
      * @param Filters $filters
      *
@@ -126,8 +123,7 @@ class BatchCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for configureFields]
-     * Configuration et propriétés des champs
+     * Configuration et propriétés des champs du formulaire/liste.
      *
      * @param string $pageName
      *
@@ -151,14 +147,9 @@ class BatchCrudController extends AbstractCrudController
             ->setFormTypeOption('attr', ['placeholder' => 'Application - Lot 1'])
             ->setHelp('Nom du traitement de données. Ex. Application - [groupe]');
 
-        /** On récupère la liste des projets sans filtrage */
-        /** To.do : ajouter le filtrage en fonction du portefeuille de projets */
         $sql = "SELECT groupe_fonctionnel FROM ma_moulinette.portefeuille ORDER BY groupe_fonctionnel ASC";
         $l = $this->emm->getConnection()->prepare($sql)->executeQuery();
         $result = $l->fetchAllAssociative();
-        /**
-         * Si la liste des portefeuilles est vide on renvoi "Aucun"
-         */
         $i = 0;
 
         if (empty($result)) {
@@ -199,8 +190,8 @@ class BatchCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for persistEntity]
-     * On enregistre les données lors de la création
+     * Complète l'entité (responsable, clé de traitement, nombre de projets) et programme
+     * le traitement dans batch_traitement, à la création.
      *
      * @param EntityManagerInterface $em
      *
@@ -211,21 +202,14 @@ class BatchCrudController extends AbstractCrudController
      */
     public function persistEntity(EntityManagerInterface $em, $entityInstance): void
     {
-        /* MODIF 2026-05-07 : guard instanceof + bindParams. */
         // @phpstan-ignore-next-line instanceof.alwaysTrue (garde défensive EasyAdmin)
         if (!$entityInstance instanceof Batch) {
             return;
         }
 
         $batchTraitementRepos = $this->emm->getRepository(BatchTraitement::class);
-
-        /** On récupère le nom du batch */
         $titre = $entityInstance->getTitre();
-
-        /** On récupère l'objet user */
         $user = $this->appUser();
-
-        /** On récupère le nombre de projet du portefeuille */
         $portefeuille = $entityInstance->getPortefeuille();
         $sql = "SELECT liste FROM ma_moulinette.portefeuille WHERE groupe_fonctionnel = :portefeuille";
         $exec = $this->emm->getConnection()->executeQuery($sql, ['portefeuille' => $portefeuille])->fetchAssociative();
@@ -235,23 +219,18 @@ class BatchCrudController extends AbstractCrudController
             $nombre_projet = count(json_decode($exec['liste'], true));
         }
 
-        /**
-         * On enregistre les données que l'on veut modifier.
-         * attention, les attributs dans l'entity ne doivent pas être NotNull et NotBlank.
-         */
+        // Les attributs renseignés ici dans l'entity ne doivent pas être NotNull/NotBlank.
         $entityInstance->setTitre(mb_strtoupper($titre));
         $entityInstance->setResponsable($user->getPrenom() . ' ' . $user->getNom());
 
         $responsable_short = self::formatUsername($user->getPrenom(), $user->getNom());
         $entityInstance->setResponsableShort($responsable_short);
 
-        /** On créé un clé unique pour lier  */
         $traitement_id = new Ulid();
         $entityInstance->setTraitementId($traitement_id);
         $entityInstance->setNombreProjet($nombre_projet);
         $entityInstance->setDateEnregistrement(new \DateTimeImmutable());
 
-        /** On prépare les données pour la table de suivi des traitements */
         $map = [
             'mode_collecte' => ($entityInstance->isAutomatique() === true) ? 'TRAITEMENT AUTOMATIQUE' : 'TRAITEMENT MANUEL',
             'activated' => $entityInstance->isActivated() ? 'TRUE' : 'FALSE',
@@ -269,7 +248,6 @@ class BatchCrudController extends AbstractCrudController
 
         parent::persistEntity($em, $entityInstance);
 
-        /** On programme le traitement dans la table BatchTraitement  */
         $r = $batchTraitementRepos->insertBatchTraitement($map);
 
         if ($r['code'] !== 200) {
@@ -278,8 +256,8 @@ class BatchCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for updateEntity]
-     * Mise à jour des données du formulaire
+     * Recalcule le nombre de projets du portefeuille et répercute les champs modifiables
+     * dans batch_traitement, à la modification.
      *
      * @param EntityManagerInterface $em
      *
@@ -290,7 +268,6 @@ class BatchCrudController extends AbstractCrudController
      */
     public function updateEntity(EntityManagerInterface $em, $entityInstance): void
     {
-        /* MODIF 2026-05-07 : guard instanceof + bindParams. */
         // @phpstan-ignore-next-line instanceof.alwaysTrue (garde défensive EasyAdmin)
         if (!$entityInstance instanceof Batch) {
             return;
@@ -298,13 +275,8 @@ class BatchCrudController extends AbstractCrudController
 
         $conn = $this->emm->getConnection();
 
-        /** On vérifie que le nombre de projet n'a pas changé */
-        /**
-         * MODIF 2026-07-20 : colonne "titre" inexistante depuis le renommage du
-         * 2026-04-07 (titre/groupe -> portefeuille/groupe_fonctionnel, voir
-         * migrations/POSTGRESQL/20_tables/portefeuille.sql) — provoquait un
-         * SQLSTATE[42703] à chaque modification d'un traitement. Alignée sur
-         * persistEntity() qui utilise déjà groupe_fonctionnel correctement. */
+        // Colonne groupe_fonctionnel (pas "titre", renommée depuis portefeuille.sql) : alignée
+        // sur persistEntity().
         $portefeuille = $entityInstance->getPortefeuille();
         $sqlSelect = "SELECT liste FROM ma_moulinette.portefeuille WHERE groupe_fonctionnel = :portefeuille";
         $exec = $conn->executeQuery($sqlSelect, ['portefeuille' => $portefeuille])->fetchAssociative();
@@ -338,14 +310,13 @@ class BatchCrudController extends AbstractCrudController
             'traitement_id' => $traitement_id,
         ]);
 
-        /** On ajoute la date de modification  */
         $entityInstance->setDateModification(new \DateTime('now', new \DateTimeZone(self::$europeParis)));
 
         parent::updateEntity($em, $entityInstance);
     }
 
     /**
-     * [Description for deleteEntity]
+     * Supprime aussi le traitement planifié et ses exécutions associées.
      *
      * @param EntityManagerInterface $em
      * @param mixed $entityInstance
@@ -357,7 +328,6 @@ class BatchCrudController extends AbstractCrudController
      */
     public function deleteEntity(EntityManagerInterface $em, $entityInstance): void
     {
-        /* MODIF 2026-05-07 : guard instanceof. */
         if (!$entityInstance instanceof Batch) {
             return;
         }
@@ -365,9 +335,7 @@ class BatchCrudController extends AbstractCrudController
         $batchTraitementRepos = $this->emm->getRepository(BatchTraitement::class);
         $batchExecutionRepos = $this->emm->getRepository(BatchExecution::class);
 
-        /** On récupère le nom du batch */
         $transaction_id = $entityInstance->getTraitementId();
-        /** On supprime le traitement. Attention $transaction_id peut être un Ulid */
         $r1 = $batchTraitementRepos->deleteTraitement($transaction_id);
         $r2 = $batchExecutionRepos->deleteTraitement($transaction_id);
         if ($r1['code'] !== 200) {

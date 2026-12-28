@@ -18,7 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * MODIF 2026-10-13 : jointure scan x règle, snapshot risque/confiance.
+ * Jointure scan x règle, snapshot risque/confiance.
  *
  * @extends ServiceEntityRepository<ZapFinding>
  */
@@ -32,7 +32,7 @@ class ZapFindingRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *

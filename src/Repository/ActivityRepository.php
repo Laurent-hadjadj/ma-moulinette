@@ -18,7 +18,8 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description ActivityRepository]
+ * Journal des exécutions de collecte (page Activity), avec compteurs agrégés
+ * (statuts, temps d'exécution, pics d'analyse) et purge RGPD.
  *
  * @extends ServiceEntityRepository<Activity>
  */
@@ -60,9 +61,7 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectActivity]
-     *
-     * On récupère la liste de toute les activités
+     * On récupère la liste de toutes les activités.
      *
      * @return array<int|string, mixed>
      *
@@ -85,9 +84,7 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for tempsExecutionMax]
-     *
-     * On recherche du temps max d'execution pour une année donnée
+     * On recherche le temps max d'exécution pour une année donnée.
      *
      * @return array<int|string, mixed>
      *
@@ -110,9 +107,7 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for nombreStatus]
-     *
-     * On compte le nombre de status (SUCCESS,FAILED) envoyer pour une année donnée
+     * On compte le nombre de status (SUCCESS, FAILED...) pour une année donnée.
      *
      * @return array<int|string, mixed>
      * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
@@ -137,9 +132,7 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for nombreAnalyse]
-     *
-     * On compte le nombre d'analyse pour une année donnée
+     * On compte le nombre d'analyses pour une année donnée.
      *
      * @return array<int|string, mixed>
      * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
@@ -162,9 +155,7 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for dernierDate]
-     *
-     * On récupère la date la plus récente dans la table pour une année donnée ou non
+     * On récupère la date la plus récente dans la table, pour une année donnée ou non.
      *
      * @return array<int|string, mixed>
      * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
@@ -198,9 +189,7 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for premiereDate]
-     *
-     * On récupère la date la plus récente dans la table pour une année donnée
+     * On récupère la date la plus ancienne dans la table, pour une année donnée ou non.
      *
      * @return array<int|string, mixed>
      *
@@ -245,9 +234,7 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listeProjectAnalyse]
-     *
-     * On récupère la date la plus récente dans la table pour une année donnée
+     * Nombre de projets distincts analysés par jour, pour une année donnée ou non.
      *
      * @return array<int|string, mixed>
      *
@@ -277,13 +264,11 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for  listeAnalyseJour]
-     *
-     * On récupère la date la plus récente dans la table pour une année donnée
+     * Nombre total d'analyses par jour, pour une année donnée ou non.
      *
      * @return array<int|string, mixed>
      *
-     * @author    Quentin BOUETEL <pro.qbouetel1@gmail.com>
+     * @author     Quentin BOUETEL <pro.qbouetel1@gmail.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function listeAnalyseJour(int|string|null $year = null): array
@@ -308,9 +293,7 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listeAnalyseProjet]
-     *
-     * On récupère la date la plus récente dans la table pour une année donnée
+     * Nombre total d'analyses et de projets distincts par jour, pour une année donnée ou non.
      *
      * @return array<int|string, mixed>
      *
@@ -341,8 +324,6 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listeAnalyseProjetPeriode]
-     *
      * Même agrégation que listeAnalyseProjet() (total analyses + projets
      * distincts par jour), mais filtrée sur une période glissante plutôt
      * qu'une année calendaire — utilisée par le rapport PDF Activité.
@@ -373,8 +354,6 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countProjetsDistinctsPeriode]
-     *
      * Nombre de projets distincts réellement analysés sur une période
      * glissante (pas limité par un éventuel top N) — utilisé par le rapport
      * PDF Activité pour le KPI "Projets distincts".
@@ -402,8 +381,6 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for top10PicsAnalyse]
-     *
      * Classement des N journées ayant eu le plus d'analyses, toutes périodes
      * confondues (pas de filtre de date) — utilisé par la page Activité pour
      * le tableau "Top 10 des pics d'analyse".
@@ -435,8 +412,6 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for topProjetsPeriode]
-     *
      * Classement des projets par nombre total d'analyses sur une période
      * glissante — utilisé par le rapport PDF Activité.
      *
@@ -468,8 +443,6 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for distributionHoraireJour]
-     *
      * Répartition des analyses par heure, sur une seule journée (bornes
      * [début, fin[) — utilisée par la page Activité pour le bloc "Aujourd'hui
      * (par heure)". Heure exprimée dans le fuseau applicatif (Europe/Paris),
@@ -504,8 +477,6 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countOlderThan]
-     *
      * Compte les lignes de activity plus anciennes que $days jours
      * (purge RGPD, voir mkDocs/docs/ma-moulinette/conformite/rgpd.md section 13).
      *
@@ -529,8 +500,6 @@ class ActivityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for purge]
-     *
      * Supprime les lignes de activity plus anciennes que $days jours (purge RGPD).
      *
      * @param int $days

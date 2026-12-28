@@ -14,14 +14,12 @@
 namespace App\Service\CommandRebuildHistorique;
 
 /**
- * [Description SonarMetricsCatalogService]
+ * Catalogue des métriques SonarQube à collecter (clés API, regroupement par rating/ratio).
  */
 class SonarMetricsCatalogService
 {
 
     /**
-     * [Description for metricsDefinition]
-     *
      * @return array<string, array{domaine: string, version: int|null, type: string, description: string}>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -546,9 +544,8 @@ class SonarMetricsCatalogService
                 'description' => "Note de revue des Security Hotspots, allant de A à E. Elle reflète la qualité et le niveau de complétude des analyses effectuées sur les zones sensibles. Une bonne note indique un processus de revue sécurité maîtrisé."
             ],
 
-            // MODIF 2026-10-11 : métriques "optionnelles" apparues entre SonarQube 26.3.0 et 26.9.0,
-            // pas encore documentées/LTS par SonarSource — version volontairement null (pas de seuil
-            // fiable connu, cf. BuildMapHistoryService::optionalMetricsKey()).
+            // Métriques "optionnelles" apparues entre SonarQube 26.3.0 et 26.9.0, pas
+            // encore documentées/LTS : version volontairement null (cf. BuildMapHistoryService::optionalMetricsKey()).
             'maintainability_issue_severity' => [
                 'domaine' => 'SonarQube',
                 'version' => null,

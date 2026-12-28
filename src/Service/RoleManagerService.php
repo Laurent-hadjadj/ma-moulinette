@@ -16,7 +16,7 @@ namespace App\Service;
 use App\Entity\Utilisateur;
 
 /**
- * [Description RoleManager]
+ * Normalise les rôles attribués à un utilisateur (règles métier + journalisation).
  */
 class RoleManagerService
 {
@@ -36,14 +36,12 @@ class RoleManagerService
         'ROLE_ACTIVITY',
         'ROLE_GESTIONNAIRE',
         'ROLE_INTERNAL',
-        // MODIF 2026-11-24 : permet de désactiver des commandes de production
-        // (page de supervision cron) - comparable en portée à ROLE_BATCH/ROLE_ACTUATOR.
+        // Permet de désactiver des commandes de production (page de supervision cron),
+        // comparable en portée à ROLE_BATCH/ROLE_ACTUATOR.
         'ROLE_SUPERVISION_CRON',
     ];
 
     /**
-     * [Description for normalize]
-     *
      * @param array<int, string> $roles
      * @param array<int, string> $currentRoles
      * @param Utilisateur $targetUser

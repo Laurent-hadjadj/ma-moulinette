@@ -11,8 +11,6 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Dev. */
-
 namespace App\Command\Dev;
 
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -23,16 +21,12 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Ldap\Ldap;
 use Symfony\Component\Ldap\Exception\LdapException;
 
-/**
- * [Description LdapTestCommand]
- */
 #[AsCommand(
     name: 'app:ldap:test',
     description: 'Test de connexion LDAP',
 )]
 class LdapTestCommand extends Command
 {
-    // MODIF 2026-05-26 : extraction des string literals dupliqués (S1192).
     private const TAG_ERROR_CLOSE = '</error>';
 
     public function __construct(
@@ -43,8 +37,6 @@ class LdapTestCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -55,10 +47,7 @@ class LdapTestCommand extends Command
      */
     public function execute(InputInterface $input, OutputInterface $output): int
     {
-        /* MODIF 2026-07-21 : garde-fou d'environnement ajouté, cohérent avec
-         * les 4 autres commandes de App\Command\Dev — cette commande ne fait
-         * que tester une connexion LDAP mais n'a aucune raison de tourner
-         * en prod (identifiants de bind affichés en erreur en cas d'échec). */
+        // Réservée à dev : les identifiants de bind sont affichés en clair en cas d'échec.
         if ($this->appEnv !== 'dev') {
             $output->writeln(sprintf('<error>❌ Cette commande est réservée à env=dev (env courant : %s).</error>', $this->appEnv));
             return Command::FAILURE;
@@ -91,8 +80,6 @@ class LdapTestCommand extends Command
             $output->writeln('<error>❌ Erreur LDAP: ' . $e->getMessage() . self::TAG_ERROR_CLOSE);
             $output->writeln('<error>❌ Code d\'erreur LDAP: ' . $e->getCode() . self::TAG_ERROR_CLOSE);
             $output->writeln('<error>❌ Trace de l\'erreur: ' . $e->getTraceAsString() . self::TAG_ERROR_CLOSE);
-            // MODIF 2026-07-21 : le code retournait toujours Command::SUCCESS,
-            // y compris quand le bind LDAP échouait.
             return Command::FAILURE;
         } catch (\Exception $e) {
             $output->writeln('<error>❌ Erreur générale: ' . $e->getMessage() . self::TAG_ERROR_CLOSE);

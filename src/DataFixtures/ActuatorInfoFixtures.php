@@ -23,20 +23,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création ActuatorInfoFixtures.
  * Contrat ActuatorInfoKernelTest :
  *  - testActuatorInfoFindOneBy : findOneBy actuator = 5 (id du parent attendu).
  *  - testActuatorInfoCount     : findAll = 4.
  *
- * MODIF 2026-05-16 : setval rendu CONDITIONNEL.
- * Pourquoi : ActuatorFixtures s'execute AVANT (ordre alphabétique) sur
- * doctrine:fixtures:load complet, et insère 4 Actuators (ids 1-4). Le
- * setval(1, false) inconditionnel d'origine provoquait alors une collision
- * PK (id=1 reste a créer par le SERIAL).
- * Solution : ne reset la sequence QUE si la table actuator est vide
- *   (= contexte isole ActuatorInfoKernelTest avec son propre purger).
- * En contexte series : pas de reset, le 5e Actuator prend l'id 5 naturellement
- * (4 deja insères + 1 = 5).
+ * setval conditionnel : ActuatorFixtures s'exécute avant (ordre alphabétique) et
+ * insère déjà 4 Actuators (ids 1-4) sur un doctrine:fixtures:load complet ; un
+ * reset inconditionnel provoquerait une collision PK sur l'id=1. On ne reset la
+ * séquence que si la table actuator est vide (contexte isolé d'un seul test).
  */
 
 class ActuatorInfoFixtures extends Fixture

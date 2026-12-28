@@ -24,10 +24,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description BatchProfilingPurgeCommand]
- *
- * MODIF 2026-07-20 : purge des lignes de batch_profiling plus anciennes que
- * N jours, via la fonction PostgreSQL ma_moulinette.purge_batch_profiling()
+ * Purge des lignes de batch_profiling plus anciennes que N jours, via la
+ * fonction PostgreSQL ma_moulinette.purge_batch_profiling()
  * (migrations/POSTGRESQL/50_functions/purge_batch_profiling.sql) — définie en
  * base mais jusqu'ici jamais appelée par le code applicatif (voir
  * back-office/profiling.md).
@@ -49,9 +47,7 @@ class BatchProfilingPurgeCommand extends Command
 {
     public function __construct(
         private readonly BatchProfilingRepository $repository,
-        /**
-         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
-         * (cf. config/packages/monolog.yaml, channel "cron"). */
+        // Log dédié aux commandes de la crontab Docker (channel "cron").
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
         private readonly CronSupervisionGuard $cronGuard,
@@ -60,8 +56,6 @@ class BatchProfilingPurgeCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -86,8 +80,6 @@ class BatchProfilingPurgeCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

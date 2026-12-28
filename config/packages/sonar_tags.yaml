@@ -2,7 +2,9 @@
 # Configuration de app:sonar:update-tags (UpdateSonarqubeTagsCommand).
 # Doc complète (comportement, format du fichier de tags métier,
 # confidentialité) : mkDocs/docs/ma-moulinette/commandes/prod.md, section 5.
-# Modifiable sans recompilation, juste un `bin/console cache:clear` après édition.
+# Modifiable sans recompilation, juste un `bin/console cache:clear`
+# après édition.
+
 parameters:
 
     # Périmètre de groupes SonarQube traités (clean + retag) - lu depuis
@@ -15,3 +17,8 @@ parameters:
     sonar_tags.business_tag_file_candidates:
         - '%kernel.project_dir%/var/liste_code_appli.json'
         - '%kernel.project_dir%/migrations/liste_code_appli.json'
+
+    # Chemin d'écriture toujours /var (non plus migration)
+    # (page /admin/codes-applicatifs CodeApplicationJsonExporter)
+    # app:sonar:update-tags le relit sans changement.
+    sonar_tags.business_tag_file_path: '%kernel.project_dir%/var/liste_code_appli.json'

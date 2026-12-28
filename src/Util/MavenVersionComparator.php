@@ -16,31 +16,28 @@ declare(strict_types=1);
 namespace App\Util;
 
 /**
- * MODIF 2026-05-12 : comparateur de versions
- * Maven (format `MAJOR.MINOR.PATCH[-qualifier]`).
+ * Comparateur de versions Maven (format `MAJOR.MINOR.PATCH[-qualifier]`).
  *
- * Utilise par DcScanRepository::findPreviousScanAnyVersion pour determiner
- * la "version précédente" d'un projet selon une logique semver, et non plus
- * selon l'ordre d'ingestion (scan_date). Auparavant, ingérer v4.2.0 puis v4.1.0
- * faisait pointer le previous_any de v4.2.0 vers v4.0.0 au lieu de v4.1.0,
- * parce que v4.1.0 n'existait pas encore en base au moment ou v4.2.0 a ete
- * indexe. Avec le tri semver, peu importe l'ordre d'ingestion.
+ * Utilisé par DcScanRepository::findPreviousScanAnyVersion pour déterminer la
+ * "version précédente" d'un projet selon une logique semver plutôt que l'ordre
+ * d'ingestion (scan_date) : sinon, ingérer v4.2.0 puis v4.1.0 fait pointer le
+ * previous_any de v4.2.0 vers v4.0.0 au lieu de v4.1.0, puisque v4.1.0
+ * n'existait pas encore en base au moment où v4.2.0 a été indexée.
  *
  * Règles supportées :
- *   - Strip prefix `v` ou `V` (`v3.5.0` traite comme `3.5.0`)
+ *   - Strip prefix `v` ou `V` (`v3.5.0` traité comme `3.5.0`)
  *   - Comparaison numérique par tuple sur la partie pointée
- *   - Tie-breaker sur le qualifier (apres le premier `-`) :
+ *   - Tie-breaker sur le qualifier (après le premier `-`) :
  *       SNAPSHOT < ALPHA* < BETA* < RC* < (vide) = RELEASE = FINAL
  *   - Fallback strcmp si la partie numérique n'est pas parsable
  *     (versions exotiques de type build hash, dates `2024.06.01`, etc.)
  *
- * Parseur complet Maven (Aether/Resolver) : on couvre
- * le 95% des cas reels d'un parc Java metier sans dépendance externe.
+ * Pas un parseur complet Maven (Aether/Resolver) : couvre le 95% des cas
+ * réels d'un parc Java métier sans dépendance externe.
  */
 final class MavenVersionComparator
 {
     /**
-     * [Description for compare]
      * Compare 2 versions a la manière de strcmp / usort.
      * Retourne -1 si $a < $b, 0 si égale, 1 si $a > $b.
      *
@@ -57,12 +54,11 @@ final class MavenVersionComparator
         $parsedA = self::parse($a);
         $parsedB = self::parse($b);
 
-        // Fallback strcmp si l'un des deux n'est pas parsable
         if ($parsedA === null || $parsedB === null) {
             return strcmp($a, $b) <=> 0;
         }
 
-        // Comparer composants numériques (pad avec 0 si longueurs differentes)
+        // Pad avec 0 si longueurs differentes
         $maxLen = max(count($parsedA['parts']), count($parsedB['parts']));
         for ($i = 0; $i < $maxLen; $i++) {
             $av = $parsedA['parts'][$i] ?? 0;
@@ -72,13 +68,11 @@ final class MavenVersionComparator
             }
         }
 
-        // Tie-breaker qualifier
         return self::qualifierRank($parsedA['qualifier'])
             <=> self::qualifierRank($parsedB['qualifier']);
     }
 
     /**
-     * [Description for parse]
      * Parse une version Maven en {parts: int[], qualifier: string}.
      * Retourne null si la partie numérique n'est pas un format `digits(.digits)*`.
      *
@@ -96,17 +90,14 @@ final class MavenVersionComparator
             return null;
         }
 
-        // Strip prefix 'v' ou 'V'
         if (preg_match('/^[vV]/', $v)) {
             $v = substr($v, 1);
         }
 
-        // Sépare partie numérique et qualifier (premier '-')
         $dashPos = strpos($v, '-');
         $numPart   = $dashPos === false ? $v : substr($v, 0, $dashPos);
         $qualifier = $dashPos === false ? '' : strtoupper(substr($v, $dashPos + 1));
 
-        // Verifier que numPart est composée uniquement de chiffres et de points
         if (!preg_match('/^\d+(\.\d+)*$/', $numPart)) {
             return null;
         }
@@ -116,7 +107,6 @@ final class MavenVersionComparator
     }
 
     /**
-     * [Description for qualifierRank]
      * Retourne un rang en fonction de la nature de la version.
      *
      * @param string $q

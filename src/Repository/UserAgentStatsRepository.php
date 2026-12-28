@@ -38,8 +38,7 @@ class UserAgentStatsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
-     * Gestion centralisée des exceptions SQL
+     * Gestion centralisée des exceptions SQL.
      *
      * @param \Throwable $e
      *
@@ -70,8 +69,7 @@ class UserAgentStatsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectDeviceTypeStats]
-     * Répartition des types d'appareils
+     * Répartition des types d'appareils.
      *
      * @return array<int|string, mixed>
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -104,8 +102,7 @@ class UserAgentStatsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectOsStatsByPeriod]
-     * Répartition des systèmes d'exploitation
+     * Répartition des systèmes d'exploitation.
      *
      * @param \DateTimeInterface $start
      * @param \DateTimeInterface $end
@@ -141,8 +138,7 @@ class UserAgentStatsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectBrowserStats]
-     * Répartition globale des navigateurs
+     * Répartition globale des navigateurs.
      *
      * @param \DateTimeInterface $start
      * @param \DateTimeInterface $end
@@ -178,7 +174,7 @@ class UserAgentStatsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectSessionPagesStats]
+     * KPI de session (visiteurs uniques, pages vues) et top des pages vues sur une période.
      *
      * @param \DateTimeInterface $start
      * @param \DateTimeInterface $end
@@ -227,7 +223,7 @@ class UserAgentStatsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectAvgSessionDurationStats]
+     * Durée moyenne de session par jour (bornée par ACCUEIL/LOGOUT).
      *
      * @return array<int|string, mixed>
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -280,7 +276,7 @@ class UserAgentStatsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectUniqueSessionStats]
+     * Nombre de sessions uniques par jour.
      *
      * @return array<int|string, mixed>
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -317,7 +313,7 @@ class UserAgentStatsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectSessionDurationByCategoryStats]
+     * Durée de chaque session sur une période, avec sa catégorie (court/moyen/long).
      *
      * @return array<int|string, mixed>
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -376,7 +372,7 @@ class UserAgentStatsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectCategoryByUniqueSessionStats]
+     * Répartition des sessions par catégorie de durée (court/moyen/long), sur une période.
      *
      * @param \DateTimeInterface $start
      * @param \DateTimeInterface $end
@@ -447,7 +443,7 @@ class UserAgentStatsRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectSessionDurationByPeriodStats]
+     * Durée moyenne de session par jour sur une période, avec son poids relatif.
      *
      * @param \DateTimeInterface $start
      * @param \DateTimeInterface $end

@@ -17,7 +17,6 @@ use App\Entity\NpmProcessingQueue;
 use App\Exception\Npm\NpmAuditPayloadDecodeException;
 
 /**
- * [Description NpmAuditPayloadDecoder]
  * Décode et valide les payloads npm audit — même pipeline anti-abus en 7
  * contrôles que PayloadDecoder (DC), schéma de validation adapté :
  *   1. Taille brute (max 10 MB par défaut)
@@ -40,8 +39,6 @@ class NpmAuditPayloadDecoder
     ) {}
 
     /**
-     * [Description for decode]
-     *
      * @param string $rawBody
      * @param string|null $declaredContentType
      *
@@ -110,8 +107,6 @@ class NpmAuditPayloadDecoder
     }
 
     /**
-     * [Description for detectFormat]
-     *
      * @param string $body
      *
      * @return string
@@ -137,8 +132,6 @@ class NpmAuditPayloadDecoder
     }
 
     /**
-     * [Description for probeGzipForTar]
-     *
      * `gzdecode($body, N)` échoue en bloc (retour `false`) dès que la taille décompressée
      * dépasse le buffer N, ce qu'un vrai rapport fait systématiquement — remplacé par
      * l'API d'inflation incrémentale, même correctif que PayloadDecoder (DC).
@@ -165,8 +158,6 @@ class NpmAuditPayloadDecoder
     }
 
     /**
-     * [Description for assertFormatMatchesContentType]
-     *
      * @param string $detected
      * @param string|null $declared
      *
@@ -196,8 +187,6 @@ class NpmAuditPayloadDecoder
     }
 
     /**
-     * [Description for decodeGzip]
-     *
      * @param string $body
      *
      * @return string
@@ -215,8 +204,6 @@ class NpmAuditPayloadDecoder
     }
 
     /**
-     * [Description for decodeZip]
-     *
      * @param string $body
      *
      * @return string
@@ -264,8 +251,6 @@ class NpmAuditPayloadDecoder
     }
 
     /**
-     * [Description for decodeTgz]
-     *
      * @param string $body
      *
      * @return string
@@ -309,8 +294,6 @@ class NpmAuditPayloadDecoder
     }
 
     /**
-     * [Description for readStreamWithLimit]
-     *
      * @param resource $stream
      * @param int $limit
      *
@@ -337,7 +320,6 @@ class NpmAuditPayloadDecoder
     }
 
     /**
-     * [Description for validateSchema]
      * Validation du schéma minimal de l'enveloppe npm audit :
      * {"full": {...}, "prodOnly"?: {...}}, chaque rapport présent devant
      * avoir auditReportVersion + vulnerabilities (objet) + metadata
@@ -373,8 +355,6 @@ class NpmAuditPayloadDecoder
     }
 
     /**
-     * [Description for validateAuditReport]
-     *
      * @param array<string, mixed> $report
      * @param string $label
      *

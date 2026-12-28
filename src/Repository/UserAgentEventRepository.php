@@ -30,7 +30,7 @@ class UserAgentEventRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      * Gestion centralisée des exceptions SQL
      *
      * @param \Throwable $e
@@ -62,7 +62,6 @@ class UserAgentEventRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertUserAgentEvent]
      * Insertion d'un événement User-Agent (collecte brute)
      *
      * @param array{event_type: string, url: string, user_agent: string, session_id: string|null,
@@ -110,7 +109,6 @@ class UserAgentEventRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectPendingEvents]
      * Sélection d'événements à analyser (batch)
      *
      * @param int $limit
@@ -141,7 +139,6 @@ class UserAgentEventRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for claimPendingEvents]
      * Réclame un lot d'événements à analyser (batch) pour le worker courant.
      *
      * Utilise `FOR UPDATE SKIP LOCKED` (PostgreSQL >= 9.5) dans une transaction
@@ -201,7 +198,6 @@ class UserAgentEventRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for updateProcessingStatus]
      * Mise à jour du statut de traitement d'un événement
      *
      * @param int $id
@@ -238,7 +234,6 @@ class UserAgentEventRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countOlderThan]
      * Compte les lignes de user_agent_event plus anciennes que $days jours
      * (purge RGPD, voir mkDocs/docs/ma-moulinette/conformite/rgpd.md section 13).
      *
@@ -261,7 +256,6 @@ class UserAgentEventRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for purge]
      * Supprime les lignes de user_agent_event plus anciennes que $days jours
      * (purge RGPD).
      *

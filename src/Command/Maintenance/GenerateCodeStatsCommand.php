@@ -50,8 +50,6 @@ class GenerateCodeStatsCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -122,8 +120,6 @@ class GenerateCodeStatsCommand extends Command
     // ─────────────────────────────────────────────────────────────────────────────
 
     /**
-     * [Description for runCloc]
-     *
      * @param SymfonyStyle $io
      *
      * @return array<string, array{fichier:int,code:int,comment:int,vide:int,total:int}>|null
@@ -200,8 +196,6 @@ class GenerateCodeStatsCommand extends Command
     }
 
     /**
-     * [Description for clocJson]
-     *
      * @param string[] $relativePaths
      * @param string[] $extraArgs
      *
@@ -272,7 +266,6 @@ class GenerateCodeStatsCommand extends Command
     }
 
     /**
-     * [Description for extractSqlRow]
      * Cherche n'importe quelle entrée dont le nom contient "sql" (insensible à la casse).
      *
      * @param array<int|string, array<string, mixed>> $data
@@ -299,7 +292,6 @@ class GenerateCodeStatsCommand extends Command
     }
 
     /**
-     * [Description for mapLang]
      * Mappe un nom de langage cloc vers une clé interne.
      *
      * @param array<string,string> $map
@@ -315,8 +307,6 @@ class GenerateCodeStatsCommand extends Command
     }
 
     /**
-     * [Description for countTests]
-     *
      * @param SymfonyStyle $io
      *
      * @return array<string, array{count:int|null}>

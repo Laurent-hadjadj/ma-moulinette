@@ -148,6 +148,54 @@ class UtilisateurCaseTest extends TestCase
   public function testCountAttribut(): void
   {
     $reflectionClass = new \ReflectionClass(new Utilisateur());
-    $this->assertEquals(17, count($reflectionClass->getProperties()));
+    $this->assertEquals(20, count($reflectionClass->getProperties()));
+  }
+
+  public function testIsTotpAuthenticationEnabledIsFalseByDefault(): void
+  {
+    $utilisateur = new Utilisateur();
+    $this->assertFalse($utilisateur->isTotpAuthenticationEnabled());
+  }
+
+  public function testIsTotpAuthenticationEnabledRequiresSecretAndFlag(): void
+  {
+    $utilisateur = (new Utilisateur())->setTotpEnabled(true);
+    $this->assertFalse($utilisateur->isTotpAuthenticationEnabled(), "Sans secret, le MFA ne peut pas être considéré comme actif.");
+
+    $utilisateur->setTotpSecret('SECRET123');
+    $this->assertTrue($utilisateur->isTotpAuthenticationEnabled());
+  }
+
+  public function testIsMfaReenrollmentRequiredIsFalseByDefault(): void
+  {
+    $this->assertFalse((new Utilisateur())->isMfaReenrollmentRequired());
+  }
+
+  public function testSetMfaReenrollmentRequired(): void
+  {
+    $utilisateur = (new Utilisateur())->setMfaReenrollmentRequired(true);
+    $this->assertTrue($utilisateur->isMfaReenrollmentRequired());
+  }
+
+  public function testGetTotpAuthenticationUsernameReturnsNull(): void
+  {
+    $utilisateur = (new Utilisateur())->setCourriel(self::$courriel);
+    $this->assertNull($utilisateur->getTotpAuthenticationUsername(), "Le libellé QR vient de scheb_2fa.yaml (app:environnement), pas du courriel.");
+  }
+
+  public function testGetTotpAuthenticationConfigurationIsNullWithoutSecret(): void
+  {
+    $this->assertNull((new Utilisateur())->getTotpAuthenticationConfiguration());
+  }
+
+  public function testGetTotpAuthenticationConfiguration(): void
+  {
+    $utilisateur = (new Utilisateur())->setTotpSecret('SECRET123');
+    $configuration = $utilisateur->getTotpAuthenticationConfiguration();
+
+    $this->assertNotNull($configuration);
+    $this->assertEquals('SECRET123', $configuration->getSecret());
+    $this->assertEquals(30, $configuration->getPeriod());
+    $this->assertEquals(6, $configuration->getDigits());
   }
 }

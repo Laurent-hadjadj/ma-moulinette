@@ -58,6 +58,7 @@ nav:
         - L'authentification :
           - Connexion: ma-moulinette/authentification/authentification.md
           - Changer son mot de passe: ma-moulinette/authentification/mise_a_jour_du_mot_de_passe.md
+          - Double authentification (MFA): ma-moulinette/authentification/mfa.md
         - L'application:
           - Accueil: ma-moulinette/application/accueil.md
           - Profil: ma-moulinette/application/profil.md
@@ -79,6 +80,7 @@ nav:
     - Backoffice de gestion:
         - Dashboard: ma-moulinette/back-office/dashboard.md
         - Supervision Cron: ma-moulinette/back-office/supervision-cron.md
+        - Codes applicatifs: ma-moulinette/back-office/codes-applicatifs.md
         - Utilisateur: ma-moulinette/back-office/utilisateur.md
         - Groupes: ma-moulinette/back-office/groupes.md
         - Portefeuille: ma-moulinette/back-office/portefeuille.md

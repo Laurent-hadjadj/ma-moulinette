@@ -18,11 +18,9 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * [Description AppUserAware]
- * Mutualise la résolution typée de l'utilisateur courant.
- * Why: AbstractController::getUser() retourne ?UserInterface et masque les
- * méthodes propres à App\Entity\Utilisateur. Ce helper renvoie l'instance
- * concrète et lève si elle ne correspond pas.
+ * Mutualise la résolution typée de l'utilisateur courant. AbstractController::getUser()
+ * retourne ?UserInterface et masque les méthodes propres à App\Entity\Utilisateur :
+ * ce helper renvoie l'instance concrète et lève si elle ne correspond pas.
  *
  * @method ?UserInterface getUser()
  *

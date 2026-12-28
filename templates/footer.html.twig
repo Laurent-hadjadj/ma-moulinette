@@ -1,7 +1,7 @@
 {% block footer %}
 <footer class="footer {{ bottom | default('')}}">
   {# footer complet #}
-  {% if type_footer == 'complet' %}
+  {% if type_footer|default(null) == 'complet' %}
   <div class="grid-x">
     <div class="small-6 medium-6 large-7 cell">
       <ul class="menu footer-bottom-links footer-color">
@@ -30,9 +30,9 @@
 
   {# footer simple #}
   <div class="container-copyright open-sans-light footer-padding footer-color">
-    <span class="copyright">© {{date_copyright}} - AGPL 3.0</span>
-    <span class="show-for-small-only auteur color-blanc">{{marque_entreprise_short}}</span>
-    <span class="show-for-medium auteur color-blanc">{{marque_entreprise_long}}</span>
+    <span class="copyright">© {{ date_copyright|default('now'|date('Y')) }} - AGPL 3.0</span>
+    <span class="show-for-small-only auteur color-blanc">{{ marque_entreprise_short|default('') }}</span>
+    <span class="show-for-medium auteur color-blanc">{{ marque_entreprise_long|default('') }}</span>
   </div>
 </footer>
 {% endblock %}

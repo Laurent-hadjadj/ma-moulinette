@@ -27,10 +27,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description ZapProcessCommand]
- *
- * MODIF 2026-10-13 : worker court de traitement de la queue ZAP (DAST), sur
- * le gabarit DependencyCheckProcessCommand.
+ * Worker court de traitement de la queue ZAP (DAST), sur le gabarit
+ * DependencyCheckProcessCommand.
  *
  * Pourquoi un process court (pas un long-running Messenger) : mêmes raisons
  * que Dependency-Check — chaque execution est un PHP frais, l'OS récupère
@@ -59,9 +57,7 @@ class ZapProcessCommand extends Command
         private readonly EntityManagerInterface $em,
         private readonly ZapProcessingQueueRepository $queueRepository,
         private readonly ZapIngester $ingester,
-        /**
-         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
-         * (cf. config/packages/monolog.yaml, channel "cron"). */
+        // Log dédié aux commandes de la crontab Docker (channel "cron").
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
         private readonly CronSupervisionGuard $cronGuard,
@@ -70,8 +66,6 @@ class ZapProcessCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -86,8 +80,6 @@ class ZapProcessCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -118,8 +110,6 @@ class ZapProcessCommand extends Command
     }
 
     /**
-     * [Description for runOneShot]
-     *
      * Execution one-shot (cron classique).
      *
      * @param SymfonyStyle $io
@@ -156,8 +146,6 @@ class ZapProcessCommand extends Command
     }
 
     /**
-     * [Description for runWatch]
-     *
      * Execution en boucle (dev only).
      *
      * @param SymfonyStyle $io
@@ -197,8 +185,6 @@ class ZapProcessCommand extends Command
     }
 
     /**
-     * [Description for processOneBatch]
-     *
      * Réclame et traite un batch.
      *
      * @param SymfonyStyle $io
@@ -307,8 +293,6 @@ class ZapProcessCommand extends Command
     }
 
     /**
-     * [Description for printSummary]
-     *
      * @param SymfonyStyle $io
      * @param array{done: int, failed: int, requeued: int} $totals
      *
@@ -328,8 +312,6 @@ class ZapProcessCommand extends Command
     }
 
     /**
-     * [Description for logHeartbeatIfDue]
-     *
      * Preuve de vie throttlée : la commande tourne chaque minute via la
      * crontab mais ne journalise rien quand la queue est vide, donc
      * cron.log n'apparaît jamais tant qu'aucun rapport n'a été ingéré. Log
@@ -352,8 +334,6 @@ class ZapProcessCommand extends Command
     }
 
     /**
-     * [Description for isHeartbeatDue]
-     *
      * @param int $minute
      *
      * @return bool

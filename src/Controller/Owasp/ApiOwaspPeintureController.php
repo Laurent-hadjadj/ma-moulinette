@@ -22,14 +22,13 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\{Owasp, OwaspDetails, HotspotOwasp, HotspotDetails};
 
 /**
- * [Description ApiOwaspPeintureController]
+ * Endpoints AJAX de peinture de la page OWASP (vulnérabilités + hotspots).
  */
 class ApiOwaspPeintureController extends AbstractController
 {
     use AppUserAware;
     use ProjetPerimetreGuard;
 
-    /** Définition des constantes */
     private static string $erreur400 = "La requête est incorrecte (Erreur 400).";
     private static string $noData = 'Pas de données';
     private static string $logE400 = "[Owasp-Peinture] ❌ Requête invalide : clé 'maven_key' manquante ou JSON mal formé.";
@@ -40,8 +39,6 @@ class ApiOwaspPeintureController extends AbstractController
     ) {}
 
     /**
-     * [Description for checkPerimetre]
-     *
      * Vérifie que la clé Maven reçue (envoyée par le client depuis
      * `sessionStorage.ma_moulinette_projet`, pas depuis un token décodé
      * côté serveur comme sur Suivi/COSUI/OWASP-page) appartient bien au
@@ -71,14 +68,9 @@ class ApiOwaspPeintureController extends AbstractController
     }
 
     /**
-     * [Description for total]
      * Somme un champ (total/blocker/critical/major/minor) à travers toutes les
      * catégories A1..A10 présentes dans `categories` (JSON, sparse — une
-     * catégorie absente compte pour 0).
-     *
-     * MODIF 27/10/2026 : lit désormais la colonne JSON `categories`
-     * (OwaspRuleClassifierService::classify()) au lieu des colonnes à plat
-     * `a1`..`a10`/`aN_blocker`..`aN_minor`, supprimées (cf. owasp.md).
+     * catégorie absente compte pour 0 ; cf. owasp.md).
      *
      * @param array<string, array{total: int, blocker: int, critical: int, major: int, minor: int, info: int, source: string}> $categories
      * @param string $field 'total', 'blocker', 'critical', 'major' ou 'minor'
@@ -117,8 +109,7 @@ class ApiOwaspPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureOwaspListe]
-     * On récupère les résultats Owasp
+     * Synthèse des vulnérabilités OWASP du projet (totaux par catégorie/sévérité).
      *
      * @param Request $request
      *
@@ -132,13 +123,10 @@ class ApiOwaspPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/owasp/liste");
 
-        /** On instancie l'entityRepository */
         $owaspRepos = $this->em->getRepository(Owasp::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (
             $data === null
             || !property_exists($data, 'maven_key') || !is_string($data->maven_key)
@@ -160,7 +148,6 @@ class ApiOwaspPeintureController extends AbstractController
             return $guard;
         }
 
-        /** On récupère les failles owasp */
         $map = [
             'maven_key' => $data->maven_key,
             'referential_owasp' => $data->referential_owasp
@@ -182,7 +169,6 @@ class ApiOwaspPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** si on ne trouve pas la liste on retourne une erreur HTTP 406 */
         if (empty($result['liste'])) {
             $this->logger->warning("[Owasp-Peinture] ⚠️ La liste des signalements OWASP est vide.");
 
@@ -192,11 +178,9 @@ class ApiOwaspPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** Informations */
         $ligne = $result['liste'][0];
         $referential_owasp = $ligne['referential_owasp'];
-        /* MODIF 27/10/2026 : `categories` (JSON, sparse) remplace les 60 colonnes
-         * à plat a1..a10/aN_blocker..minor — cf. owasp.md. */
+        // `categories` (JSON, sparse) : cf. owasp.md.
         $categories = json_decode((string) ($ligne['categories'] ?? '{}'), true) ?? [];
 
         $total = self::somme($categories, 'total');
@@ -205,14 +189,11 @@ class ApiOwaspPeintureController extends AbstractController
         $majeur = self::somme($categories, 'major');
         $mineur = self::somme($categories, 'minor');
 
-        /** On factorise les dictionnaires a1..a10 par sévérité */
         $payload = [
             'code' => 200,
             'referential_owasp' => $referential_owasp,
-            /**
-             * MODIF 27/10/2026 : 'core' (règle SonarSource), 'findsecbugs' (règle
-             * FindSecBugs, tag owasp-aXX jamais indexé par la facette officielle)
-             * ou 'mixed' — dérivé des sources par catégorie (cf. owasp.md). */
+            // 'core' (règle SonarSource), 'findsecbugs' (tag owasp-aXX jamais
+            // indexé par la facette officielle) ou 'mixed' (cf. owasp.md).
             'source' => self::deriveSource($categories),
             'total' => $total,
             'version' => $ligne['version'],
@@ -240,13 +221,8 @@ class ApiOwaspPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureOwaspDetails]
      * Les 10 vulnérabilités OWASP les plus critiques du projet (triées par
      * sévérité), plus le nombre total de vulnérabilités classées.
-     *
-     * MODIF 28/10/2026 : nouveau — le tableau de détail de la page n'avait
-     * jusqu'ici jamais couvert que les Security Hotspots (table
-     * hotspot_details), jamais les vulnérabilités OWASP elles-mêmes.
      *
      * @param Request $request
      *
@@ -260,13 +236,10 @@ class ApiOwaspPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/owasp/details");
 
-        /** On instancie l'entityRepository */
         $owaspDetailsRepos = $this->em->getRepository(OwaspDetails::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (
             $data === null
             || !property_exists($data, 'maven_key') || !is_string($data->maven_key)
@@ -335,8 +308,7 @@ class ApiOwaspPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureOwaspHotspotInfo]
-     * On récupère les résultats des hotspots
+     * Synthèse des Security Hotspots du projet (reviewed/to_review/probability).
      *
      * @param Request $request
      *
@@ -350,13 +322,10 @@ class ApiOwaspPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/owasp/hotspot/info");
 
-        /** On instancie l'entityRepository */
         $hotspotOwaspRepos = $this->em->getRepository(HotspotOwasp::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if ($data === null || !property_exists($data, 'maven_key') || !is_string($data->maven_key)) {
             $this->logger->error(self::$logE400, [
                 'payload' => $data ?? self::$noData
@@ -374,7 +343,6 @@ class ApiOwaspPeintureController extends AbstractController
             return $guard;
         }
 
-        /** On compte le nombre de hotspot REVIEWED */
         $map = [
             'maven_key' => $data->maven_key,
             'status' => 'REVIEWED'
@@ -396,7 +364,6 @@ class ApiOwaspPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On compte le nombre de hotspot TO_REVIEW */
         $map = [
             'maven_key' => $data->maven_key,
             'status' => 'TO_REVIEW'
@@ -419,7 +386,6 @@ class ApiOwaspPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On récupère le nombre de hotspot owasp par niveau de sévérité potentiel. */
         $map = ['maven_key' => $data->maven_key];
         $probability = $hotspotOwaspRepos->countHotspotOwaspProbability($map);
 
@@ -463,8 +429,7 @@ class ApiOwaspPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureOwaspHotspotListe]
-     * On récupère les résultats de la table hotspot_owasp
+     * Nombre de Security Hotspots par catégorie OWASP A1..A10.
      *
      * @param Request $request
      *
@@ -478,13 +443,10 @@ class ApiOwaspPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/owasp/hotspot/liste");
 
-        /** On instancie l'entityRepository */
         $hotspotOwaspRepos = $this->em->getRepository(HotspotOwasp::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if ($data === null || !property_exists($data, 'maven_key') || !is_string($data->maven_key)) {
             $this->logger->error(self::$logE400, [
                 'payload' => $data ?? self::$noData
@@ -502,7 +464,6 @@ class ApiOwaspPeintureController extends AbstractController
             return $guard;
         }
 
-        /** On compte le nombre de hotspot de type OWASP au statut TO_REVIEWED */
         $map = ['maven_key' => $data->maven_key];
         $menaces = $hotspotOwaspRepos->countHotspotOwaspMenaces($map);
 
@@ -521,7 +482,6 @@ class ApiOwaspPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On factorise la projection des totaux par menace a1..a10 */
         $payload = ['code' => 200];
         for ($i = 1; $i <= 10; $i++) {
             $payload["menaceA{$i}"] = 0;
@@ -537,8 +497,7 @@ class ApiOwaspPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureOwaspHotspotDetails]
-     * On récupère le détails des failles de type hotspot
+     * Liste détaillée des Security Hotspots du projet, par statut.
      *
      * @param Request $request
      *
@@ -552,13 +511,10 @@ class ApiOwaspPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/owasp/hotspot/details");
 
-        /** On instancie l'entityRepository */
         $hotspotDetailsRepos = $this->em->getRepository(HotspotDetails::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if ($data === null || !property_exists($data, 'maven_key') || !is_string($data->maven_key)) {
             $this->logger->error(self::$logE400, [
                 'payload' => $data ?? self::$noData
@@ -576,7 +532,6 @@ class ApiOwaspPeintureController extends AbstractController
             return $guard;
         }
 
-        /** On récupère la liste des hotspots par status de la table détails. */
         $map = ['maven_key' => $data->maven_key];
         $details = $hotspotDetailsRepos->selectHotspotDetailsByStatus($map);
 
@@ -602,8 +557,7 @@ class ApiOwaspPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureOwaspSeverity]
-     * On récupère le détails des failles de type hotspot
+     * Répartition HIGH/MEDIUM/LOW des hotspots d'une menace OWASP donnée.
      *
      * @param Request $request
      *
@@ -617,13 +571,10 @@ class ApiOwaspPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/owasp/hotspot/severity");
 
-        /** On instancie l'entityRepository */
         $hotspotOwaspRepos = $this->em->getRepository(HotspotOwasp::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si le body est correcte */
         if (
             $data === null
             || !property_exists($data, 'maven_key') || !is_string($data->maven_key)
@@ -646,9 +597,8 @@ class ApiOwaspPeintureController extends AbstractController
             return $guard;
         }
 
-        /** On compte le nombre de faille OWASP au statut HIGH
-         *  MODIF 26/10/2026 : referential_owasp ajouté — sans lui, les 2
-         *  référentiels étaient comptés ensemble (voir countHotspotOwaspMenaceByStatus()). */
+        // referential_owasp est requis : sans lui, les 2 référentiels sont
+        // comptés ensemble (voir countHotspotOwaspMenaceByStatus()).
         $map = [
             'maven_key' => $data->maven_key,
             'menace' => $data->menace,
@@ -674,7 +624,6 @@ class ApiOwaspPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On compte le nombre de faille OWASP au statut MEDIUM */
         $map = [
             'maven_key' => $data->maven_key,
             'menace' => $data->menace,
@@ -700,7 +649,6 @@ class ApiOwaspPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /**  On compte le nombre de faille OWASP au statut LOW */
         $map = [
             'maven_key' => $data->maven_key,
             'menace' => $data->menace,
@@ -726,10 +674,6 @@ class ApiOwaspPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /**
-         * On vérifie la valeur des vulnérabilité de type HIGH, MEDIUM et LOW.
-         * Si la valeur est null alors on initialise à 0.
-         */
         $x_high = $high['nombre']['total'] ?? 0;
         $x_medium = $medium['nombre']['total'] ?? 0;
         $x_low = $low['nombre']['total'] ?? 0;

@@ -26,21 +26,14 @@ use App\Entity\GroupeUtilisateur;
 /**
  * @extends AbstractCrudController<GroupeUtilisateur>
  */
-/* MODIF 2026-07-20 : restriction serveur manquante, voir UtilisateurCrudController. */
+// Restriction serveur manquante (voir UtilisateurCrudController).
 #[IsGranted('ROLE_GESTIONNAIRE', message: 'Vous ne disposez pas des droits suffisants pour accéder à cette page.', statusCode: 403)]
 class GroupeUtilisateurCrudController extends AbstractCrudController
 {
-    /**
-     * [Description for __construct]
-     * emm = EntityManagerInterface
-     *
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function __construct() {}
 
     /**
-     * [Description for getEntityFqcn]
+     * Entité gérée par ce CRUD EasyAdmin.
      *
      * @return string
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -52,7 +45,7 @@ class GroupeUtilisateurCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for configureActions]
+     * Retire les actions Modifier et Détail de la page liste.
      *
      * @param Actions $actions
      *
@@ -63,15 +56,14 @@ class GroupeUtilisateurCrudController extends AbstractCrudController
      */
     public function configureActions(Actions $actions): Actions
     {
-        // On désactive depuis la page INDEX, les pages de modification et de consultation
         return $actions
             ->remove(Crud::PAGE_INDEX, Action::EDIT)
             ->remove(Crud::PAGE_INDEX, Action::DETAIL);
     }
 
     /**
-     * [Description for configureFilters]
-     * Ajoute un filtre de recherche
+     * Filtres disponibles sur la liste.
+     *
      * @param Filters $filters
      *
      * @return Filters
@@ -101,7 +93,7 @@ class GroupeUtilisateurCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for normalize]
+     * Normalise un nom de groupe utilisateur en slug [a-z0-9_ -].
      *
      * @param string $value
      *
@@ -118,7 +110,7 @@ class GroupeUtilisateurCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for configureFields]
+     * Configuration et propriétés des champs du formulaire/liste.
      *
      * @param string $pageName
      *
@@ -163,7 +155,7 @@ class GroupeUtilisateurCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for persistEntity]
+     * Normalise le nom, génère le groupeId et vérifie l'unicité avant la création.
      *
      * @param EntityManagerInterface $em
      *
@@ -174,24 +166,20 @@ class GroupeUtilisateurCrudController extends AbstractCrudController
      */
     public function persistEntity(EntityManagerInterface $em, $entityInstance): void
     {
-        /* MODIF 2026-05-07 : guard instanceof. */
         // @phpstan-ignore-next-line instanceof.alwaysTrue (garde défensive EasyAdmin)
         if (!$entityInstance instanceof GroupeUtilisateur) {
             return;
         }
 
-        // Normalisation
         $clean = $this->normalize($entityInstance->getGroupeUtilisateur());
         $entityInstance->setGroupeUtilisateur($clean);
 
-        // Génération du groupeId ULID Base32 (26 caractères)
         if (empty($entityInstance->getGroupeId())) {
             $entityInstance->setGroupeId((string) new Ulid());
         }
 
         $entityInstance->setDateEnregistrement(new \DateTimeImmutable());
 
-        // Vérification unicité (logique métier)
         $existing = $em->getRepository(GroupeUtilisateur::class)->findOneBy([
             'groupeUtilisateur' => $clean,
         ]);

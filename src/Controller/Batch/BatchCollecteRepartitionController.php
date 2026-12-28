@@ -21,11 +21,12 @@ use App\Entity\{Repartition, RepartitionTemp};
 use App\Service\{ClientService, UrlBuilderService, GetSonarVersionService};
 
 /**
- * [Description BatchCollecteNoSonarController]
+ * Collecte la répartition des anomalies par module (frontend/backend/autre),
+ * catégorie et sévérité, via une table temporaire paginée (RepartitionTemp)
+ * avant consolidation dans Repartition.
  */
 class BatchCollecteRepartitionController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = "sonar.url";
     private static string $europeParis = "Europe/Paris";
     private static string $reference = "<strong>[Répartition-Module]</strong> ";
@@ -36,8 +37,7 @@ class BatchCollecteRepartitionController extends AbstractController
     private static string $noData = 'Pas de données';
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -51,7 +51,6 @@ class BatchCollecteRepartitionController extends AbstractController
     ) {}
 
     /**
-     * [Description for batchAnalyseAnomalie]
      * Analyse le path et détermine le type de module
      *
      * @param array<int, array<string, mixed>> $elements  lignes issues de
@@ -70,7 +69,6 @@ class BatchCollecteRepartitionController extends AbstractController
             'total_elements' => count($elements)
         ]);
 
-        /** On calcule la répartition pour les application java et ?Php */
         $scoreFrontend = $scoreBackend = $scoreAutre = $scoreInconnu = 0;
 
         if (empty($elements)) {
@@ -88,7 +86,6 @@ class BatchCollecteRepartitionController extends AbstractController
             ];
         }
 
-        /** On récupère la liste des clés pour chaque module */
         $listeFrontend = $this->getParameter('module.frontend');
         $listeBackend = $this->getParameter('module.backend');
         $listeAutre = $this->getParameter('module.autre');
@@ -106,19 +103,13 @@ class BatchCollecteRepartitionController extends AbstractController
         try {
             foreach ($elements as $element) {
                 $path = str_replace($maven_key . ':', '', $element['component']);
-                // On vérifie si le chemin correspond à un module frontend
-                //ex. test-presentation/test-presentation-webapp/src/main/java/fr/mamoulinette/testpresentation/util/BeanUtils.java
                 if (preg_match($regexFrontend, $path)) {
                     $scoreFrontend++;
-                }
-                // Sinon, on vérifie s'il correspond à un module backend
-                elseif (preg_match($regexBackend, $path)) {
+                } elseif (preg_match($regexBackend, $path)) {
                     $scoreBackend++;
-                } // Sinon, on vérifie s'il correspond à un module autre
-                elseif (preg_match($regexAutre, $path)) {
+                } elseif (preg_match($regexAutre, $path)) {
                     $scoreAutre++;
-                } // Si aucune des regex ne matche, c'est considéré comme "inconnu"
-                else {
+                } else {
                     $scoreInconnu++;
                 }
             }
@@ -151,15 +142,9 @@ class BatchCollecteRepartitionController extends AbstractController
     }
 
     /**
-     * [Description for batchCollecteAnomalie]
-     * Fonction qui permet de parser les anomalies par category selon le nombre
-     * de page disponible.
-     * $pageSize = 1 à 500
-     * $index = 1 à 20 max ==> 10000 anomalies
-     * $category = BUG,VULNERABILITY,CODE_SMELL
-     * $severity = INFO,MINOR,MAJOR,CRITICAL,BLOCKER
-     * http://{url}/api/issues/search?components={key}&statuses=OPEN,CONFIRMED,REOPENED
-     * &s=STATUS&asc=no&types={type}&severities={severite}=&ps={pageSize}&p=
+     * Récupère une page d'issues pour une catégorie/sévérité données.
+     * $pageSize : 1 à 500 ; $index : 1 à 20 max (10000 anomalies) ;
+     * $category : BUG,VULNERABILITY,CODE_SMELL ; $severity : INFO,MINOR,MAJOR,CRITICAL,BLOCKER.
      *
      * @param string $maven_key
      * @param int $index
@@ -174,11 +159,8 @@ class BatchCollecteRepartitionController extends AbstractController
      */
     private function batchCollecteAnomalie(string $maven_key, $index, $batchSize, string $category, string $severity): array
     {
-
-        /** Sécurisation de l'URL */
-        /**
-         * MODIF 2026-10-11 : componentKeys renommée components depuis SonarQube 10.2 ;
-         * statuses renommée issueStatuses depuis la 10.4 (cf. GetSonarVersionService). */
+        // componentKeys renommée components depuis SonarQube 10.2, statuses renommée
+        // issueStatuses depuis la 10.4 (cf. GetSonarVersionService).
         $maven_key = htmlspecialchars($maven_key, ENT_QUOTES, 'UTF-8');
         $issueStatus = $this->sonarVersion->issueStatusParam();
         $url = $this->urlBuilder->build(
@@ -199,7 +181,6 @@ class BatchCollecteRepartitionController extends AbstractController
         $this->logger->debug('🛠️ [Batch Répartition] Appel API SonarQube', ['url' => $url]);
         $result = $this->client->httpSonarQube($url);
 
-        /** On catch les erreurs HTTP :) */
         if (isset($result['code']) && in_array($result['code'], [400, 401, 403, 404, 407, 414, 418, 422, 429, 500, 502, 503, 504, 505])) {
             $this->logger->error('[Batch Répartition] ❌ Erreur SonarQube', [
                 'url' => $url,
@@ -217,12 +198,11 @@ class BatchCollecteRepartitionController extends AbstractController
             'maven_key' => $maven_key
         ]);
 
-        /** On appel l'Api et on renvoie le résultat */
         return $result['json'];
     }
 
     /**
-     * [Description for batchCollecteInformation]
+     * Récupère les facettes severities/scopes pour une catégorie, sans pagination.
      *
      * @return array<int|string, mixed>
      *
@@ -231,9 +211,6 @@ class BatchCollecteRepartitionController extends AbstractController
      */
     private function batchCollecteInformation(string $maven_key, string $category): array
     {
-        /** Sécurisation de l'URL */
-        /* MODIF 2026-10-11 : componentKeys renommée components depuis SonarQube 10.2 ;
-         * statuses renommée issueStatuses depuis la 10.4 (cf. GetSonarVersionService). */
         $maven_key = htmlspecialchars($maven_key, ENT_QUOTES, 'UTF-8');
         $issueStatus = $this->sonarVersion->issueStatusParam();
         $url = $this->urlBuilder->build(
@@ -271,7 +248,6 @@ class BatchCollecteRepartitionController extends AbstractController
     }
 
     /**
-     * [Description for extractFacetValues]
      * Extrait le tableau 'values' de la facette dont la propriété correspond,
      * depuis un tableau de facettes API SonarQube (plusieurs facettes
      * peuvent être demandées ensemble, ex. 'severities,scopes' — on ne peut
@@ -296,14 +272,11 @@ class BatchCollecteRepartitionController extends AbstractController
     }
 
     /**
-     * [Description for apiRepartitionModule]
-     * Récupère le total des anomalies par sévérité.
+     * Récupère le total des anomalies par sévérité (INFO,MINOR,MAJOR,CRITICAL,BLOCKER).
      *
      * @param string $maven_key
      *
      * @return array<int|string, mixed>
-     *
-     * INFO,MINOR,MAJOR,CRITICAL,BLOCKER
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -315,7 +288,6 @@ class BatchCollecteRepartitionController extends AbstractController
             'category' => $category
         ]);
 
-        /** On récupère le nombre d'anomalie pour la category */
         $total = 0;
         $result = $this->batchCollecteInformation($maven_key, $category);
 
@@ -332,11 +304,10 @@ class BatchCollecteRepartitionController extends AbstractController
                 'erreur' => $result['erreur']
             ];
         }
-        /** On traite les données */
         $info = $minor = $major = $critical = $blocker = 0;
-        // MODIF 2026-09-28 : batchCollecteInformation() renvoie désormais toutes
-        // les facettes demandées (severities,scopes) — on sélectionne 'severities'
-        // par son nom plutôt que de supposer qu'elle est en première position.
+        // batchCollecteInformation() renvoie toutes les facettes demandées
+        // (severities,scopes) : on sélectionne 'severities' par son nom plutôt
+        // que de supposer qu'elle est en première position.
         $severityValues = $this->extractFacetValues($result, 'severities');
         if (!empty($severityValues)) {
             $this->logger->debug('[Batch Répartition Module] 🛠️ Informations disponibles dans les facets : ', [
@@ -387,7 +358,8 @@ class BatchCollecteRepartitionController extends AbstractController
     }
 
     /**
-     * [Description for flattenGroupData]
+     * Aplatit groupData (5 sévérités x 4 modules = 20 valeurs) dans $map selon
+     * l'ordre de $fields, ou met tous les champs à -1 si groupData est incomplet.
      *
      * @param array<int|string, mixed> $groupData
      * @param array<int|string, mixed> $fields
@@ -398,19 +370,14 @@ class BatchCollecteRepartitionController extends AbstractController
      */
     private function flattenGroupData(array $groupData, array $fields, array &$map): void
     {
-        // Fonction d'aplatissement qui, pour une category donné, affecte chaque valeur aux clés correspondantes
-        // Chaque category doit contenir 5 sous-tableaux de 4 valeurs = 20 valeurs
         if (count($groupData) === 5) {
             foreach ($groupData as $severityIndex => $values) {
                 foreach ($values as $valueIndex => $value) {
-                    // Calcul de l'index dans le tableau des champs
                     $fieldIndex = (int) $severityIndex * 4 + (int) $valueIndex;
-                    // Affectation
                     $map[$fields[$fieldIndex]] = $value;
                 }
             }
         } else {
-            // Si les données ne sont pas complètes, on affecte -1 pour chacun des champs
             foreach ($fields as $field) {
                 $map[$field] = -1;
             }
@@ -418,7 +385,8 @@ class BatchCollecteRepartitionController extends AbstractController
     }
 
     /**
-     * [Description for BatchCollecteRepartition]
+     * Collecte toutes les pages d'issues pour une catégorie/sévérité/setup donnés
+     * et les insère dans RepartitionTemp (table temporaire, consolidée ensuite).
      *
      * @param string $maven_key
      *
@@ -436,11 +404,9 @@ class BatchCollecteRepartitionController extends AbstractController
             'setup' => $setup
         ]);
 
-        /** On instancie l'entityRepository */
         $repartitionTempRepos = $this->em->getRepository(RepartitionTemp::class);
         $maven_key = htmlspecialchars($maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si les données existes déjà pour cette clé. */
         $map = [
             'maven_key' => $maven_key,
             'category' => $category,
@@ -460,15 +426,13 @@ class BatchCollecteRepartitionController extends AbstractController
             ];
         }
 
-        /** Initialisation des variables */
         $dateStart = time();
-        /** Récupération de la première page */
+        // Appel léger (1 résultat) pour connaître le total avant de paginer.
         $result = $this->batchCollecteAnomalie($maven_key, 1, 1, $category, $severity);
         $totalIssues = $result['total'] ?? 0;
         $batchSize = 500;
         $maxPages = 20;
 
-        /** Si pas d'issues, on arrête */
         if (empty($result['issues'])) {
             $this->logger->info('[Batch Répartition] ℹ️ Aucune issue trouvée', [
                 'maven_key' => $maven_key,
@@ -489,7 +453,6 @@ class BatchCollecteRepartitionController extends AbstractController
             ];
         }
 
-        // Avant d'insérer les nouveaux enregistrements :
         $map = ['maven_key' => $maven_key, 'setup' => $setup];
         $delete = $repartitionTempRepos->deleteOldRecords($map);
 
@@ -509,10 +472,8 @@ class BatchCollecteRepartitionController extends AbstractController
 
         $issues = [];
         for ($i = 1; $i <= $maxPages; $i++) {
-            // Appel de l'API pour la page $i
             $result = $this->batchCollecteAnomalie($maven_key, $i, $batchSize, $category, $severity);
 
-            // S'il n'y a plus d'issues, on sort de la boucle
             if (empty($result['issues'])) {
                 $this->logger->debug('[Batch Répartition] 🛠️ Fin de la pagination (plus d’issues)', ['page' => $i]);
                 break;
@@ -528,7 +489,6 @@ class BatchCollecteRepartitionController extends AbstractController
                 ];
             }
 
-            // Insérer les issues récupérées pour cette page
             $batchInsert = $repartitionTempRepos->batchInsertIssuesSQL($issues);
             if ($batchInsert['code'] !== 200) {
                 $this->logger->error('[Batch Répartition] ❌ Échec de la requête batchInsertIssuesSQL', [
@@ -546,14 +506,11 @@ class BatchCollecteRepartitionController extends AbstractController
 
             $this->logger->debug('🛠️ [Batch Répartition] Insertion réussie', ['page' => $i, 'count' => count($issues)]);
 
-            // Réinitialise le tableau pour le prochain batch.
             $issues = [];
         }
 
-        /** Calcul du temps écoulé */
         $dateEnd = time();
 
-        /** On prépare les données pour l'historique */
         $data = [
             'total' => $totalIssues,
             'category' => $category,
@@ -572,7 +529,8 @@ class BatchCollecteRepartitionController extends AbstractController
     }
 
     /**
-     * [Description for batchCollecteRepartitionAnalyse]
+     * Relit RepartitionTemp pour un setup donné et calcule la répartition par
+     * module (frontend/backend/autre/inconnu) à partir des chemins de fichiers.
      *
      * @param string $maven_key
      * @param string $category
@@ -598,11 +556,9 @@ class BatchCollecteRepartitionController extends AbstractController
             ];
         }
 
-        /** On instancie l'entityRepository */
         $repartitionTempRepos = $this->em->getRepository(RepartitionTemp::class);
         $maven_key = htmlspecialchars($maven_key, ENT_QUOTES, 'UTF-8');
 
-        //BUG BLOCKER "1756045191468" "fr.ma-moulinette:ma-moulinette"
         $map = [
             'maven_key' => $maven_key,
             'category' => $category,
@@ -610,7 +566,6 @@ class BatchCollecteRepartitionController extends AbstractController
             'setup' => $setup
         ];
 
-        /** On récupère la liste des anomalies par catégorie et par severity */
         $repartition = $repartitionTempRepos->selectRepartitionByTypeAndSeverity($map);
 
         if ($repartition['code'] != 200) {
@@ -627,7 +582,6 @@ class BatchCollecteRepartitionController extends AbstractController
             ];
         }
 
-        /** On appelle le service d'analyse */
         $analyse = $this->batchAnalyseAnomalie($repartition['liste'], $maven_key);
 
         if ($analyse['code'] != 200) {
@@ -659,7 +613,7 @@ class BatchCollecteRepartitionController extends AbstractController
     }
 
     /**
-     * [Description for batchCollecteRepartitionMaJ]
+     * Consolide les calculs par module/catégorie/sévérité dans la table Repartition.
      *
      * @param string $maven_key
      * @param array<int|string, mixed> $calcul
@@ -672,7 +626,6 @@ class BatchCollecteRepartitionController extends AbstractController
      */
     public function batchCollecteRepartitionMaJ(string $maven_key, array $calcul, string $setup): array
     {
-        /** On instancie l'entityRepository */
         $repartitionRepository = $this->em->getRepository(Repartition::class);
         $maven_key = htmlspecialchars($maven_key, ENT_QUOTES, 'UTF-8');
 
@@ -682,7 +635,7 @@ class BatchCollecteRepartitionController extends AbstractController
             'total_calculs' => count($calcul)
         ]);
 
-        /** On détermine si le set est complet : 15 enregistrements : BUG, VULNERABILITY, CODE_SMELL  */
+        // Un set complet = 5 sous-tableaux de sévérité par catégorie (BUG, VULNERABILITY, CODE_SMELL).
         $expectedCategories = ['BUG', 'VULNERABILITY', 'CODE_SMELL'];
         $groupedData = array_fill_keys($expectedCategories, []);
 
@@ -694,7 +647,6 @@ class BatchCollecteRepartitionController extends AbstractController
             }
         }
 
-        /** Calcul du total par module */
         $moduleData = ['frontend' => 0, 'backend' => 0, 'autre' => 0, 'inconnu' => 0];
         foreach ($calcul as $subArray) {
             $moduleData['frontend'] += $subArray[2];
@@ -703,15 +655,12 @@ class BatchCollecteRepartitionController extends AbstractController
             $moduleData['inconnu'] += $subArray[5];
         }
 
-        // Variable pour suivre le statut "partiel" : nombre de jeux incomplets (0, 1 ou 2, voire 3)
+        // Nombre de catégories incomplètes (0 à 3), utilisé ci-dessous pour dériver 'control'.
         $missingSets = 0;
 
-        // On parcourt chaque category pour vérifier la complétude de ses données
         foreach ($expectedCategories as $category) {
             if (count($groupedData[$category]) !== 5) {
-                // On considère que cette category est incomplete
                 $missingSets++;
-                // On vide les données de cette category pour éviter de les enregistrer
                 $groupedData[$category] = [];
                 $this->logger->warning('[Batch Répartition MaJ] ⚠️ Données incomplètes détectées pour la catégorie', [
                     'category' => $category
@@ -719,11 +668,10 @@ class BatchCollecteRepartitionController extends AbstractController
             }
         }
 
-        // On construit le statut à enregistrer dans l'attribut 'control'
+        // 0/1/2 catégories manquantes -> complet/partiel 66%/33% (3 manquantes : 'inconnue').
         $control_statut = ['complet (100%)', 'partiel (66%)', 'partiel (33%)'];
         $control = $control_statut[$missingSets] ?? 'inconnue';
 
-        // Préparation des tableaux de champs pour chaque category
         $fieldsBug = [
             'frontend_bug_blocker',
             'backend_bug_blocker',
@@ -793,7 +741,6 @@ class BatchCollecteRepartitionController extends AbstractController
             'inconnu_code_smell_info',
         ];
 
-        // Initialisation du tableau $map qui contiendra toutes les clés attendues par la requête
         $map = [
             'maven_key' => $maven_key,
             'setup' => $setup,
@@ -801,12 +748,10 @@ class BatchCollecteRepartitionController extends AbstractController
             'date_enregistrement' => new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis))
         ];
 
-        // Aplatir les données pour chaque category
         $this->flattenGroupData($groupedData['BUG'], $fieldsBug, $map);
         $this->flattenGroupData($groupedData['VULNERABILITY'], $fieldsVulnerability, $map);
         $this->flattenGroupData($groupedData['CODE_SMELL'], $fieldsCodeSmell, $map);
 
-        /** On enregistre dans la map le total pour chaque module */
         $map['frontend'] = $moduleData['frontend'];
         $map['backend'] = $moduleData['backend'];
         $map['autre'] = $moduleData['autre'];
@@ -814,7 +759,6 @@ class BatchCollecteRepartitionController extends AbstractController
 
         $this->logger->debug('🛠️ [Batch Répartition MaJ] Données préparées pour update', ['payload' => $map]);
 
-        /** On met à jour la table */
         $repartition = $repartitionRepository->updateRepartition($map);
         if ($repartition['code'] != 200) {
             $this->logger->error('[Batch Répartition MaJ] ❌ Échec de la mise à jour', [

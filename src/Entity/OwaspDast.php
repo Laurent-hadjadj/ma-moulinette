@@ -19,9 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description OwaspDast]
- *
- * MODIF 2026-10-13 : agrégation OWASP Top 10 (2017/2021) issue d'un scan DAST ZAP — complément de la
+ * Agrégation OWASP Top 10 (2017/2021) issue d'un scan DAST ZAP — complément de la
  * table `owasp` (SAST SonarQube), même forme (a1..a10 + répartition par niveau), mais échelle de risque
  * ZAP (Informational/Low/Medium/High) au lieu de l'échelle SonarQube
  * (Bloquant/Critique/Majeur/Mineur/Info). Une ligne par (scan, référentiel) — contrairement à `owasp`
@@ -190,7 +188,6 @@ class OwaspDast
     }
 
     /**
-     * [Description for getCategoryCount]
      * Lecture générique du compteur d'une catégorie (1-10).
      *
      * @param int $category
@@ -217,7 +214,6 @@ class OwaspDast
     }
 
     /**
-     * [Description for incrementCategory]
      * Écriture générique : incrémente le compteur global de la catégorie
      * ainsi que son compteur par niveau de risque ZAP.
      *

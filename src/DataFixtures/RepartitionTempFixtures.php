@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : creation RepartitionTempFixtures.
  * Contrat : 15 lignes RepartitionTemp pour le couple
  * (maven_key=fr.ma-moulinette:ma-moulinette, setup=1000000000001) afin de satisfaire :
  *   - RepartitionTempKernelTest::testRepartitionTempCount (assertCount(15) sur findBy setup),

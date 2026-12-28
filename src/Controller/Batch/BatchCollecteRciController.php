@@ -20,19 +20,16 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 /**
- * [Description BatchCollecteRciController]
  * Calcule le RCI (Risk Criticality Index, plugin sonar-rci) global et par module
  * (frontend/backend/autre).
  */
 class BatchCollecteRciController
 {
-    /** Définition des constantes */
     private static string $sonarVersion = 'sonar.version';
     private static string $erreurSonarInconnue = 'Erreur SonarQube inconnue.';
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -45,7 +42,6 @@ class BatchCollecteRciController
     ) {}
 
     /**
-     * [Description for buildRciMeasures]
      * Retourne le RCI par module (frontend/backend/autre) pour un projet, de
      * façon autonome : ncloc et sévérités récupérés auprès de SonarQube par
      * cette classe, sans dépendre d'une collecte de répartition préalable.
@@ -69,13 +65,10 @@ class BatchCollecteRciController
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        // On sécurise la maven_key
         $maven_key = htmlspecialchars($maven_key, ENT_QUOTES, 'UTF-8');
-        // On récupère la version du serveur SonarQube
         $sonarVersion = $this->params->get(self::$sonarVersion);
         $version = (int) trim(is_string($sonarVersion) ? $sonarVersion : '');
 
-        /** On appel le service de calcul du nombre d'issues par module */
         $global_measures = $this->buildMeasuresRci->calculateGlobalMeasures($maven_key, $version);
 
         if (isset($global_measures['code']) && $global_measures['code'] !== 200) {
@@ -91,7 +84,6 @@ class BatchCollecteRciController
             ];
         }
 
-        /** On appel le service de calcul du nombre d'issues par module */
         $module_measures = $this->buildMeasuresRci->calculateMeasuresByModule($maven_key, $version);
         if (isset($module_measures['code']) && $module_measures['code'] !== 200) {
             $this->logger->error('[Batch RCI - Module] ❌ Échec de la récupération des indicateurs RCI par module', [
@@ -106,13 +98,10 @@ class BatchCollecteRciController
             ];
         }
 
-        /**  ======== On s'occupe des mesures globales ========= */
-        // On calcul le poids total de la dette
-        // MODIF 2026-09-28 : on lit désormais $global_measures['severities'],
-        // déjà normalisé (BLOCKER/CRITICAL/MAJOR/MINOR/INFO) par le service
-        // selon la bonne taxonomie — lire les clés brutes de global_measures
-        // (ex. blocker_violations) codait en dur l'ancienne taxonomie et
-        // renvoyait toujours un poids de 0 sur un serveur SonarQube 2024+.
+        // Mesures globales.
+        // $global_measures['severities'] est déjà normalisé (BLOCKER/CRITICAL/
+        // MAJOR/MINOR/INFO) par le service — lire les clés brutes (ex.
+        // blocker_violations) renvoyait toujours un poids de 0 sur SonarQube 2024+.
         $severities = $global_measures['severities'];
         $ncloc = $global_measures['global_measures']['ncloc'];
 
@@ -124,21 +113,15 @@ class BatchCollecteRciController
             $severities['INFO']
         );
 
-        // On calcul l'indicateur RCI
         $global_rci = $this->buildMeasuresRci->calculateRci($ncloc, $global_weight);
-
-        // On calcul la note
         $global_rating = $this->buildMeasuresRci->getRCIRating($global_rci);
-
-        // On consolide les données pour les indicateurs RCI de l'application.
         $data_global_collecte = ['ncloc' => $ncloc, 'indicator' => $global_rci, 'weight' => $global_weight, 'rating' => $global_rating];
 
-        /**  ======== On s'occupe des mesures par module ========= */
+        // Mesures par module.
         $data_module_collecte = [];
         foreach (['frontend', 'backend', 'autre', 'inconnu'] as $module) {
             $severities = $module_measures['severities'][$module];
             $module_ncloc = (int) $module_measures['ncloc'][$module];
-            // Pour chaque module on calcul le poids de la dette
             $module_weight = $this->buildMeasuresRci->weightedWeights(
                 $severities['BLOCKER'],
                 $severities['CRITICAL'],
@@ -146,23 +129,18 @@ class BatchCollecteRciController
                 $severities['MINOR'],
                 $severities['INFO']
             );
-
-            // On calcul le RCI pour chaque module
             $module_rci = $this->buildMeasuresRci->calculateRci($module_ncloc, $module_weight);
 
-            /** On consolide les données avant l'enregistrement */
             $data_collecte = [
                 $module . '_ncloc' => $module_ncloc,
                 $module . '_weight' => $module_weight,
                 $module . '_indicator' => $module_rci,
-                // on calcul la note
                 $module . '_rating' => $this->buildMeasuresRci->getRCIRating($module_rci),
             ];
 
             $data_module_collecte = array_merge($data_module_collecte, $data_collecte);
         }
 
-        // Suppression des données de la table RCI
         $delete = $rciRepos->deleteRciMavenKey(['maven_key' => $maven_key]);
         if ($delete['code'] !== 200) {
             $this->logger->error('[Batch RCI] ❌ Échec de suppression des indicateurs RCI', [

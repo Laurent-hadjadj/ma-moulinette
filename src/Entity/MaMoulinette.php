@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description maMoulinette]
+ * Version de Ma-Moulinette installée (une ligne, mise à jour à chaque release).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -70,7 +70,6 @@ class MaMoulinette
     #[Assert\NotNull]
     private \DateTimeImmutable $dateEnregistrement;
 
-    /* MODIF 2026-05-07 : ajout constructeur (version requis). */
     public function __construct(string $version = '')
     {
         $this->version = $version;

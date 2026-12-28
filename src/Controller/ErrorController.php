@@ -21,7 +21,7 @@ use Twig\Environment;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description ErrorController]
+ * Page d'erreur générique, affichée pour toute exception non interceptée ailleurs.
  */
 class ErrorController extends AbstractController
 {
@@ -29,9 +29,8 @@ class ErrorController extends AbstractController
         private UserAgentTrackingFacade $tracking
     ) {}
 
-
     /**
-     * [Description for show]
+     * Rend le template error{code}.html.twig s'il existe, sinon error.html.twig.
      *
      * @param FlattenException $exception
      * @param Environment $env
@@ -45,13 +44,11 @@ class ErrorController extends AbstractController
     public function show(FlattenException $exception, Environment $env): Response
     {
         $this->tracking->track(sprintf('ERROR_%d', $exception->getStatusCode()));
-        /** On affiche la page correspondant au code HTTP */
         $view = "bundles/TwigBundle/Exception/error{$exception->getStatusCode()}.html.twig";
         if (!$env->getLoader()->exists($view)) {
             $view = "bundles/TwigBundle/Exception/error.html.twig";
         }
 
-        /** On affiche la page d'erreur */
         return $this->render($view);
     }
 }

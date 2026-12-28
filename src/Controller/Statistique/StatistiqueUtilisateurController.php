@@ -22,7 +22,7 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use App\Service\UserAgent\{UserAgentTrackingFacade, UserAgentReportingService};
 
 /**
- * [Description StatistiqueUtilisateurController]
+ * Page /statistiques/utilisateur : fréquentation (sessions, OS, navigateur, device).
  */
 class StatistiqueUtilisateurController extends AbstractController
 {
@@ -50,7 +50,7 @@ class StatistiqueUtilisateurController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes à toutes les pages de ce contrôleur.
      *
      * @return array<int|string, mixed>
      *
@@ -71,7 +71,7 @@ class StatistiqueUtilisateurController extends AbstractController
     }
 
     /**
-     * [Description for genericAddFlashMessage]
+     * Ajoute un flash d'erreur uniforme pour cette page.
      *
      * @param string $type
      * @param string $message
@@ -89,7 +89,6 @@ class StatistiqueUtilisateurController extends AbstractController
     }
 
     /**
-     * [Description for statistique]
      * Page de statistique utilisateur.
      *
      * @return Response
@@ -104,7 +103,6 @@ class StatistiqueUtilisateurController extends AbstractController
 
         $render = $this->genericRender();
 
-        /** Initialisation des variables */
         $render['generated_on'] = new \DateTimeImmutable();
         $render['period'] = 'day';
 
@@ -122,10 +120,6 @@ class StatistiqueUtilisateurController extends AbstractController
         $render['session_category'] = [];
         $render['session_unique_category'] = [];
 
-        /******************************************/
-        /**               USER_AGENT              */
-        /******************************************/
-        // Période demandée ou valeur par défaut
         $period = $request->query->get('period', 'day');
         $week   = $request->query->get('week');
         $month  = $request->query->get('month');
@@ -136,12 +130,10 @@ class StatistiqueUtilisateurController extends AbstractController
         ['start' => $start, 'end' => $end, 'label' => $label] =
             $this->reporting->getPeriodBounds($period, $week, $month);
 
-        /** On met à jour les informations pour le date-picker */
         $render['period'] = $period;
         $render['selected_week'] = $week;
         $render['selected_month'] = $month;
 
-        /* Utilisateur disponible */
         $countUtilisateurDisponible = $this->reporting->getUtilisateurDisponible();
 
         if ($countUtilisateurDisponible['code'] !== 200) {
@@ -149,28 +141,24 @@ class StatistiqueUtilisateurController extends AbstractController
             return $this->render(self::$index, $render);
         }
 
-        /* Utilisateur actif */
         $countUtilisateurActif = $this->reporting->getUtilisateurActif();
         if ($countUtilisateurActif['code'] !== 200) {
             self::genericAddFlashMessage('error', self::$message, $countUtilisateurActif['code'],  $countUtilisateurActif['erreur']);
             return $this->render(self::$index, $render);
         }
 
-        /* Type d'OS */
         $osStats = $this->reporting->getOsStats($start, $end, $label);
         if ($osStats['code'] !== 200) {
             self::genericAddFlashMessage('error', self::$message, $osStats['code'],  $osStats['erreur']);
             return $this->render(self::$index, $render);
         }
 
-        /* Type de navigateur */
         $browserStats = $this->reporting->getBrowserStats($start, $end, $label);
         if ($browserStats['code'] !== 200) {
             self::genericAddFlashMessage('error', self::$message, $browserStats['code'],  $browserStats['erreur']);
             return $this->render(self::$index, $render);
         }
 
-        /* Type de device */
         $deviceStats = $this->reporting->getDeviceStats($start, $end, $label);
         if ($deviceStats['code'] !== 200) {
             self::genericAddFlashMessage('error', self::$message, $deviceStats['code'],  $deviceStats['erreur']);
@@ -183,7 +171,6 @@ class StatistiqueUtilisateurController extends AbstractController
             return $this->render(self::$index, $render);
         }
 
-        /* Durée de la session selon la période */
         $sessionDurationByPeriodStats = $this->reporting->getSessionDurationByPeriodStats($start, $end, $label);
 
         if ($sessionDurationByPeriodStats['code'] !== 200) {
@@ -191,7 +178,6 @@ class StatistiqueUtilisateurController extends AbstractController
             return $this->render(self::$index, $render);
         }
 
-        /* Moyenne de la durée d'une session */
         $avgSessionDurationStats = $this->reporting->getAvgSessionDurationReport();
 
         if ($avgSessionDurationStats['code'] !== 200) {
@@ -199,14 +185,13 @@ class StatistiqueUtilisateurController extends AbstractController
             return $this->render(self::$index, $render);
         }
 
-        /* Session unique */
         $uniqueSessionStats = $this->reporting->getUniqueSessionReport();
         if ($uniqueSessionStats['code'] !== 200) {
             self::genericAddFlashMessage('error', self::$message, $uniqueSessionStats['code'], $uniqueSessionStats['erreur']);
             return $this->render(self::$index, $render);
         }
 
-        /* Session de type courte, moyenne, longue*/
+        // Catégorise les sessions uniques par durée (courte/moyenne/longue).
         $categoryByUniqueSessionStats = $this->reporting->getCategoryByUniqueSessionReport($start, $end, $label);
 
         if ($categoryByUniqueSessionStats['code'] !== 200) {
@@ -214,7 +199,6 @@ class StatistiqueUtilisateurController extends AbstractController
             return $this->render(self::$index, $render);
         }
 
-        /* Session unique typé par une catégorie */
         $uniqueSessionCategoryStats = $this->reporting->getUniqueSessionByCategoryReport($start, $end, $label);
 
         if ($uniqueSessionCategoryStats['code'] !== 200) {
@@ -222,24 +206,19 @@ class StatistiqueUtilisateurController extends AbstractController
             return $this->render(self::$index, $render);
         }
 
-        /** Rendu final */
         $render['nombre_utilisateur_disponible'] = $countUtilisateurDisponible['data']['nombre_utilisateur_disponible'] ?? 0;
         $render['nombre_utilisateur_actif'] = $countUtilisateurActif['data']['nombre_utilisateur_actif'] ?? 0;
 
-        /* ==== Par period ==== */
+        // Filtrées sur la période choisie [$start, $end].
         $render['os'] = $osStats;
         $render['browser'] = $browserStats;
         $render['device'] = $deviceStats;
         $render['page_vue_unique'] = $sessionPagesStats;
         $render['session_duration'] = $sessionDurationByPeriodStats;
-        /**
-         * MODIF 2026-07-19 : session_category/session_unique_category étaient
-         * jusqu'ici calculés sur CURRENT_DATE côté SQL, indépendamment de la
-         * période choisie à l'écran — désormais filtrés sur [$start, $end]. */
         $render['session_category'] = $categoryByUniqueSessionStats;
         $render['session_unique_category'] = $uniqueSessionCategoryStats;
 
-        /* ==== Sur l'ensemble de l'historique (pas de filtre période) ==== */
+        // Sur l'ensemble de l'historique, sans filtre de période.
         $render['avg_session_duration'] = $avgSessionDurationStats['data'];
         $render['nb_session_unique'] = $uniqueSessionStats['data'];
 

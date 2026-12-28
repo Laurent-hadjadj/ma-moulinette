@@ -20,7 +20,8 @@ use Symfony\Contracts\Cache\ItemInterface;
 use App\Service\{ClientService, UrlBuilderService};
 
 /**
- * [Description GetSonarVersionService]
+ * Détecte la version SonarQube en service (cache 5 min) pour choisir les paramètres
+ * d'API dépréciés/renommés selon le seuil de version (component key, hotspots, statuts).
  */
 class GetSonarVersionService extends AbstractController
 {
@@ -50,8 +51,6 @@ class GetSonarVersionService extends AbstractController
     ) {}
 
     /**
-     * [Description for getSonarQubeVersion]
-     *
      * @return array<string, int|string>|string
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>

@@ -14,8 +14,6 @@
 namespace App\Service\Semgrep;
 
 /**
- * [Description SemgrepReportDecodeResult]
- *
  * DTO immuable résultat de SemgrepReportDecoder::decode(). `results` ne contient que les
  * entrées syntaxiquement exploitables (check_id/path/start.line/end.line/extra.message/extra
  * .severity présents) — une entrée malformée est ignorée plutôt que de faire échouer tout

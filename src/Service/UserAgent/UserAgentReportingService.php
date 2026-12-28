@@ -34,7 +34,6 @@ class UserAgentReportingService
     ) {}
 
     /**
-     * [Description for logger]
      * Helper pour tracer une erreur SQL
      *
      * @param string $message
@@ -54,7 +53,6 @@ class UserAgentReportingService
         ]);
     }
     /**
-     * [Description for getWeekBounds]
      * Helper pour traiter le semaine du date-picker
      *
      * @param string|null $week
@@ -81,8 +79,7 @@ class UserAgentReportingService
 
             $end = $start->modify('+6 days')->setTime(23, 59, 59);
         } catch (\Exception) {
-            // MODIF 2026-06-09 : $end non initialisé en cas d'exception
-            $start = $now->modify('monday this week')->setTime(0, 0, 0);
+                        $start = $now->modify('monday this week')->setTime(0, 0, 0);
             $end   = $start->modify('+6 days')->setTime(23, 59, 59);
         }
 
@@ -98,7 +95,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getMonthBounds]
      * Helper pour traiter le semaine du date-picker
      *
      * @param string|null $month
@@ -123,8 +119,7 @@ class UserAgentReportingService
             $start = $start->setTime(0, 0, 0);
             $end   = $start->modify('last day of this month')->setTime(23, 59, 59);
         } catch (\Exception) {
-            // MODIF 2026-06-09 : $end non initialisé en cas d'exception
-            $start = $now->modify('first day of this month')->setTime(0, 0, 0);
+                        $start = $now->modify('first day of this month')->setTime(0, 0, 0);
             $end   = $start->modify('last day of this month')->setTime(23, 59, 59);
         }
 
@@ -136,8 +131,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getPeriodBounds]
-     *
      * @param string $period
      * @param string|null $week
      * @param string|null $month
@@ -164,8 +157,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for normalizeStats]
-     *
      * @param array<int, array<string, mixed>> $rows
      * @param int $top
      *
@@ -209,8 +200,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getEventAggregate]
-     *
      * @return array<int|string, mixed>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -235,8 +224,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getUtilisateurDisponible]
-     *
      * @return array
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -264,8 +251,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getOsStats]
-     *
      * @param \DateTimeInterface $start
      * @param \DateTimeInterface $end
      * @param string $label
@@ -292,8 +277,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getBrowserStats]
-     *
      * @param \DateTimeInterface $start
      * @param \DateTimeInterface $end
      * @param string $label
@@ -321,8 +304,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getDeviceStats]
-     *
      * @param \DateTimeInterface $start
      * @param \DateTimeInterface $end
      * @param string $label
@@ -350,8 +331,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for generateSessionPagesReport]
-     *
      * @param \DateTimeInterface $start
      * @param \DateTimeInterface $end
      * @param string $label
@@ -413,8 +392,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getAvgSessionDurationReport]
-     *
      * @return array<int|string, mixed>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -455,8 +432,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getUniqueSessionReport]
-     *
      * @return array<int|string, mixed>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -498,8 +473,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getUniqueSessionReport]
-     *
      * @return array<int|string, mixed>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -547,8 +520,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getCategoryByUniqueSessionReport]
-     *
      * @param \DateTimeInterface $start
      * @param \DateTimeInterface $end
      * @param string $label
@@ -597,8 +568,6 @@ class UserAgentReportingService
     }
 
     /**
-     * [Description for getSessionDurationByPeriodStats]
-     *
      * @param \DateTimeInterface $start
      * @param \DateTimeInterface $end
      * @param string $label

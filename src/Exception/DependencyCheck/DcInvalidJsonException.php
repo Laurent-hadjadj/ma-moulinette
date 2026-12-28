@@ -16,9 +16,8 @@ declare(strict_types=1);
 namespace App\Exception\DependencyCheck;
 
 /**
- * [Description DcInvalidJsonException]
- * MODIF 2026-05-11 : le payload
- * décompressé n'est pas du JSON valide (json_decode a levé JsonException).
+ * Le payload décompressé n'est pas du JSON valide (json_decode a levé
+ * JsonException).
  * Levée par DependencyCheckProcessCommand::processOne().
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>

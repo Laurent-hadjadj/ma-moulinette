@@ -22,10 +22,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 
 /**
- * [Description NpmAuditTokenSubscriber]
- * MODIF 2026-11-20 : authentification bearer pour les endpoints
- * /api/secure/npm-audit/*, même rôle que DependencyCheckTokenSubscriber /
- * ZapIngestTokenSubscriber (flux machine-to-machine CI, sans session).
+ * Authentification bearer pour les endpoints /api/secure/npm-audit/*, même
+ * rôle que DependencyCheckTokenSubscriber / ZapIngestTokenSubscriber (flux
+ * machine-to-machine CI, sans session).
  *
  * Contrairement à ces deux-là (comparaison hash_equals() recopiée inline),
  * celui-ci utilise {@see ClientTokenVerifier} — classe factorisée depuis le
@@ -45,10 +44,7 @@ class NpmAuditTokenSubscriber implements EventSubscriberInterface
         private readonly LoggerInterface $logger,
     ) {}
 
-
     /**
-     * [Description for getSubscribedEvents]
-     *
      * @return array<class-string, array{0: string, 1: int}>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -64,8 +60,6 @@ class NpmAuditTokenSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * [Description for onKernelRequest]
-     *
      * @param RequestEvent $event
      *
      * @return void

@@ -32,7 +32,7 @@ class InformationProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -63,7 +63,6 @@ class InformationProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectInformationProjetIsValide]
    * Vérifie si le projet existe.
    *
    * @param array<int|string, mixed> $map
@@ -92,7 +91,6 @@ class InformationProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectInformationProjetVersion]
    * Retourne la liste des versions pour un projet.
    *
    * @param array<int|string, mixed> $map
@@ -103,11 +101,9 @@ class InformationProjetRepository extends ServiceEntityRepository
    */
   public function selectInformationProjetVersion(array $map): array
   {
-    /* MODIF 2026-05-04 : colonnes `date` et `type` renommées en
-     * `date_analyse` et `type_analyse` côté DB le 2026-04-26 (cf. comments.sql:17, indexes.sql:15).
-     * On les alias pour préserver les clés 'date'/'type' attendues par les callers
-     * (ApiPeintureController, BatchCollecteHotspotDetailController,
-     *  BatchCollecteHotspotOwaspController, BatchCollecteOwaspController). */
+    // Colonnes `date_analyse`/`type_analyse` côté DB, aliasées en 'date'/'type' pour préserver
+    // les clés attendues par les callers (ApiPeintureController, BatchCollecteHotspot*Controller,
+    // BatchCollecteOwaspController).
     $sql = "SELECT maven_key, analyse_key, project_version as version, date_analyse AS date,
                     type_analyse AS type, version_sonar, version_release_sonar, version_snapshot_sonar, version_autre_sonar
             FROM ma_moulinette.information_projet
@@ -123,7 +119,6 @@ class InformationProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectAllMavenKeys]
    * Liste des maven_key ayant au moins une ligne dans information_projet —
    * table toujours peuplée en premier par n'importe quelle collecte
    * (interactive ou batch), avant tout autre indicateur. Sert de signal
@@ -148,7 +143,6 @@ class InformationProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for TestDeleteInformationProjetMavenKey]
    * On supprime les informations sur le projet
    *
    * @param array<int|string, mixed> $map
@@ -176,7 +170,7 @@ class InformationProjetRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertInformationProjet]
+   * Insère/à jour les informations générales d'un projet.
    *
    * @param array<int|string, mixed> $map
    *
@@ -186,8 +180,8 @@ class InformationProjetRepository extends ServiceEntityRepository
    */
   public function insertInformationProjet(array $map): array
   {
-    /* MODIF 2026-05-04 : colonnes `date`/`type` → `date_analyse`/`type_analyse`.
-     * Les placeholders :date et :type sont conservés (les callers passent $map['date']/$map['type']). */
+    // Colonnes date_analyse/type_analyse ; placeholders :date/:type conservés (les callers
+    // passent $map['date']/$map['type']).
     $sql = "INSERT INTO ma_moulinette.information_projet
               (maven_key, analyse_key, date_analyse, project_version, type_analyse, version_sonar, version_release_sonar, version_snapshot_sonar, version_autre_sonar, mode_collecte, utilisateur_collecte, date_enregistrement)
             VALUES

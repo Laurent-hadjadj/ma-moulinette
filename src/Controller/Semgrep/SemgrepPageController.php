@@ -28,8 +28,6 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * [Description SemgrepPageController]
- *
  * Pages web du module Semgrep (référentiel externe) — même rôle (`ROLE_SECURITY`)
  * et même anti-IDOR (périmètre `groupe_fonctionnel`) que les autres modules
  * de sécurité, mais pipeline MANUEL : Semgrep ne peut pas tourner sur le
@@ -76,7 +74,7 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes à toutes les pages de ce contrôleur.
      *
      * @return array<string, mixed>
      *
@@ -97,8 +95,6 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for mesProjetsAccessibles]
-     *
      * Ensemble des "{group}:{artifact}" accessibles à l'utilisateur connecté
      * selon ses groupes_fonctionnels, et liste brute {id, text} pour peupler
      * le select2 du formulaire d'import — même source que ProjetController
@@ -129,7 +125,7 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for isProjectAccessible]
+     * Vérifie que {group}:{artifact} appartient au périmètre groupe_fonctionnel de l'utilisateur.
      *
      * @param string $group
      * @param string $artifact
@@ -146,7 +142,7 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for index]
+     * Page /semgrep : liste des derniers rapports déposés par projet accessible.
      *
      * @return Response
      *
@@ -193,7 +189,7 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for importer]
+     * Formulaire d'import d'un rapport Semgrep.
      *
      * @return Response
      *
@@ -214,8 +210,6 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for historique]
-     *
      * Page historique d'un projet — évolution dans le temps de tous ses rapports Semgrep
      * déposés, toutes versions confondues. Déclarée AVANT semgrep_detail : sinon le segment
      * {version} de cette dernière capture "historique" (même précaution que sur la page
@@ -331,8 +325,6 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for dashboard]
-     *
      * Dashboard (graphiques) du dernier scan d'un projet/version — répartition par sévérité
      * (camembert) et top 10 des règles les plus actives (barres horizontales). Réutilise
      * countBySeverite()/groupByRule(), déjà calculés pour la page de détail.
@@ -421,8 +413,6 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for rapportPdf]
-     *
      * Rapport PDF — Résumé, Tendance, Faux positifs
      * (règle/fichier/commentaire/marqué par/marqué le) en portrait,
      * Détail par règle en paysage (seulement si non vide).
@@ -527,7 +517,7 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for detail]
+     * Page de détail d'un scan : répartition par sévérité et occurrences groupées par règle.
      *
      * @param string $group
      * @param string $artifact
@@ -597,7 +587,7 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for rule]
+     * Liste les occurrences d'une règle pour un scan donné.
      *
      * @param string $group
      * @param string $artifact
@@ -683,7 +673,7 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for toggleFauxPositif]
+     * Marque/démarque une occurrence comme faux positif (commentaire + motif obligatoires).
      *
      * @param Request $request
      * @param string $group
@@ -774,8 +764,6 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for toggleFauxPositifBulk]
-     *
      * Même marquage que toggleFauxPositif(), appliqué d'un coup à toutes les occurrences
      * sélectionnées (« Tout cocher »/« Tout décocher » de la page règle) — un seul
      * commentaire/motif partagé pour tout le lot.
@@ -872,8 +860,6 @@ class SemgrepPageController extends AbstractController
     }
 
     /**
-     * [Description for computeDeltas]
-     *
      * Deltas vs ligne précédente (critical/major/minor + no_change sur le total) —
      * même logique que DependencyCheckPageController::computeDeltas(), adaptée aux 3 paliers
      * de sévérité Semgrep. Première ligne : tous les deltas null (« 1er rapport »),

@@ -26,11 +26,10 @@ use App\Service\{ClientService, UrlBuilderService};
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description ApiProfilController]
+ * Endpoints AJAX des profils qualité SonarQube (listes, historique des changements).
  */
 class ApiProfilController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $europeParis = "Europe/Paris";
     private static string $dateFormatShort = "Y-m-d";
     private static string $sonarUrl = "sonar.url";
@@ -47,13 +46,6 @@ class ApiProfilController extends AbstractController
     private string $version;
     private string $dateCopyright;
 
-    /**
-     * [Description for __construct]
-     * EntityManagerInterface = em
-     *
-     * @author    Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
     public function __construct(
         private EntityManagerInterface $em,
         private ClientService $client,
@@ -72,7 +64,7 @@ class ApiProfilController extends AbstractController
     }
 
     /**
-     * [Description for getCount]
+     * Nombre d'événements d'historique de profil pour une action donnée (ACTIVATED/DEACTIVATED/UPDATED).
      *
      * @param string $language
      * @param string $action
@@ -93,7 +85,7 @@ class ApiProfilController extends AbstractController
     }
 
     /**
-     * [Description for getDateTri]
+     * Date de la première/dernière entrée d'historique de profil (selon le tri).
      *
      * @param string $language
      * @param string $tri
@@ -114,7 +106,7 @@ class ApiProfilController extends AbstractController
     }
 
     /**
-     * [Description for genericDetailsRender]
+     * Valeurs par défaut des variables de rendu de la page /profil/details.
      *
      * @return array<int|string, mixed>
      *
@@ -140,7 +132,7 @@ class ApiProfilController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes (gabarit, logo, version).
      *
      * @return array<int|string, mixed>
      *
@@ -161,10 +153,8 @@ class ApiProfilController extends AbstractController
     }
 
     /**
-     * [Description for listeQualityProfiles]
-     * Renvoie la liste des profils qualité
-     * http://{url}/api/qualityprofiles/search?qualityProfile={name}
-     * RÔLE-REFERENTIAL
+     * Rafraîchit la liste des profils qualité depuis SonarQube
+     * (api/qualityprofiles/search). Rôle ROLE_REFERENTIAL requis.
      *
      * @return JsonResponse
      *
@@ -176,11 +166,9 @@ class ApiProfilController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/quality/profiles");
 
-        /** On instancie l'entityRepository */
         $profilesRepos = $this->em->getRepository(Profiles::class);
         $propertiesRepos = $this->em->getRepository(Properties::class);
 
-        /** si on est pas GESTIONNAIRE on ne fait rien. */
         if (!$this->security->isGranted('ROLE_REFERENTIAL')) {
             $this->logger->warning("[Profil] 🚫 Accès refusé pour l'utilisateur (pas le rôle ROLE_REFERENTIAL).");
 
@@ -191,13 +179,11 @@ class ApiProfilController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** Sécurisation de l'URL */
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/qualityprofiles/search'
         );
 
-        /** On définit l'URL et on ajoute le nom des profils SonarQube*/
         $this->logger->info('[Profil] ℹ️ Appel à SonarQube pour récupérer les profils qualité', [
             'url' => $url
         ]);
@@ -218,7 +204,6 @@ class ApiProfilController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On Vérifie qu'il existe au moins un profil */
         if (empty($result['json']['profiles'])) {
             $this->logger->warning('[Profil] ⚠️ Aucun profil qualité trouvé sur SonarQube.');
             return new JsonResponse([
@@ -228,7 +213,6 @@ class ApiProfilController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /*** Super on a récupéré la liste des profils par langage */
         $date = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
         $profilsCount = count($result['json']['profiles']);
 
@@ -237,7 +221,6 @@ class ApiProfilController extends AbstractController
             'date' => $date->format('Y-m-d H:i')
         ]);
 
-        /** On supprime les données de la table avant d'importer les données;*/
         $r1 = $profilesRepos->deleteProfiles();
         if ($r1['code'] !== 200) {
             $this->logger->error('[Profil] ❌ Échec de la requête deleteProfiles.', [
@@ -255,7 +238,6 @@ class ApiProfilController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On insert les profils dans la table profiles. */
         $map = [
             'profiles' => $result['json']['profiles'],
             'date_enregistrement' => $date
@@ -277,7 +259,6 @@ class ApiProfilController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On récupère la nouvelle liste des profils */
         $r3 = $profilesRepos->selectProfiles();
         if ($r3['code'] !== 200) {
             $this->logger->error('[Profil] ❌ Échec de la requête selectProfiles.', [
@@ -294,7 +275,6 @@ class ApiProfilController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On met à jour la table propriétés */
         $map = [
             'profil_bd' => $r2['nombre'],
             'profil_sonar' => $r2['nombre'],
@@ -330,9 +310,7 @@ class ApiProfilController extends AbstractController
     }
 
     /**
-     * [Description for listeQualityLangage]
-     * Revoie le tableau des labels et des dataset
-     * Permet de tracer un joli dessin sur la répartition des langages de programmation.
+     * Labels + dataset pour le graphique de répartition des langages de programmation.
      *
      * @return JsonResponse
      *
@@ -344,13 +322,11 @@ class ApiProfilController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/quality/langage");
 
-        /** On instancie la classe */
         $profilesRepos = $this->em->getRepository(Profiles::class);
 
         $listeLabel = [];
         $listeDataset = [];
 
-        /** On récupère la liste des langages */
         $r1 = $profilesRepos->selectProfilesLanguage();
         if ($r1['code'] !== 200) {
             $this->logger->error('[Profil] ❌ Échec de la requête selectProfilesLanguage.', [
@@ -367,7 +343,6 @@ class ApiProfilController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On créé la liste des libellés et des données */
         foreach ($r1['labels'] as $label) {
             array_push($listeLabel, $label['profile']);
         }
@@ -377,7 +352,6 @@ class ApiProfilController extends AbstractController
             'labels' => $listeLabel
         ]);
 
-        /** On récupère le nombre de règle de chaque profil */
         $r2 = $profilesRepos->selectProfilesRuleCount();
         if ($r2['code'] !== 200 || empty($r2['data-set'])) {
             $this->logger->error('[Profil] ❌ Échec de la requête selectProfilesRuleCount.', [
@@ -410,8 +384,7 @@ class ApiProfilController extends AbstractController
     }
 
     /**
-     * [Description for profilDetails]
-     * Affichage des règles par profils avec les changement.
+     * Affichage des règles par profils avec leurs changements.
      *
      * @param Request $request
      *
@@ -436,8 +409,8 @@ class ApiProfilController extends AbstractController
         }
 
         try {
-            //b64=bnVsbHxDU1N8RnJhbmNlQWdyaU1lciB2Mi4wLjAgKDIwMjEp
-            //rot13=oaIfoUkQH1A8EaWuozAyDJqlnH1ypvO2Zv4jYwNtXQVjZwRc
+            //b64=bnVsbHxDU1N8bWEtbW91bGluZXR0ZSB2Mi4wLjAgKDIwMjEp
+            //rot13=oaIfoUkQH1A8oJRgoJ91oTyhMKE0MFO2Zv4jYwNtXQVjZwRc
             $string = str_rot13($token);
             $decode = base64_decode($string);
             $explode = preg_split("/[|]+/", $decode);
@@ -446,10 +419,7 @@ class ApiProfilController extends AbstractController
             return $this->redirectToRoute('profil');
         }
 
-        $render = array_merge(
-            $this->genericRender(),        // contient : date_copyright, titre, etc.
-            $this->genericDetailsRender()  // contient : profil, langage, opened, closed, etc.
-        );
+        $render = array_merge($this->genericRender(), $this->genericDetailsRender());
 
         $render += [
             'profil' => 'NC',
@@ -537,7 +507,6 @@ class ApiProfilController extends AbstractController
         $events = $result['json']['events'] ?? [];
         $total = $result['json']['total'] ?? null;
 
-        /** On met à jour la table contenant l'historique des changements. */
         foreach ($events as $event) {
             try {
                 $dc = new \DateTime($event['date'], new \DateTimeZone(self::$europeParis));
@@ -634,8 +603,7 @@ class ApiProfilController extends AbstractController
     }
 
     /**
-     * [Description for listeQualityOff]
-     * Renvoie la liste des profils qui ne ont pas actif pour un language donné
+     * Liste des profils qualité non actifs (referential_default = false) pour un langage donné.
      *
      * @param Request $request
      *
@@ -651,10 +619,8 @@ class ApiProfilController extends AbstractController
 
         $profilesRepos = $this->em->getRepository(Profiles::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if ($data === null || !property_exists($data, 'langage') || !is_string($data->langage)) {
             $this->logger->error("[Profil] ❌ Requête invalide : 'langage' manquant ou malformé", [
                 'payload' => $data ?? self::$noData
@@ -667,14 +633,12 @@ class ApiProfilController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On récupère le language */
         $langage = $data->langage;
         try {
             $referential_default = 'false';
 
             $liste = $profilesRepos->selectProfiles($referential_default, $langage);
             $count = $profilesRepos->countProfiles($referential_default, $langage);
-            // Log des résultats
             $this->logger->info('[Profil] ℹ️ non actifs récupérés', [
                 'langage' => $langage,
                 'count' => $count['request'][0]['total'] ?? 0

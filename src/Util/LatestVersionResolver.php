@@ -16,10 +16,8 @@ declare(strict_types=1);
 namespace App\Util;
 
 /**
- * [Description LatestVersionResolver]
- *
- * MODIF 2026-05-14 : classifieur + sélecteur
- * de version "release vs dev" pour les vues agrégées Dependency-Check.
+ * Classifieur + sélecteur de version "release vs dev" pour les vues agrégées
+ * Dependency-Check.
  *
  * Pourquoi : un même artefact peut être scanné sous plusieurs versions
  * (1.0.0, 1.0.1, 1.0.1-SNAPSHOT, 2.0.0...). Compter les CVE sur toutes
@@ -43,7 +41,6 @@ namespace App\Util;
 final class LatestVersionResolver
 {
     /**
-     * [Description for isRelease]
      * True si $version est une version "release" au sens défini ci-dessus.
      *
      * @param string $version
@@ -86,12 +83,9 @@ final class LatestVersionResolver
     }
 
     /**
-     * [Description for classify]
-     *
-     * MODIF 2026-11-26 : classification d'une version pour l'affichage (pastille colorée de la liste
-     * Dependency-Check). Réutilise la même notion de "release" que isRelease() ci-dessus, puis distingue
-     * RC et SNAPSHOT parmi les non-releases ; ALPHA/BETA/qualifiers inconnus et les versions non
-     * "parsables" tombent dans "other".
+     * Classification d'une version pour l'affichage (pastille colorée de la liste Dependency-Check).
+     * Réutilise isRelease(), puis distingue RC et SNAPSHOT parmi les non-releases ; ALPHA/BETA/qualifiers
+     * inconnus et les versions non parsables tombent dans "other".
      *
      * @param string $version
      *
@@ -123,8 +117,6 @@ final class LatestVersionResolver
     }
 
     /**
-     * [Description for pickLatest]
-     *
      * Sélectionne la version maximale dans $versions selon le tri semver `MavenVersionComparator`.
      *
      * @param array<int, string> $versions    Liste de versions candidates

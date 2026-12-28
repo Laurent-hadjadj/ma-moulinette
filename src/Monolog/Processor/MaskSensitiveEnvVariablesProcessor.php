@@ -19,29 +19,23 @@ use Monolog\LogRecord;
 use Monolog\Processor\ProcessorInterface;
 
 /**
- * [Description MaskSensitiveEnvVariablesProcessor]
+ * Masque dans les logs toute valeur de variable d'environnement dont le nom
+ * commence par API_KEY_ ou SECRET_, pour ne jamais les persister en clair.
  */
 class MaskSensitiveEnvVariablesProcessor implements ProcessorInterface
 {
     public function __invoke(LogRecord $record): LogRecord
     {
-        // Liste des préfixes des variables d'environnement sensibles
         $sensitivePrefixes = [
             'API_KEY_',
             'SECRET_',
         ];
 
-        // Masquer les valeurs sensibles dans le message
         $maskedMessage = $this->maskSensitiveMessage($record->message, $sensitivePrefixes);
-
-        // Masquer les valeurs sensibles dans le contexte
         $maskedContext = $this->maskSensitiveData($record->context, $sensitivePrefixes);
-
-        // Masquer les valeurs sensibles dans les extras
         $maskedExtra = $this->maskSensitiveData($record->extra, $sensitivePrefixes);
         $maskedExtra['masked_message'] = $maskedMessage;
 
-        // Créer un nouveau LogRecord avec les informations masquées
         return new LogRecord(
             $record->datetime,
             $record->channel,
@@ -53,8 +47,6 @@ class MaskSensitiveEnvVariablesProcessor implements ProcessorInterface
     }
 
     /**
-     * [Description for maskSensitiveData]
-     *
      * @param array<int|string, mixed> $data
      * @param array<int, string> $sensitivePrefixes
      *
@@ -76,8 +68,6 @@ class MaskSensitiveEnvVariablesProcessor implements ProcessorInterface
     }
 
     /**
-     * [Description for maskSensitiveMessage]
-     *
      * @param string $message
      * @param array<int, string> $sensitivePrefixes
      *

@@ -13,8 +13,6 @@
 
 declare(strict_types=1);
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Maintenance. */
-
 namespace App\Command\Maintenance;
 
 use App\Service\DependencyCheck\DcLatestVersionUpdater;
@@ -25,8 +23,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * MODIF 2026-05-14 : commande backfill des flags
- * is_latest_overall / is_latest_release sur dc_scan.
+ * Commande backfill des flags is_latest_overall / is_latest_release sur dc_scan.
  *
  * A executer :
  *   - une fois après l'application de la migration dc_latest_flags.sql
@@ -54,8 +51,6 @@ class DcRecomputeLatestCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

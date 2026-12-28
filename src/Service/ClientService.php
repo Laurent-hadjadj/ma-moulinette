@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
 use App\Exception\UnexpectedExecutionPathException;
 
 /**
- * [Description Client]
+ * Convertit les exceptions HTTP du client SonarQube en réponses applicatives homogènes.
  */
 class ClientService
 {
@@ -49,7 +49,6 @@ class ClientService
     private static string $responseData = "Response Data: ";
 
     private static string $exceptionInattendu = "Chemin d'exécution inattendu dans ";
-    // MODIF 2026-05-26 : extraction des string literals dupliqués (S1192).
     private static string $sonarToken         = 'sonar.token';
     private static string $sonarActivityToken = 'sonar.activity.token';
     private static string $verifyHost         = 'verify.host';
@@ -62,8 +61,6 @@ class ClientService
     ) {}
 
     /**
-     * [Description for handleTimeoutException]
-     *
      * @param TimeoutException $e
      *
      * @return array<int|string, mixed>
@@ -86,8 +83,6 @@ class ClientService
     ];
 
     /**
-     * [Description for handleTransportException]
-     *
      * @param TransportException $e
      *
      * @return array<int|string, mixed>
@@ -127,8 +122,6 @@ class ClientService
     }
 
     /**
-     * [Description for handleClientException]
-     *
      * @param ClientException $e
      *
      * @return array<int|string, mixed>
@@ -143,17 +136,13 @@ class ClientService
         $errorCode = $e->getCode();
         $firstTenLines = null;
 
-        // Décoder le JSON en tableau associatif
         $data = json_decode($body, true);
 
-        /**
-         * MODIF 2026-05-07 : log unique systématique.
-         * Capture des 1000 premiers chars uniquement si data['detail'] est exploitable, sinon body=null. */
+        // Capturé uniquement si data['detail'] est exploitable, sinon body reste null.
         if (isset($data['detail']) && is_array($data['detail'])) {
             $firstTenLines = substr($body, 0, 1000);
         }
 
-        // On  vérifie si la réponse contient un message d'erreur spécifique pour le code d'erreur, sinon on utilise un message générique.
         if (isset($data['errors']) && is_string($data['errors'][0]['msg']) && !empty(trim($data['errors'][0]['msg']))) {
             $errorMessage = $data['errors'][0]['msg'];
             $this->logger->error("[handleClientException] ❌ Une erreur de l'API SonarQube a été retournée. ", [
@@ -161,12 +150,9 @@ class ClientService
                 'body' => $errorMessage
             ]);
 
-            /**
-             * MODIF 2026-10-08 : SonarQube rejette une facette inexistante sur la
-             * version du serveur interrogé (ex. owaspTop10-2021 absent avant la 9.7)
-             * avec un message technique peu lisible pour un utilisateur. On le
-             * remplace par un message explicite qui pointe vers SONAR_VERSION,
-             * cause la plus probable (le reste du message brut reste dans les logs). */
+            // SonarQube rejette une facette inexistante sur la version du serveur
+            // interrogé (ex. owaspTop10-2021 absent avant la 9.7) avec un message
+            // technique peu lisible : on pointe vers SONAR_VERSION, cause la plus probable.
             if (preg_match("/^Value of parameter 'facets' \(([^)]+)\)/", $errorMessage, $matches)) {
                 $errorMessage = "Le référentiel « {$matches[1]} » n'est pas disponible sur cette version de SonarQube. Vérifiez le paramètre SONAR_VERSION de l'application.";
             }
@@ -197,8 +183,6 @@ class ClientService
     }
 
     /**
-     * [Description for handleServerException]
-     *
      * @param ServerException $e
      *
      * @return array<int|string, mixed>
@@ -237,8 +221,6 @@ class ClientService
     }
 
     /**
-     * [Description for handleGenericException]
-     *
      * @param \Throwable $e
      *
      * @return array<int|string, mixed>
@@ -267,8 +249,6 @@ class ClientService
     }
 
     /**
-     * [Description for genericHeaders]
-     *
      * @return array<int|string, mixed>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -285,8 +265,6 @@ class ClientService
     }
 
     /**
-     * [Description for http]
-     *
      * @param string $url
      *
      * @return array<int|string, mixed>
@@ -385,8 +363,6 @@ class ClientService
     }
 
     /**
-     * [Description for httpActuator]
-     *
      * @param string $url
      * @param string $user
      * @param string $password
@@ -465,8 +441,6 @@ class ClientService
     }
 
     /**
-     * [Description for httpActivity]
-     *
      * @param string $url
      *
      * @return array<int|string, mixed>

@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création NoSonarFixtures.
  * Contrat :
  *  - NoSonarKernelTest::testNoSonarCount : findBy(mavenKey) -> 3 lignes
  *  - NoSonarRepositoryTest::testSelectNoSonarRuleGroupByRule : groupBy rule -> 3 règles distinctes

@@ -21,16 +21,15 @@ use App\Service\{ClientService, UrlBuilderService};
 use App\Service\CommandRebuildHistorique\BuildMapHistoryService;
 
 /**
- * [Description BatchCollecteMesureController]
+ * Collecte des mesures SonarQube (métriques standard + optionnelles) pour un
+ * projet, persistées dans Mesures.
  */
 class BatchCollecteMesureController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = "sonar.url";
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -44,7 +43,8 @@ class BatchCollecteMesureController extends AbstractController
     ) {}
 
     /**
-     * [Description for BatchCollecteMesure]
+     * Collecte les métriques SonarQube (standard + optionnelles) et les insère
+     * dans Mesures.
      *
      * @param string $maven_key
      * @param string $mode_collecte
@@ -108,8 +108,7 @@ class BatchCollecteMesureController extends AbstractController
         ]);
 
         // [3] Collecte des mesures secondaires : lignes de code, fichiers, classes, fonctions, distribution par langage...
-        // MODIF 2026-06-11 : getenv() ne voit pas les .env.local en contexte web/FPM.
-        // On utilise le paramètre Symfony `sonar.version` (services.yaml) qui est résolu correctement.
+        // getenv() ne voit pas les .env.local en contexte web/FPM, d'où le paramètre Symfony `sonar.version`.
         $versionSonar = (int) $this->getParameter('sonar.version');
         $metrics = $this->apiBuildRequest->metricsKey($versionSonar);
         $url = $this->urlBuilder->build(
@@ -122,24 +121,21 @@ class BatchCollecteMesureController extends AbstractController
         );
 
         $this->logger->debug('[Batch Mesure] 🛠️ Appel à SonarQube /measures/component', ['url' => $url]);
-        /** On récupère les mesures depuis l'API */
         $results = $this->client->httpSonarQube($url);
         $measures = $results['json']['component']['measures'] ?? [];
 
-        // On construit un tableau clé-valeur à partir des mesures récupérées
         $result = [];
         foreach ($measures as $measure) {
             $result[$measure['metric']] = $measure['value'] ?? 0;
         }
 
         /**
-         * MODIF 2026-10-11 : métriques "optionnelles" (maintainability/reliability/
-         * security_issue_severity, apparues entre SonarQube 26.3.0 et 26.9.0, pas
-         * encore documentées par SonarSource) — appel SÉPARÉ et non bloquant. Une
-         * seule clé de métrique inconnue fait échouer tout l'appel
-         * /api/measures/component (HTTP 404, vérifié en live), donc on ne les mêle
-         * jamais à l'appel principal : un 404 ici laisse juste ces 3 colonnes à
-         * null, sans jamais impacter la collecte des autres mesures. */
+         * Métriques "optionnelles" (maintainability/reliability/
+         * security_issue_severity, pas encore documentées par SonarSource sur
+         * toutes les versions) : appel séparé et non bloquant. Une seule clé de
+         * métrique inconnue fait échouer tout l'appel /api/measures/component
+         * (HTTP 404, vérifié en live) — un 404 ici laisse juste ces 3 colonnes à
+         * null, sans impacter la collecte des autres mesures. */
         $urlOptionnel = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/measures/component',
@@ -162,7 +158,6 @@ class BatchCollecteMesureController extends AbstractController
             }
         }
 
-        // On récupère le tableau des mesures reconstruites par le service BuildMapHistoryService.
         $rebuild_metrics = $this->apiBuildRequest->metricsRebuild(
             $result,
             [

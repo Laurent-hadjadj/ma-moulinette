@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : creation MesuresFixtures.
  * Contrat : 3 lignes Mesures partageant la même maven_key
  * (fr.ma-moulinette:ma-moulinette) afin de satisfaire MesuresKernelTest
  * (findOneBy maven_key + assertCount(3, findBy maven_key)) et MesuresRepositoryTest

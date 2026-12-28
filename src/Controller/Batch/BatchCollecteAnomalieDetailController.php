@@ -20,18 +20,16 @@ use App\Entity\AnomalieDetails;
 use App\Service\{ExtractName, ClientService, UrlBuilderService, GetSonarVersionService};
 
 /**
- * [Description BatchCollecteAnomalieDetailController]
+ * Collecte le détail des anomalies (sévérités par type BUG/VULNERABILITY/CODE_SMELL) d'un projet.
  */
 class BatchCollecteAnomalieDetailController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = "sonar.url";
     private static string $europeParis = "Europe/Paris";
     private static string $noData = 'Pas de données';
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
@@ -45,7 +43,6 @@ class BatchCollecteAnomalieDetailController extends AbstractController
     ) {}
 
     /**
-     * [Description for makeRequest]
      * On renvoi un tableau avec le résultat de la requête ou un tableau avec un code erreur.
      *
      * @param array<int|string, mixed> $queryParams
@@ -57,7 +54,6 @@ class BatchCollecteAnomalieDetailController extends AbstractController
      */
     private function makeRequest(array $queryParams): array
     {
-        /** Sécurisation de l'URL */
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/issues/search',
@@ -89,7 +85,7 @@ class BatchCollecteAnomalieDetailController extends AbstractController
     }
 
     /**
-     * [Description for mapSeverities]
+     * Convertit une facet 'severities' SonarQube en tableau indexé par sévérité.
      *
      * @param array<int|string, mixed> $severities
      *
@@ -100,7 +96,6 @@ class BatchCollecteAnomalieDetailController extends AbstractController
      */
     public function mapSeverities(array $severities): array
     {
-        // Initialisation du tableau de sévérités avec des valeurs par défaut
         $severityMap = [
             'BLOCKER' => 0,
             'CRITICAL' => 0,
@@ -119,7 +114,7 @@ class BatchCollecteAnomalieDetailController extends AbstractController
     }
 
     /**
-     * [Description for BatchCollecteAnomalieDetail]
+     * Collecte le détail des anomalies du projet et les insère dans AnomalieDetails.
      *
      * @param string $maven_key
      * @param string $mode_collecte
@@ -142,11 +137,8 @@ class BatchCollecteAnomalieDetailController extends AbstractController
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /* Tableau des paramètres pour les requêtes HTTP */
-        /* MODIF 2026-10-11 : componentKeys renommée components depuis SonarQube 10.2 ;
-         * statuses renommée issueStatuses depuis la 10.4 (valeur alignée sur
-         * OPEN,CONFIRMED,REOPENED / OPEN,CONFIRMED,ACCEPTED — pas seulement OPEN, cf.
-         * GetSonarVersionService::issueStatusParam() et projet.md pour la règle). */
+        // componentKeys renommée components depuis SonarQube 10.2, statuses renommée
+        // issueStatuses depuis la 10.4 (cf. GetSonarVersionService::issueStatusParam()).
         $componentKeyParam = $this->sonarVersion->componentKeyParam();
         $issueStatus = $this->sonarVersion->issueStatusParam();
         $queryParamsList = [
@@ -155,7 +147,6 @@ class BatchCollecteAnomalieDetailController extends AbstractController
             'CODE_SMELL' => [$componentKeyParam => $maven_key, 'facets' => 'severities', 'types' => 'CODE_SMELL', $issueStatus['param'] => $issueStatus['value'], 'p' => 1, 'ps' => 1]
         ];
 
-        /* On appelle les API en passant les querryParams à la fonction générique */
         $results = [];
         foreach ($queryParamsList as $key => $queryParams) {
             $results[$key] = self::makeRequest($queryParams);
@@ -171,14 +162,12 @@ class BatchCollecteAnomalieDetailController extends AbstractController
         $issueTypes = ['BUG', 'VULNERABILITY', 'CODE_SMELL'];
         $pagingTotals = [];
 
-        /** On map pour chaque type les tableau de résultats qui nous intéresse */
         foreach ($issueTypes as $type) {
             if (isset($results[$type]['paging']['total'])) {
                 $pagingTotals[$type] = $results[$type]['paging']['total'];
             }
         }
 
-        /** Si la somme du total des anomalies est égale à zéro, on sort */
         if (array_sum($pagingTotals) === 0) {
             $this->logger->info("[Batch AnomalieDétail] ℹ️ Aucune anomalie détectée", ['maven_key' => $maven_key]);
             return [
@@ -205,7 +194,6 @@ class BatchCollecteAnomalieDetailController extends AbstractController
             ];
         }
 
-        /** On supprime l'enregistrement correspondant à la clé */
         $map = ['maven_key' => $maven_key];
         $delete = $anomalieDetailsRepos->deleteAnomalieDetailsMavenKey($map);
 
@@ -217,14 +205,12 @@ class BatchCollecteAnomalieDetailController extends AbstractController
             ];
         }
 
-        /** On bind les résultats (facets peut être structurellement vide côté
-         * SonarQube même quand paging.total > 0 — cf. BatchCollecteOwaspController
-         * pour le même cas observé, MODIF 2026-07-26). */
+        // facets peut être structurellement vide côté SonarQube même quand paging.total
+        // > 0 (cf. BatchCollecteOwaspController pour le même cas).
         $bugSeverities = self::mapSeverities($results['BUG']['facets'][0] ?? []);
         $vulnerabilitySeverities = self::mapSeverities($results['VULNERABILITY']['facets'][0] ?? []);
         $codeSmellSeverities = self::mapSeverities($results['CODE_SMELL']['facets'][0] ?? []);
 
-        /** On prépare les données */
         $mapData = [
             'maven_key' => $maven_key,
             'name' => $this->serviceExtractName->extractNameFromMavenKey($maven_key),
@@ -291,7 +277,7 @@ class BatchCollecteAnomalieDetailController extends AbstractController
         return [
             'code' => 200,
             'message' => "Collecte du détail des anomalies terminée.",
-            'historique' => $historique //avant 'data'
+            'historique' => $historique
         ];
     }
 }

@@ -28,7 +28,7 @@ use App\Service\ClientService;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description ActuatorController]
+ * Inventaire des points d'accès Spring Boot Actuator suivis (CRUD + ping de joignabilité).
  */
 class ActuatorController extends AbstractController
 {
@@ -62,7 +62,7 @@ class ActuatorController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Valeurs par défaut communes à tous les rendus de cette page.
      *
      * @return array<int|string, mixed>
      *
@@ -83,7 +83,7 @@ class ActuatorController extends AbstractController
     }
 
     /**
-     * [Description for actuator]
+     * Liste paginée et triable de l'inventaire Actuator.
      *
      * @param Request $request
      *
@@ -97,10 +97,9 @@ class ActuatorController extends AbstractController
     {
         $this->tracking->track('ACTUATOR');
 
-        /** On instancie l'EntityRepository */
         $actuatorRepository = $this->em->getRepository(Actuator::class);
 
-        /** Whitelist des colonnes triables (valeurs venant de l URL) */
+        // Whitelist des colonnes triables (valeurs venant de l'URL).
         $allowedSortColumns = ['nom_application', 'url', 'personne', 'date_modification', 'date_enregistrement'];
         $sortColumn = $request->query->get('sort') ?? 'date_modification';
         if (!in_array($sortColumn, $allowedSortColumns, true)) {
@@ -112,11 +111,9 @@ class ActuatorController extends AbstractController
             $sortDirection = 'DESC';
         }
 
-        // Initialisation des informations
         $render = $this->genericRender();
         $render['pagination'] = null;
 
-        /** Vérifier si l'utilisateur a le rôle 'ROLE_ACTUATOR'. */
         if (!$this->isGranted('ROLE_ACTUATOR')) {
             $this->logger->warning("[Actuator] 🚫 Accès refusé pour l'utilisateur (pas le rôle ROLE_ACTUATOR).");
             $this->addFlash('notice', [
@@ -144,9 +141,9 @@ class ActuatorController extends AbstractController
         }
 
         $pagination = $this->paginator->paginate(
-            $paginatorQuery['paginator_query'], /* query NOT result */
-            $request->query->getInt('page', 1), /*page number*/
-            9                                   /*limit par page*/
+            $paginatorQuery['paginator_query'], // query, pas le résultat déjà exécuté
+            $request->query->getInt('page', 1),
+            9
         );
 
         $render['pagination'] = $pagination;
@@ -154,7 +151,7 @@ class ActuatorController extends AbstractController
     }
 
     /**
-     * [Description for actuatorInfo]
+     * Formulaire d'ajout d'une application à l'inventaire Actuator.
      *
      * @param Request $request
      *
@@ -168,10 +165,8 @@ class ActuatorController extends AbstractController
     {
         $this->tracking->track('ACTUATOR_INFO');
 
-        // Initialisation des informations pour la bulle d'information
         $render = $this->genericRender();
 
-        // Vérifier si l'utilisateur a le rôle 'ROLE_ACTUATOR'.
         if (!$this->isGranted('ROLE_ACTUATOR')) {
             $this->logger->warning("[Actuator-Info] 🚫 Accès refusé pour l'utilisateur (pas le rôle ROLE_ACTUATOR).");
             $this->addFlash('notice', [
@@ -215,7 +210,7 @@ class ActuatorController extends AbstractController
     }
 
     /**
-     * [Description for actuatorModifier]
+     * Formulaire de modification d'une fiche de l'inventaire Actuator.
      *
      * @param int $id
      * @param Request $request
@@ -292,7 +287,6 @@ class ActuatorController extends AbstractController
     }
 
     /**
-     * [Description for completerUrlActuator]
      * Complète l'URL saisie par l'utilisateur avec le suffixe /actuator/info
      * si elle ne s'y termine pas déjà — le besoin autorise une URL complète
      * ou partielle (ex. http://localhost/monapplication).
@@ -315,7 +309,6 @@ class ActuatorController extends AbstractController
     }
 
     /**
-     * [Description for urlActuatorEstJoignable]
      * Ping simple (sans authentification) du point d'accès avant enregistrement.
      * Réutilise ClientService::httpActuator (timeout court déjà dédié) : toute
      * réponse HTTP réelle (même 401/403/404) signifie que l'hôte est joignable,
@@ -330,13 +323,10 @@ class ActuatorController extends AbstractController
      */
     private function urlActuatorEstJoignable(string $url): bool
     {
-        /* MODIF 2026-07-23 : filet de sécurité — ClientService::httpActuator ne
-         * catch que les exceptions HTTP (timeout, transport, 4xx/5xx). Une URL
-         * structurellement invalide (schéma manquant, etc.) lève une exception
-         * différente AVANT même l'envoi de la requête, non catchée jusqu'ici
-         * (crash 500 réel constaté en test manuel). Le formulaire valide
-         * désormais le format (Assert\Url sur ActuatorFormType), mais ce ping
-         * ne doit de toute façon jamais pouvoir faire planter la requête. */
+        // Filet de sécurité : ClientService::httpActuator ne catch que les exceptions HTTP
+        // (timeout, transport, 4xx/5xx) ; une URL structurellement invalide (schéma manquant)
+        // lève une exception différente avant même l'envoi, que ce ping ne doit jamais laisser
+        // planter la requête (le formulaire valide déjà le format via Assert\Url).
         try {
             $resultat = $this->client->httpActuator($url, '', '');
         } catch (\Throwable $e) {
@@ -358,7 +348,7 @@ class ActuatorController extends AbstractController
     }
 
     /**
-     * [Description for actuatorSupprimer]
+     * Suppression d'une fiche de l'inventaire Actuator.
      *
      * @param int $id
      * @param Request $request

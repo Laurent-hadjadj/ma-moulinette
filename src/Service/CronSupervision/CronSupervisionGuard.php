@@ -18,8 +18,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description CronSupervisionGuard]
- *
  * Point d'entrée unique appelé par chaque commande planifiée via Supercronic
  * (docker/etc/cron/ma-moulinette), tout en haut de son execute(), avant toute
  * autre logique :
@@ -47,8 +45,6 @@ class CronSupervisionGuard
     }
 
     /**
-     * [Description for guard]
-     *
      * Ping (heartbeat, inconditionnel) puis vérifie le flag actif/inactif.
      *
      * @param string $commandName
@@ -75,16 +71,13 @@ class CronSupervisionGuard
     }
 
     /**
-     * [Description for lastRun]
-     *
      * Lit var/health/<commande>.txt (écrit par ping() à chaque appel réel, actif ou pas).
      * Absent (jamais exécutée) = sentinelle 01/01/1980, sans pré-création de fichier nécessaire.
      * Même logique que CronSupervisionController::readHeartbeat() (page de supervision), ici
      * publique pour être réutilisée par tout code voulant vérifier qu'une commande planifiée
-     * tourne bien (ex. page Activité, cf. MODIF 2026-11-30 : l'ancien message d'écart comparait
-     * la base de données à la dernière tâche SonarQube - toujours positif par construction
-     * (collecte J-1) - alors que le vrai signal de panne est l'exécution réelle de la commande
-     * elle-même, et non l'écart de données qui en découle.
+     * tourne bien (ex. page Activité) : le signal de panne fiable est l'exécution réelle de
+     * la commande, pas un écart de données en base (toujours positif par construction sur une
+     * collecte J-1, donc inutilisable comme indicateur de panne).
      *
      * @param string $commandName
      *
@@ -108,8 +101,6 @@ class CronSupervisionGuard
     }
 
     /**
-     * [Description for ping]
-     *
      * Écrit la date d'exécution courante dans var/health/<commande>.txt (créé si absent).
      * Erreurs d'écriture volontairement avalées : un problème de heartbeat ne doit jamais
      * faire échouer la commande elle-même.
@@ -132,8 +123,6 @@ class CronSupervisionGuard
     }
 
     /**
-     * [Description for sanitize]
-     *
      * Transforme un nom de commande Symfony (ex. "app:dependency-check:process")
      * en nom de fichier sûr ("app-dependency-check-process").
      *

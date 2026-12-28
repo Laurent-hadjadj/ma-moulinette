@@ -20,17 +20,15 @@ use App\Entity\{Hotspots, InformationProjet};
 use App\Service\{ClientService, UrlBuilderService, GetSonarVersionService};
 
 /**
- * [Description BatchCollecteInformationProjetController]
+ * Collecte les security hotspots SonarQube d'un projet.
  */
 class BatchCollecteHotspotController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = "sonar.url";
     private static string $europeParis = "Europe/Paris";
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -44,7 +42,7 @@ class BatchCollecteHotspotController extends AbstractController
     ) {}
 
     /**
-     * [Description for vulnerabilityProbability]
+     * Convertit une probabilité de vulnérabilité SonarQube en niveau numérique.
      *
      * @param string $probability
      *
@@ -60,13 +58,11 @@ class BatchCollecteHotspotController extends AbstractController
             'MEDIUM' => 2,
             'LOW' => 3,
         ];
-        /** si on a pas de probabilité alors on renvoi -1 */
         return $levels[$probability] ?? -1;
     }
 
     /**
-     * [Description for BatchCollecteHotspot]
-     * On récupère les hotspots pour l'application
+     * Collecte les hotspots pour l'application.
      *
      * @param string $maven_key
      * @param string $mode_collecte
@@ -89,7 +85,6 @@ class BatchCollecteHotspotController extends AbstractController
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** On récupère dans la table information_projet la version et la date du projet la plus récente. */
         $map = ['maven_key' => $maven_key];
         $select = $informationProjetRepos->selectInformationProjetVersion($map);
 
@@ -105,7 +100,6 @@ class BatchCollecteHotspotController extends AbstractController
             ];
         }
 
-        /** pas d'information disponible */
         if (!$select['info']) {
             $this->logger->info('[Batch Hotspot] ℹ️ Aucune information trouvée sur le projet', [
                 'maven_key' => $maven_key
@@ -117,14 +111,10 @@ class BatchCollecteHotspotController extends AbstractController
             ];
         }
 
-        /** On reconstruit la date de version au format dateTime */
         $dateVersion = new \DateTimeImmutable($select['info']['date'], new \DateTimeZone(self::$europeParis));
 
-        /** Sécurisation de l'URL */
-        /**
-         * MODIF 2026-10-16 : projectKey supprimé (pas juste déprécié) sur
-         * /api/hotspots/search depuis SonarQube 2026.10, remplacé par project
-         * (renommage effectif depuis la 10.2) — voir GetSonarVersionService::hotspotProjectParam(). */
+        // projectKey supprimé (pas juste déprécié) sur /api/hotspots/search depuis
+        // SonarQube 2026.10, remplacé par project (cf. GetSonarVersionService::hotspotProjectParam()).
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/hotspots/search',
@@ -134,7 +124,6 @@ class BatchCollecteHotspotController extends AbstractController
         $this->logger->debug("[Batch Hotspot] 🛠️ Appel API SonarQube", ['url' => $url]);
         $result = $this->client->httpSonarQube($url);
 
-        /** On catch les erreurs HTTP :) */
         if (isset($result['code']) && in_array($result['code'], [400, 401, 403, 404, 407, 414, 418, 422, 429, 500, 502, 503, 504, 505])) {
             $this->logger->error("[Batch Hotspot] ❌ Erreur API SonarQube {$url}", [
                 'code' => $result['code'],
@@ -147,10 +136,8 @@ class BatchCollecteHotspotController extends AbstractController
             ];
         }
 
-        /** Création de la date du jour */
         $date = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
 
-        /** On supprime les résultats pour la maven_key. */
         $map = ['maven_key' => $maven_key];
         $delete = $hotspotsRepos->deleteHotspotsMavenKey($map);
 
@@ -168,12 +155,9 @@ class BatchCollecteHotspotController extends AbstractController
 
         $map = [];
         $high = $medium = $low = 0;
-        /** On traite les hotspots */
         if ($result['json']['paging']['total'] !== 0) {
             foreach ($result['json']['hotspots'] as $value) {
-                // Traitement de la probabilité de vulnérabilité
                 $niveau = $this->vulnerabilityProbability($value['vulnerabilityProbability']);
-                /** On compte le nombre de hotspot par niveau */
                 switch ($niveau) {
                     case 1:
                         $high++;
@@ -188,7 +172,6 @@ class BatchCollecteHotspotController extends AbstractController
                         break;
                 }
 
-                /** Ajout des hotspots à la liste à insérer */
                 $map[] = [
                     'maven_key' => $maven_key,
                     'version' => $select['info']['version'],
@@ -206,9 +189,8 @@ class BatchCollecteHotspotController extends AbstractController
                 ];
             }
         } else {
-            /** On a pas trouvé de hotspot, c'est une bonne chose */
+            // Aucun hotspot : ligne 'NC' insérée quand même pour marquer qu'une collecte a eu lieu.
             $niveau = $this->vulnerabilityProbability('NC');
-            /** Ajout des hotspots à la liste à insérer */
             $map[] = [
                 'maven_key' => $maven_key,
                 'version' => $select['info']['version'],
@@ -226,7 +208,6 @@ class BatchCollecteHotspotController extends AbstractController
             ];
         }
 
-        /** On enregistre les données */
         $insert = $hotspotsRepos->insertHotspots($map);
 
         if ($insert['code'] !== 200) {
@@ -241,7 +222,6 @@ class BatchCollecteHotspotController extends AbstractController
             ];
         }
 
-        /** On prépare les données pour l'historique */
         $historique = [
             'hotspot_high' => $high,
             'hotspot_medium' => $medium,

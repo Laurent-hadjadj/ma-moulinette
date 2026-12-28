@@ -17,7 +17,9 @@ use App\Entity\Utilisateur;
 use Psr\Log\LoggerInterface;
 
 /**
- * [Description SuspiciousActivityDetector]
+ * Détecte les changements de rôles suspects lors d'une édition d'utilisateur
+ * (attribution d'un rôle sensible par un non-ROLE_INTERNAL, changement massif,
+ * retrait de gestionnaire) et journalise une alerte, sans jamais bloquer l'action.
  */
 class SuspiciousActivityDetector
 {
@@ -33,8 +35,6 @@ class SuspiciousActivityDetector
     public function __construct(private LoggerInterface $log) {}
 
     /**
-     * [Description for analyze]
-     *
      * @param Utilisateur $target
      * @param Utilisateur $editor
      * @param array<int, string> $oldRoles
@@ -82,7 +82,7 @@ class SuspiciousActivityDetector
             $alerts[] = 'RETRAIT_GESTIONNAIRE';
         }
 
-        /* MODIF 2026-05-03 : log conditionnel — on n'écrit que s'il y a des alertes (sinon bruit). */
+        // Log conditionnel : on n'écrit que s'il y a des alertes, sinon bruit.
         if (!empty($alerts)) {
             $this->log->warning('[SuspiciousActivityDetector] ⚠️ Suspicious activity detected', [
                 'target_user' => $target->getCourriel(),

@@ -18,9 +18,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Doctrine\DBAL\Types\Types;
 
 /**
- * [Description UserAgentAnalysis]
- *
- * Table contenant les résultats d'analyse du User-Agent via Matomo DeviceDetector.
+ * Résultats d'analyse du User-Agent via Matomo DeviceDetector.
  *
  * Cette table est orientée statistiques et reporting.
  * Les données sont volontairement dénormalisées pour faciliter les agrégations.
@@ -137,7 +135,7 @@ class UserAgentAnalysis
      *
      * Stocké comme UUID string (VARCHAR 36) généré par PostgreSQL gen_random_uuid().
      */
-    // MODIF 2026-06-09 : ulid→string (DB stocke UUID VARCHAR(36), pas ULID 26 chars)
+    // DB stocke un UUID VARCHAR(36), pas un ULID (26 chars) : type string, pas ulid.
     #[ORM\Column(
         name: "visitor_id",
         type: Types::STRING,

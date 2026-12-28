@@ -43,7 +43,6 @@ final class ModeDemo
         '#^/(login|logout|logout/au-revoir|error)$#',
         '#^/(plan-du-site|mention-legale|donnees-personnelles)$#',
         '#^/demo/indisponible$#',
-        '#^/\.well-known/[A-Za-z0-9._-]+$#',
         '#^/accueil$#',
         '#^/api/secure/preference/category$#',
         '#^/projet(/mes-projets|/cosui)?$#',
@@ -54,7 +53,7 @@ final class ModeDemo
         '#^/zap(/rapport/pdf)?$#',
         '#^/activity(/rapport/pdf)?$#',
         '#^/(preferences|profil)$#',
-        '#^/statistiques(/projet)?$#',
+        '#^/statistiques(/projet|/dashboard|/ma-moulinette)?$#',
         '#^/api/public/healthcheck/status$#',
     ];
 
@@ -110,7 +109,6 @@ final class ModeDemo
     }
 
     /**
-     * [Description for autorise]
      * Indique si une requête est autorisée en mode démo.
      *
      * @param string $method méthode HTTP (casse indifférente)
@@ -150,8 +148,6 @@ final class ModeDemo
     }
 
     /**
-     * [Description for correspond]
-     *
      * @param string $chemin
      * @param list<string> $motifs
      *

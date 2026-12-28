@@ -20,7 +20,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Uid\Ulid;
 
 /**
- * [Description UserAgentTrackerService]
+ * Enregistre un événement de tracking User-Agent en base.
  */
 class UserAgentTrackerService
 {
@@ -33,7 +33,6 @@ class UserAgentTrackerService
 
 
     /**
-     * [Description for track]
      * Collecte et enregistre un événement User-Agent.
      *
      * @param string $eventType Type fonctionnel de l'événement (LOGIN_PAGE_VIEW, LOGIN_SUCCESS_REDIRECT, LOGOUT)
@@ -55,7 +54,7 @@ class UserAgentTrackerService
 
         $sessionId = $request->getSession()->getId();
         $user = $this->security->getUser();
-        // MODIF 2026-06-09 [user-agent-init]: UserInterface n'a pas getId() — cast explicite
+        // UserInterface n'a pas getId() : cast explicite nécessaire.
         $userId = ($user instanceof Utilisateur) ? $user->getId() : null;
         $visitorId = $request->cookies->get('visitor_id');
 

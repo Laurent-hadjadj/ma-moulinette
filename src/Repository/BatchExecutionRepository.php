@@ -35,7 +35,7 @@ class BatchExecutionRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -66,7 +66,6 @@ class BatchExecutionRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteTraitement]
    * $transaction_id peut être un Ulid ou une chaîne de caractères.
    *
    * @return array<int|string, mixed>
@@ -96,8 +95,7 @@ class BatchExecutionRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectBatchExecutionTraitementId]
-   *
+   * Dernier id d'exécution batch connu pour un traitement donné.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>

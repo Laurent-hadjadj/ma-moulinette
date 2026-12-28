@@ -115,25 +115,18 @@ https://github.com/Laurent-hadjadj/ma-moulinette
         <div class="callout alert-callout-border info margin-bottom-1">
             <p class="open-sans font-size-085 margin-bottom-0">
                 {% if show_no_change %}
-                <span aria-hidden="true">ℹ️</span> <strong>Vue détaillée : 1 ligne = 1 scan réel</strong> (y compris
-                les scans répétés le même jour par la CI). <strong>Delta</strong> = variation par rapport au scan
-                affiché immédiatement antérieur.
+                <span aria-hidden="true">ℹ️</span> <strong>Vue détaillée : 1 ligne = 1 scan réel</strong> (y compris les scans répétés le même jour par la CI). <strong>Delta</strong> = variation par rapport au scan affiché immédiatement antérieur.
                 {% else %}
-                <span aria-hidden="true">ℹ️</span> <strong>1 ligne = le dernier scan de chaque jour</strong> (une
-                appli scannée plusieurs fois par jour par la CI n'affiche qu'une ligne, avec le nombre de scans réels
-                indiqué sous la date). <strong>Delta</strong> = variation par rapport au jour affiché immédiatement
-                antérieur.
+                <span aria-hidden="true">ℹ️</span> <strong>1 ligne = le dernier scan de chaque jour</strong> (une appli scannée plusieurs fois par jour par la CI n'affiche qu'une ligne, avec le nombre de scans réels indiqué sous la date). <strong>Delta</strong> = variation par rapport au jour affiché immédiatement antérieur.
                 {% endif %}
-                <span class="dc-score-good font-weight-600">↓ vert</span> = baisse (CVE corrigées, bonne
-                nouvelle). <span class="dc-score-bad font-weight-600">↑ rouge</span> = hausse (régression ou
-                nouvelles CVE NVD). <span class="text-muted">—</span> = premier scan (pas de référence).
+                <span class="dc-score-good font-weight-600">↓ vert</span> = baisse (CVE corrigées, bonne nouvelle). <span class="dc-score-bad font-weight-600">↑ rouge</span> = hausse (régression ou nouvelles CVE NVD). <span class="text-muted">—</span> = premier scan (pas de référence).
             </p>
         </div>
 
         <form method="GET" action="{{ path('dc_projet_history', {'group': project_group, 'artifact': project_artifact}) }}" class="margin-bottom-1">
             <div class="display-flex gap-05 flex-align-items-center dc-checkbox-row-height">
                 <input type="checkbox" id="show-no-change" name="show_no_change" value="1"
-                    {{ show_no_change ? 'checked' : '' }} onchange="this.form.submit()"
+                    {{ show_no_change ? 'checked' : '' }}
                     class="margin-bottom-0">
                 <label for="show-no-change" class="open-sans margin-bottom-0 cursor-pointer">
                     Voir le détail de tous les scans <span class="badge-level unknown">Y COMPRIS SANS CHANGEMENT</span>
@@ -144,11 +137,24 @@ https://github.com/Laurent-hadjadj/ma-moulinette
             </div>
         </form>
 
+        {# MODIF 2026-12-23 : légende de la colonne "Socle" (pastille carrée pastel par type de socle/archétype) (cf. SocleAffichageBuilder), limitée aux 8 socles les plus fréquents dans l'historique affiché. #}
+        {% if socle_legend|default([])|length > 0 %}
+        <div class="grid-x grid-margin-x margin-bottom-1" aria-label="Légende des socles">
+            {% for item in socle_legend %}
+            <div class="cell small-12 medium-6">
+                <span class="socle-pastille" style="background-color: {{ item.color }};" aria-hidden="true"></span>
+                <span class="open-sans">{{ item.label }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
         <div class="cell table-scroll margin-bottom-4">
             <table class="open-sans">
                 <thead>
                     <tr>
                         <th>Date scan</th>
+                        <th title="Version du socle d'entreprise (Dependency-Check)">Socle</th>
                         <th>Version</th>
                         <th class="text-right">Deps total</th>
                         <th class="text-right">Deps vuln.</th>
@@ -166,6 +172,15 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                         <td>{{ s.scan_date|date('Y-m-d H:i') }}
                             {% if s.nb_scans_jour > 1 %}
                             <br><span class="text-muted font-size-085">{{ s.nb_scans_jour }} scans ce jour-là</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% set socle = socle_par_scan_id[s.id] ?? null %}
+                            {% if socle is null %}
+                            <span class="projet-key">–</span>
+                            {% else %}
+                            <span class="socle-pastille" style="background-color: {{ socle.color }};" title="{{ socle.version_full }}" aria-hidden="true"></span>
+                            {{ socle.version_simple }}
                             {% endif %}
                         </td>
                         <td><strong>{{ s.project_version }}</strong></td>

@@ -33,7 +33,7 @@ class HotspotDetailsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -64,7 +64,6 @@ class HotspotDetailsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectHotspotDetailsByNiveau]
    * On récupère la liste des hotspots status de la table détails.
    * @param array<int|string, mixed> $map
    *
@@ -91,7 +90,6 @@ class HotspotDetailsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteHotspotDetailsMavenKey]
    * On supprime le détails des hotspots  pour la version courante
    * @param array<int|string, mixed> $map
    *
@@ -119,7 +117,7 @@ class HotspotDetailsRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertHotspotDetails]
+   * Insère en masse le détail (fichier/ligne/message) des hotspots d'un projet.
    *
    * @param array<int, array<int|string, mixed>> $map
    *

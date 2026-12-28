@@ -26,7 +26,8 @@ use App\Service\UserAgent\UserAgentTrackingFacade;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 /**
- * [Description BatchController]
+ * Suivi des traitements batch : API (information/journal d'un traitement),
+ * pages web (liste de suivi, rapports) et export PDF du rapport d'exécution.
  */
 class BatchController extends AbstractController
 {
@@ -45,8 +46,7 @@ class BatchController extends AbstractController
     private string $dateCopyright;
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author    Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -68,7 +68,7 @@ class BatchController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Données communes (logo, marque, env, version) pour tous les templates de ce contrôleur.
      *
      * @return array{
      *     type_footer: null,
@@ -97,7 +97,7 @@ class BatchController extends AbstractController
     }
 
     /**
-     * [Description for traitementInformation]
+     * Renvoie l'état d'un traitement (statut, compteurs ok/ko, liste des projets).
      *
      * @param Request $request
      *
@@ -111,14 +111,12 @@ class BatchController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/secure/traitement/information");
 
-        /** On instancie l'EntityRepository */
         $batchTraitementRepos = $this->em->getRepository(BatchTraitement::class);
         $batchExecutionRepos = $this->em->getRepository(BatchExecution::class);
         $batchExecutionJournalRepos = $this->em->getRepository(BatchExecutionJournal::class);
 
         $user = $this->security->getUser();
 
-        // Vérifier si l'utilisateur a le rôle 'ROLE_BATCH'.
         if (!$this->isGranted('ROLE_BATCH')) {
             $this->logger->warning("[Information-Traitement] 🚫 Accès refusé pour l'utilisateur (ROLE_BATCH absent).");
 
@@ -129,7 +127,6 @@ class BatchController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On récupère les données du POST */
         $data = json_decode($request->getContent());
 
         if ($data === null || !property_exists($data, 'traitement_id')) {
@@ -145,7 +142,6 @@ class BatchController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On va chercher les infos du traitement en utilisant traitement_id (Ulid) */
         $traitement_info = $batchTraitementRepos->selectBatchTraitementByTraitementId($data->traitement_id);
 
         if ($traitement_info['code'] !== 200) {
@@ -164,7 +160,6 @@ class BatchController extends AbstractController
 
         $traitement_info = $traitement_info['traitement'];
 
-        /** On récupère le job_id du dernier traitement_id */
         $find_job_id = $batchExecutionRepos->selectBatchExecutionLastTraitementId($traitement_info['traitement_id']);
 
         if ($find_job_id['code'] !== 200) {
@@ -193,7 +188,6 @@ class BatchController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On va chercher les infos depuis batch_execution_journal */
         $count_traitement_journal = $batchExecutionJournalRepos->countBatchExecutionJournalCode($find_job_id['id']);
 
         if ($count_traitement_journal['code'] !== 200) {
@@ -210,7 +204,6 @@ class BatchController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On va chercher la liste des projets pour le job_id depuis batch_execution_journal */
         $projets = $batchExecutionJournalRepos
             ->selectBatchExecutionJournalNomProjetAndStatus($find_job_id['id']);
 
@@ -257,7 +250,7 @@ class BatchController extends AbstractController
     }
 
     /**
-     * [Description for traitementJournal]
+     * Renvoie le compte-rendu HTML (compressé ou non) d'une exécution de projet.
      *
      * @param Request $request
      *
@@ -271,12 +264,10 @@ class BatchController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur api/secure/traitement/journal");
 
-        /** On instancie l'EntityRepository */
         $batchExecutionJournalRepos = $this->em->getRepository(BatchExecutionJournal::class);
 
         $user = $this->security->getUser();
 
-        // Vérifier si l'utilisateur a le rôle 'ROLE_BATCH'.
         if (!$this->isGranted('ROLE_BATCH')) {
             $this->logger->warning("[Information-Traitement] 🚫 Accès refusé pour l'utilisateur (ROLE_BATCH absent).");
 
@@ -287,7 +278,6 @@ class BatchController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On récupère les données du POST */
         $data = json_decode($request->getContent());
 
         if (
@@ -307,7 +297,6 @@ class BatchController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On va chercher les infos depuis batch_execution_journal */
         $map = [
             'job_id' => $data->job,
             'nom_projet' => $data->nom_projet
@@ -342,11 +331,9 @@ class BatchController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        // 🧩 Lecture complète du flux
         $binary = stream_get_contents($stream);
         fclose($stream);
 
-        // 🔍 Vérification du contenu
         if (empty($binary)) {
             $this->logger->warning("Le contenu du champ compte_rendu est vide.");
 
@@ -357,10 +344,9 @@ class BatchController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        // 🚦 Détection de compression GZIP (signature hexadécimale 1F 8B)
+        // Signature hexadécimale GZIP : 1F 8B.
         $is_gzip = (substr($binary, 0, 2) === "\x1f\x8b");
 
-        // 🧭 Décompression ou texte brut
         if ($is_gzip) {
             $html = @gzdecode($binary);
 
@@ -377,12 +363,10 @@ class BatchController extends AbstractController
             $html = $binary;
         }
 
-        // 🧼 Nettoyage : conversion UTF-8 forcée
-        // (évite les erreurs d'encodage côté Twig ou JSON)
+        // Conversion UTF-8 forcée : évite les erreurs d'encodage côté Twig ou JSON.
         $converted = mb_convert_encoding($html, 'UTF-8', 'auto');
         $html = $converted === false ? $html : $converted;
 
-        // 🧪 Sécurité : validation basique du HTML
         if (!str_contains($html, '<div') && !str_contains($html, '<h1')) {
             $this->logger->warning("Le contenu du compte_rendu ne semble pas être du HTML.");
         }
@@ -395,7 +379,6 @@ class BatchController extends AbstractController
     }
 
     /**
-     * [Description for traitementSuivi]
      * Interface web : affiche la liste des traitements disponibles.
      *
      * @return Response
@@ -408,11 +391,8 @@ class BatchController extends AbstractController
     {
         $this->tracking->track('BATCH_SUIVI');
 
-        /** On instancie l'EntityRepository */
         $batchTraitementRepos = $this->em->getRepository(BatchTraitement::class);
 
-        // Initialisation des informations pour la bulle d'information
-        /** On initialise le tableau */
         $render = $this->genericRender();
         $render['info_nombre'] = '-';
         $render['info_tips'] = 'Aucun traitement.';
@@ -420,7 +400,6 @@ class BatchController extends AbstractController
         $render['date'] = '01/01/1980';
         $render['traitements'] = [['processus' => 'vide']];
 
-        // Vérifier si l'utilisateur a le rôle 'ROLE_BATCH'.
         if (!$this->isGranted('ROLE_BATCH')) {
             $this->logger->warning("[Traitement-Suivi] 🚫 Accès refusé pour l'utilisateur (ROLE_BATCH absent).");
 
@@ -432,7 +411,6 @@ class BatchController extends AbstractController
             return $this->render(self::$page, $render);
         }
 
-        // Obtenir la date du dernier traitement automatique ou programmé
         $r = $batchTraitementRepos->selectBatchTraitementActivated();
 
         if ($r['code'] !== 200) {
@@ -451,7 +429,6 @@ class BatchController extends AbstractController
             return $this->render(self::$page, $render);
         }
 
-        // Si aucun traitement n'a été trouvé
         if (empty($r['liste'])) {
             $message = "📌 Aucun traitement trouvé.";
             $this->logger->info("[Traitement-Suivi] {$message}");
@@ -464,11 +441,9 @@ class BatchController extends AbstractController
             return $this->render(self::$page, $render);
         }
 
-        // Génère les données pour le tableau de suivi
         $traitements = [];
         foreach ($r['liste'] as $traitement) {
             if (!empty($traitement['debut'])) {
-                // Définition du message et de la classe CSS
                 $message = ($traitement['success'] == 0) ? "Erreur" : "Succès";
                 $css = ($traitement['success'] == 0) ? "ko" : "ok";
 
@@ -516,7 +491,7 @@ class BatchController extends AbstractController
     }
 
     /**
-     * [Description for rapports]
+     * Page des rapports d'exécution batch : statistiques (succès/erreur/bypass) et filtres par utilisateur.
      *
      * @return Response
      *
@@ -528,15 +503,12 @@ class BatchController extends AbstractController
     {
         $this->tracking->track('BATCH_RAPPORTS');
 
-        /** On instancie l'EntityRepository */
         $batchExecutionRepos = $this->em->getRepository(BatchExecution::class);
         $traitements = $batchExecutionRepos->findBy([], ['dateEnregistrement' => 'DESC']);
 
-        // Statistiques
         $total = count($traitements);
         $nombre_success = $nombre_erreur = $nombre_bypass = 0;
 
-        /* MODIF 2026-05-07 : fix post-increment dans ternaire (sans effet) + in_array d'un tableau (toujours faux). */
         foreach ($traitements as $traitement) {
             $codes = array_map(fn($j) => $j->getCode(), $traitement->getCollectes()->toArray());
             if (in_array(200, $codes, true)) {
@@ -550,7 +522,6 @@ class BatchController extends AbstractController
             }
         }
 
-        // Récupération des utilisateurs distincts
         $users = $batchExecutionRepos->createQueryBuilder('b')
             ->select('DISTINCT b.utilisateurCollecte')
             ->where('b.utilisateurCollecte IS NOT NULL')
@@ -569,8 +540,7 @@ class BatchController extends AbstractController
     }
 
     /**
-     * [Description for exportPdf]
-     *
+     * Génère le PDF du rapport d'exécution d'un traitement (dernière exécution pour ce token).
      *
      * @return Response
      *
@@ -587,7 +557,6 @@ class BatchController extends AbstractController
             1
         )[0] ?? null;
 
-        // on vérifie si le batchExecution existe, sinon on renvoie une exception 404
         if (!$batchExecution) {
             $this->logger->warning("[Information-Traitement] ⚠️ Aucun batch trouvé pour ce token.", [
                 'traitement_id' => $token

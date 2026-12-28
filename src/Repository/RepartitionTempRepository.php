@@ -38,7 +38,7 @@ class RepartitionTempRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -69,7 +69,7 @@ class RepartitionTempRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for batchInsertIssuesSQL]
+     * Insère en masse (par lots de 500) des anomalies dans repartition_temp.
      *
      * @param array<int|string, mixed> $issues
      *
@@ -130,7 +130,7 @@ class RepartitionTempRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for deleteOldRecords]
+     * Supprime les anciens enregistrements d'un projet pour un setup différent du setup courant.
      *
      * @param array<int|string, mixed> $map
      *
@@ -176,7 +176,7 @@ class RepartitionTempRepository extends ServiceEntityRepository
 
 
     /**
-     * [Description for selectRepartitionByTypeAndSeverity]
+     * Récupère les anomalies d'un projet pour un type/sévérité/setup donnés.
      *
      * @param array<int|string, mixed> $map
      *
@@ -207,7 +207,7 @@ class RepartitionTempRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for checkExistData]
+     * Compte les anomalies déjà présentes pour un type/sévérité/setup donnés.
      *
      * @param array<int|string, mixed> $map
      *

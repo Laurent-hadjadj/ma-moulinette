@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création PortefeuilleFixtures pour la vague F.
  * Contrat : 3 portefeuilles dont « MES PROJETS » exigé par PortefeuilleKernelTest
  * (findOneBy portefeuille = MES PROJETS) et PorteFeuilleRepositoryTest
  * (selectPortefeuille map portefeuille = MES PROJETS).

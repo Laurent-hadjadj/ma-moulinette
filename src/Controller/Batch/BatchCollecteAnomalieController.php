@@ -20,19 +20,18 @@ use App\Entity\Anomalie;
 use App\Service\{ExtractName, DateTools, ClientService, UrlBuilderService, GetSonarVersionService};
 
 /**
- * [Description BatchCollecteAnomalieController]
+ * Collecte les anomalies SonarQube (bugs/vulnérabilités/code smells, sévérités,
+ * dette, répartition par module frontend/backend/autre) d'un projet.
  */
 class BatchCollecteAnomalieController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = "sonar.url";
     private static string $europeParis = "Europe/Paris";
     private static string $beginRegEx = '/\b(?:';
     private static string $endRegEx = ')\b/i';
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -48,30 +47,27 @@ class BatchCollecteAnomalieController extends AbstractController
     ) {}
 
     /**
-     * [Description for batchAnalyseAnomalie]
-     * Calcule la répartition des anomalies par module
+     * Calcule la répartition des anomalies par module, à partir du chemin de
+     * chaque répertoire (facet 'directories') comparé aux listes de mots-clés
+     * frontend/backend/autre.
      *
      * @param string $maven_key
      * @param array{property: string, values: array<int, array{val: string, count: int}>} $facet
+     * @param int|null $anomalieTotal total général, pour réassigner les orphans (issues sans directory) à 'inconnu'
      *
      * @return array<int|string, mixed>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
-    /* MODIF 2026-05-07 : ajout $anomalieTotal pour réassigner les orphans à 'inconnu'. */
     private function batchAnalyseAnomalie(array $facet, string $maven_key, ?int $anomalieTotal = null): array
     {
-        /** On récupère le nombre total d'anomalie par chemin,donc il suffit d'identifier la nature du chemin pour connaître le nombre d'anomalie par module. */
-
         $this->logger->info('[Batch Anomalie] ℹ️ Début de l’analyse des répertoires', [
             'nombre_directory' => count($facet['values'])
         ]);
 
-        /** On calcule la répartition pour les application java et ?Php */
         $scoreFrontend = $scoreBackend = $scoreAutre = $scoreInconnu = 0;
 
-        /** on récupère la liste des clés pour chaque module */
         $listeFrontend = $this->getParameter('module.frontend');
         $listeBackend = $this->getParameter('module.backend');
         $listeAutre = $this->getParameter('module.autre');
@@ -91,18 +87,13 @@ class BatchCollecteAnomalieController extends AbstractController
                 $path = str_replace($maven_key . ':', '', $directory['val']);
                 $count = $directory['count'];
 
-                // On vérifie si le chemin correspond à un module frontend
                 if (preg_match($regexFrontend, $path)) {
                     $scoreFrontend += $count;
-                }
-                // Sinon, on vérifie s'il correspond à un module backend
-                elseif (preg_match($regexBackend, $path)) {
+                } elseif (preg_match($regexBackend, $path)) {
                     $scoreBackend += $count;
-                } // Sinon, on vérifie s'il correspond à un module autre
-                elseif (preg_match($regexAutre, $path)) {
+                } elseif (preg_match($regexAutre, $path)) {
                     $scoreAutre += $count;
-                } // Si aucune des regex ne matche, c'est considéré comme "inconnu"
-                else {
+                } else {
                     $scoreInconnu += $count;
                 }
             }
@@ -143,7 +134,6 @@ class BatchCollecteAnomalieController extends AbstractController
     }
 
     /**
-     * [Description for makeRequest]
      * Fonction générique pour executer une requête et retourner le résultat dans un tableau
      *
      * @param array<int|string, mixed> $queryParams
@@ -155,7 +145,6 @@ class BatchCollecteAnomalieController extends AbstractController
      */
     private function makeRequest(array $queryParams): array
     {
-        /** Sécurisation de l'URL */
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/issues/search',
@@ -182,7 +171,7 @@ class BatchCollecteAnomalieController extends AbstractController
     }
 
     /**
-     * [Description for BatchCollecteAnomalie]
+     * Collecte les anomalies du projet et les insère dans Anomalie.
      *
      * @param string $mode_collecte
      * @param string $utilisateur_collecte
@@ -203,26 +192,14 @@ class BatchCollecteAnomalieController extends AbstractController
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** On créé un objet date. */
         $date = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
 
-        /** On récupère le nom du projet */
         $app = $this->serviceExtractName->extractNameFromMavenKey($maven_key);
 
-        /* Tableau des paramètres pour les requêtes HTTP */
-        /**
-         * MODIF 2026-10-06 : ajout du facet 'scopes' (MAIN/TEST) sur les 3 appels
-         * par catégorie — réutilise les appels déjà existants (aucun appel HTTP
-         * supplémentaire). 'statuses'/'issueStatuses' aligné sur $issueStatus (comme
-         * 'general') pour que les comptages scopes par catégorie correspondent au même
-         * périmètre d'issues que le reste de la collecte. */
-        /**
-         * MODIF 2026-10-11 : componentKeys renommée components depuis SonarQube 10.2
-         * (deprecatedKey, même sémantique). statuses renommée issueStatuses depuis la
-         * 10.4 (pas un simple renommage, cf. GetSonarVersionService::issueStatusParam()
-         * et mkDocs/docs/ma-moulinette/application/projet.md pour la règle complète).
-         * On résout les deux une seule fois via la version réelle du serveur (mise en
-         * cache 5 min côté GetSonarVersionService). */
+        // componentKeys renommée components depuis SonarQube 10.2, statuses renommée
+        // issueStatuses depuis la 10.4 (cf. GetSonarVersionService::issueStatusParam()).
+        // Le facet 'scopes' (MAIN/TEST) ajouté sur les 3 appels par catégorie réutilise
+        // ces mêmes appels (aucun appel HTTP supplémentaire).
         $componentKeyParam = $this->sonarVersion->componentKeyParam();
         $issueStatus = $this->sonarVersion->issueStatusParam();
         $queryParamsList = [
@@ -259,10 +236,6 @@ class BatchCollecteAnomalieController extends AbstractController
             ]
         ];
 
-        /**
-         * On appelle les API en passant les queryParams à la fonction générique.
-         * Si la méthode renvoi une clé 'code' alors il y a une erreur sinon on a une clé 'json'
-         */
         $results = [];
         $results['general'] = self::makeRequest($queryParamsList['general']);
         if (isset($results['general']['code'])) {
@@ -274,9 +247,7 @@ class BatchCollecteAnomalieController extends AbstractController
             ];
         }
 
-        // Appels BUG, VULNERABILITY, CODE_SMELL
-        /* MODIF 2026-10-06 : répartition scopes (MAIN/TEST) par catégorie, lue
-         * depuis le facet 'scopes' déjà demandé ci-dessus sur ces mêmes appels. */
+        // Répartition scopes (MAIN/TEST) par catégorie, lue depuis le facet 'scopes'.
         $scopeMainByType = ['BUG' => 0, 'VULNERABILITY' => 0, 'CODE_SMELL' => 0];
         $scopeTestByType = ['BUG' => 0, 'VULNERABILITY' => 0, 'CODE_SMELL' => 0];
         foreach (['BUG', 'VULNERABILITY', 'CODE_SMELL'] as $type) {
@@ -308,7 +279,6 @@ class BatchCollecteAnomalieController extends AbstractController
 
         if ($results['general']['paging']['total'] != 0) {
 
-            /** On supprime les résultats pour la maven_key. */
             $map = ['maven_key' => $maven_key];
 
             $this->logger->info('[batch Anomalie] 🧹 Suppression des anomalies précédentes');
@@ -326,7 +296,6 @@ class BatchCollecteAnomalieController extends AbstractController
                 ];
             }
 
-            /** On récupère le nombre d'anomalie et la dette technique */
             $anomalieTotal = $results['general']['total'];
             $dette = $this->serviceDateTools->minutesTo($results['general']['effortTotal']);
             $detteMinute = $results['general']['effortTotal'];
@@ -337,11 +306,9 @@ class BatchCollecteAnomalieController extends AbstractController
             $detteCodeSmell = $this->serviceDateTools->minutesTo($results['CODE_SMELL']['effortTotal']);
             $detteCodeSmellMinute = $results['CODE_SMELL']['effortTotal'];
 
-            /* On initialise les indicateurs de sévérité, de type et de répartition */
             $severities = ['BLOCKER' => 0, 'CRITICAL' => 0, 'MAJOR' => 0, 'INFO' => 0, 'MINOR' => 0];
             $types = ['BUG' => 0, 'VULNERABILITY' => 0, 'CODE_SMELL' => 0];
 
-            /** On récupère les informations */
             foreach ($results['general']['facets'] as $facet) {
                 switch ($facet['property']) {
                     case 'severities':
@@ -355,7 +322,6 @@ class BatchCollecteAnomalieController extends AbstractController
                         }
                         break;
                     case 'directories':
-                        /* MODIF 2026-05-07 : passer anomalieTotal pour réassigner les orphans (issues sans directory). */
                         $analyse = $this->batchAnalyseAnomalie($facet, $maven_key, $anomalieTotal);
                         break;
                     default:
@@ -365,7 +331,6 @@ class BatchCollecteAnomalieController extends AbstractController
             }
         }
 
-        /** Enregistrement dans la table Anomalie. */
         $map = [
             'maven_key' => $maven_key,
             'project_name' => $app,
@@ -412,22 +377,14 @@ class BatchCollecteAnomalieController extends AbstractController
             ];
         }
 
-        /** On prépare les données pour l'historique */
         $historique = [
             'violations' => $anomalieTotal ?? 0,
             'dette' => $detteMinute ?? 0,
             'nombre_bug' => $types['BUG'] ?? 0,
             'nombre_vulnerability' => $types['VULNERABILITY'] ?? 0,
             'nombre_code_smell' => $types['CODE_SMELL'] ?? 0,
-            /**
-             * MODIF 2026-10-06 : correction d'une régression réelle — ces clés
-             * étaient en bare 'frontend'/'backend'/'autre'/'inconnu', qui ne
-             * correspondent à aucune colonne de la whitelist de
-             * HistoriqueRepository (seule 'repartition_frontend' etc. existe).
-             * CollecteController::collecte() fusionnant ce tableau tel quel,
-             * ces 4 colonnes restaient toujours NULL pour toute collecte
-             * batch/cron, alors que le flux interactif (enregistrement.js)
-             * les renomme déjà correctement avant l'envoi au serveur. */
+            // Préfixe 'repartition_' obligatoire : seule forme présente dans la
+            // whitelist de colonnes de HistoriqueRepository (sinon NULL en silence).
             'repartition_frontend' => $analyse['frontend'] ?? 0,
             'repartition_backend' => $analyse['backend'] ?? 0,
             'repartition_autre' => $analyse['autre'] ?? 0,

@@ -24,10 +24,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description UserRoleLogPurgeCommand]
- *
- * MODIF 2026-10-18 : purge RGPD du journal des modifications de rôle
- * (user_role_log), jusqu'ici conservé sans limite — écart identifié dans
+ * Purge RGPD du journal des modifications de rôle (user_role_log), jusqu'ici
+ * conservé sans limite — écart identifié dans
  * mkDocs/docs/ma-moulinette/conformite/rgpd.md (section 13, action 1).
  *
  * La suppression manuelle ligne à ligne reste disponible depuis
@@ -55,9 +53,7 @@ class UserRoleLogPurgeCommand extends Command
     public function __construct(
         private readonly UserRoleLogRepository $repository,
         private readonly int $defaultDays,
-        /**
-         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
-         * (cf. config/packages/monolog.yaml, channel "cron"). */
+        // Log dédié aux commandes de la crontab Docker (channel "cron").
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
         private readonly CronSupervisionGuard $cronGuard,
@@ -66,8 +62,6 @@ class UserRoleLogPurgeCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -92,8 +86,6 @@ class UserRoleLogPurgeCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

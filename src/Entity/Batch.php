@@ -20,7 +20,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Uid\Ulid;
 
 /**
- * [Description Batch]
+ * Déclaration d'un traitement batch planifié (nom, groupe, responsable).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -88,7 +88,6 @@ class Batch
     )]
     private string $description;
 
-    /* MODIF 2026-05-07 : ajout Assert\NotBlank manquant. */
     #[ORM\Column(
         name: 'responsable',
         type: Types::STRING,
@@ -132,7 +131,6 @@ class Batch
     )]
     private string $portefeuille;
 
-    /* MODIF 2026-05-07 : ajout Assert\PositiveOrZero (rejette -1). */
     #[ORM\Column(
         name: 'nombre_projet',
         type: Types::INTEGER,
@@ -177,7 +175,6 @@ class Batch
     )]
     private \DateTimeImmutable $dateEnregistrement;
 
-    /* MODIF 2026-05-07 : init traitementId + dateEnregistrement (sinon must not be accessed before initialization). */
     public function __construct()
     {
         $this->activated = false;

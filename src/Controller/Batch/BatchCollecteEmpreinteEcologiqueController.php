@@ -20,9 +20,7 @@ use App\Entity\EcoConception;
 use App\Service\{ClientService, DateTools, LanguageDistributionService, UrlBuilderService, GetSonarVersionService};
 
 /**
- * [Description BatchCollecteEmpreinteEcologiqueController]
- *
- * MODIF 2026-10-08 : Empreinte Écologique — plugins SonarQube Creedengo
+ * Empreinte Écologique — plugins SonarQube Creedengo
  * (creedengo-java/javascript/php/python, détection d'anti-patterns
  * éco-conception), activable via la propriété applicative CREEDENGO_ENABLED
  * (même principe que l'extension track-logger-method, cf.
@@ -49,7 +47,6 @@ use App\Service\{ClientService, DateTools, LanguageDistributionService, UrlBuild
  */
 class BatchCollecteEmpreinteEcologiqueController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = "sonar.url";
     private static string $creedengoRepositories = "creedengo-java,creedengo-javascript,creedengo-php,creedengo-python";
     private static string $europeParis = "Europe/Paris";
@@ -72,8 +69,7 @@ class BatchCollecteEmpreinteEcologiqueController extends AbstractController
     ];
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      * @author     Laurent HADJADJ <laurent_h@me.com>
      */
     public function __construct(
@@ -87,7 +83,6 @@ class BatchCollecteEmpreinteEcologiqueController extends AbstractController
     ) {}
 
     /**
-     * [Description for makeRequest]
      * Fonction générique pour exécuter une requête SonarQube et retourner le JSON décodé.
      *
      * @param array<int|string, mixed> $queryParams
@@ -125,7 +120,6 @@ class BatchCollecteEmpreinteEcologiqueController extends AbstractController
     }
 
     /**
-     * [Description for getEcoRating]
      * Note A-E dérivée du ratio dette/ncloc, mêmes seuils SQALE que le RCI
      * (BuildMeasuresRciService::getRCIRating()) : 5/10/20/50%.
      *
@@ -161,7 +155,6 @@ class BatchCollecteEmpreinteEcologiqueController extends AbstractController
     }
 
     /**
-     * [Description for BatchCollecteEmpreinteEcologique]
      * Calcule l'Empreinte Écologique (nombre d'anomalies, dette estimée et
      * note A-E, globale et par langage) à partir des plugins SonarQube
      * Creedengo. Désactivé par défaut (CREEDENGO_ENABLED=false) : renvoie
@@ -198,7 +191,6 @@ class BatchCollecteEmpreinteEcologiqueController extends AbstractController
             $valeursNulles["eco_{$suffixe}_rating"] = null;
         }
 
-        /** On regarde si les plugins Creedengo sont activés */
         $creedengoEnabled = $this->getParameter('creedengo.enabled');
         if ((bool) $creedengoEnabled === false || $creedengoEnabled === 'false' || $creedengoEnabled === 'False') {
             $this->logger->info('[Batch Empreinte Écologique] ⚠️ Collecte non lancée : plugins désactivés (CREEDENGO_ENABLED=false)', [
@@ -270,8 +262,8 @@ class BatchCollecteEmpreinteEcologiqueController extends AbstractController
             }
         }
 
-        /* MODIF 2026-10-11 : componentKeys renommée components depuis SonarQube 10.2 ;
-         * statuses renommée issueStatuses depuis la 10.4 (cf. GetSonarVersionService). */
+        // componentKeys renommée components depuis SonarQube 10.2, statuses renommée
+        // issueStatuses depuis la 10.4 (cf. GetSonarVersionService).
         $componentKeyParam = $this->sonarVersion->componentKeyParam();
         $issueStatus = $this->sonarVersion->issueStatusParam();
 
@@ -313,7 +305,7 @@ class BatchCollecteEmpreinteEcologiqueController extends AbstractController
 
         $ecoRating = $this->getEcoRating($ecoDetteMinuteTotal, $ncloc);
 
-        /** Suppression de l'ancien enregistrement puis insertion du nouveau (snapshot courant) */
+        // Snapshot courant : suppression de l'ancien enregistrement puis insertion du nouveau.
         $map = ['maven_key' => $maven_key];
         $delete = $ecoConceptionRepos->deleteEcoConceptionMavenKey($map);
         if ($delete['code'] !== 200) {

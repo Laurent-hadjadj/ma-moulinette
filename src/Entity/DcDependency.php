@@ -19,9 +19,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description DcDependency]
- * MODIF 2026-05-08 : référentiel des dépendances analyses.
- * Cle naturelle : sha1 (le meme .jar partage le meme sha1 entre projets).
+ * Référentiel des dépendances analysées. Clé naturelle : sha1 (le même .jar
+ * partage le même sha1 entre projets).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

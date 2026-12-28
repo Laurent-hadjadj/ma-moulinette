@@ -12,10 +12,9 @@
  */
 
 /**
- * MODIF 2026-05-24 : la collecte est désormais assurée par
- * ActivityCollecteCommand (cron ou CLI). La route sauvegardeHistorique ne fait
- * plus de collecte — elle agrège les stats depuis les données existantes en base.
- * Supprimé : ClientService, MessageBusInterface, ActivityMessage, lancerBatch(). */
+ * La collecte des tâches SonarQube est assurée par ActivityCollecteCommand (cron ou
+ * CLI) : sauvegardeHistorique() ne fait qu'agréger les stats déjà en base.
+ */
 
 namespace App\Controller\Activity;
 
@@ -32,11 +31,11 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 /**
- * [Description ApiActivityController]
+ * Endpoints API de la page Activité : collecte manuelle, agrégation annuelle
+ * (sauvegarde dans l'historique) et données des graphiques.
  */
 class ApiActivityController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $europeParis   = 'Europe/Paris';
     private static string $erreur400     = "La requête est incorrecte (Erreur 400).";
     private static string $erreur403     = "Vous devez avoir le rôle ACTIVITY pour réaliser cette action (Erreur 403).";
@@ -44,7 +43,7 @@ class ApiActivityController extends AbstractController
     private static string $noData        = 'Pas de données';
 
     /**
-     * [Description for __construct]
+     * Injection des dépendances du contrôleur.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -57,7 +56,7 @@ class ApiActivityController extends AbstractController
     ) {}
 
     /**
-     * [Description for calculDifferenceDate]
+     * Nombre de jours entre deux dates.
      *
      * @param \DateTime $premiereDate
      * @param \DateTime $secondeDate
@@ -73,7 +72,7 @@ class ApiActivityController extends AbstractController
     }
 
     /**
-     * [Description for formatDureeMax]
+     * Formate une durée en secondes en H:i:s.
      *
      * @param int $data
      *
@@ -88,7 +87,7 @@ class ApiActivityController extends AbstractController
     }
 
     /**
-     * [Description for calculAnalyseMoyenne]
+     * Moyenne d'analyses par jour.
      *
      * @param int $nbJour
      * @param int $nbAnalyse
@@ -100,7 +99,6 @@ class ApiActivityController extends AbstractController
      */
     private function calculAnalyseMoyenne(int $nbJour, int $nbAnalyse): int
     {
-        // Moyenne d'analyses PAR JOUR = nombre d'analyses / nombre de jours.
         if ($nbJour === 0) {
             return 0;
         }
@@ -108,7 +106,7 @@ class ApiActivityController extends AbstractController
     }
 
     /**
-     * [Description for calculeTauxReussite]
+     * Taux de réussite (succès / total), en pourcentage.
      *
      * @param int $nbAnalyseTotal
      * @param int $nbAnalyseReussite
@@ -120,7 +118,6 @@ class ApiActivityController extends AbstractController
      */
     private function calculeTauxReussite(int $nbAnalyseTotal, int $nbAnalyseReussite): float
     {
-        // Taux = réussites / total (borné naturellement à 100 %).
         if ($nbAnalyseTotal === 0) {
             return 0.0;
         }
@@ -128,21 +125,10 @@ class ApiActivityController extends AbstractController
     }
 
     /**
-     * MODIF 2026-11-27 : bouton manuel « Lancer la collecte » sur la page
-     * Activity, demandé suite à un écart de plusieurs jours constaté entre
-     * les données attendues et la dernière exécution réelle du cron (à
-     * diagnostiquer séparément via /admin/supervision-cron - heartbeat de
-     * app:activity:collecte). Invoque directement l'objet Command (déjà un
-     * service autowiré), même pipeline que le cron - y compris le
-     * CronSupervisionGuard interne : si la commande a été désactivée depuis
-     * la page de supervision, ce bouton ne fait rien non plus, par cohérence
-     * volontaire avec ce garde-fou.
-     *
-     * IMPORTANT : comme en mode CLI/cron, la fenêtre de collecte s'arrête
-     * toujours à hier (J-1) - la journée en cours n'est jamais collectée,
-     * qu'il s'agisse d'un lancement manuel ou automatique (cf. docblock de
-     * ActivityCollecteCommand). Ce bouton rattrape un retard, il ne fait
-     * jamais apparaître les statistiques du jour même.
+     * Bouton manuel "Lancer la collecte" : invoque directement ActivityCollecteCommand
+     * (même pipeline que le cron, y compris CronSupervisionGuard — désactivée depuis la
+     * page de supervision, elle ne fait rien non plus ici). Comme en mode cron, la fenêtre
+     * s'arrête toujours à hier (J-1) : ce bouton rattrape un retard, jamais le jour même.
      *
      * @return JsonResponse
      *
@@ -201,8 +187,6 @@ class ApiActivityController extends AbstractController
     }
 
     /**
-     * [Description for sauvegardeHistorique]
-     *
      * Agrège les statistiques d'activité de l'année courante depuis la base.
      * La collecte des tâches SonarQube est assurée par app:activity:collecte (cron).
      *
@@ -308,8 +292,6 @@ class ApiActivityController extends AbstractController
     }
 
     /**
-     * [Description for apiDessin]
-     *
      * Récupération des données pour les graphiques d'activité.
      *
      * @return JsonResponse
@@ -324,7 +306,6 @@ class ApiActivityController extends AbstractController
 
         $user = $this->security->getUser();
 
-        /** si on n'a pas le rôle ACTIVITY on ne fait rien. */
         if (!$this->isGranted('ROLE_ACTIVITY')) {
             $this->logger->error(self::$loggerE403, ['user' => $user]);
             return new JsonResponse([
@@ -334,16 +315,10 @@ class ApiActivityController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On récupère la date actuelle */
         $dateActuelle = new \DateTime('now', new \DateTimeZone(self::$europeParis));
-
-        /** On instancie la class */
         $activityRepos = $this->em->getRepository(Activity::class);
-
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if ($data === null || !property_exists($data, 'source') || !is_string($data->source)) {
             $this->logger->error("[Activity-Dessin] Requête invalide : clé 'source' manquante ou JSON mal formé.", [
                 'payload' => $data ?? self::$noData,

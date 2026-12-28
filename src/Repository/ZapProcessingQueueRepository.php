@@ -19,9 +19,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description ZapProcessingQueueRepository]
- * MODIF 2026-10-13 : repository de la queue ZAP (DAST), sur le gabarit
- * DcProcessingQueueRepository.
+ * Repository de la queue ZAP (DAST), sur le gabarit de DcProcessingQueueRepository.
  *
  * @extends ServiceEntityRepository<ZapProcessingQueue>
  */
@@ -35,7 +33,7 @@ class ZapProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -63,7 +61,6 @@ class ZapProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findByPayloadSha256]
      * Récupère une ligne par son sha256 (idempotence).
      *
      * @param string $sha256
@@ -78,7 +75,6 @@ class ZapProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findByUlid]
      * Récupère une ligne par son ulid public.
      *
      * @param string $ulid
@@ -93,8 +89,6 @@ class ZapProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for claimNextBatch]
-     *
      * Réclame le prochain lot a traiter pour le worker.
      * Utilise `FOR UPDATE SKIP LOCKED` (PostgreSQL >= 9.5) pour permettre
      * a plusieurs workers concurrents de prendre des sous-ensembles disjoints
@@ -146,7 +140,6 @@ class ZapProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for reclaimStaleProcessing]
      * Réclame les lignes "processing" abandonnées (worker mort).
      *
      * @param int $timeoutSeconds
@@ -173,7 +166,6 @@ class ZapProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for purgeTerminatedBefore]
      * Purge les rows terminées (done | failed) plus vieilles que $threshold.
      *
      * @param \DateTimeImmutable $threshold
@@ -207,7 +199,6 @@ class ZapProcessingQueueRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countByStatus]
      * Compte les lignes par statut.
      *
      * @return array<string, int>

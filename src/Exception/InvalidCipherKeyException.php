@@ -14,8 +14,6 @@
 namespace App\Exception;
 
 /**
- * [Description InvalidCipherKeyException]
- *
  * La clé de chiffrement fournie (ACTUATOR_CIPHER_KEY) n'est pas exploitable :
  * elle doit contenir 32 octets encodés en base64.
  *

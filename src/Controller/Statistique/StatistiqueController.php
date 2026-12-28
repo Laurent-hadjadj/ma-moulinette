@@ -25,7 +25,7 @@ use App\Controller\Traits\AppUserAware;
 use Psr\Log\LoggerInterface;
 use App\Entity\{DcScan, Historique};
 use App\Service\MesProjets;
-use App\Service\DependencyCheck\SocleVersionParser;
+use App\Service\DependencyCheck\SocleAffichageBuilder;
 use App\Service\UserAgent\{UserAgentTrackingFacade, UserAgentAnalysisService};
 
 /**
@@ -224,7 +224,7 @@ class StatistiqueController extends AbstractController
          * jamais faire échouer la page, qui reste avant tout une page de métriques SonarQube.
          */
         $socleParMavenKey = $this->em->getRepository(DcScan::class)->findLatestSocleByMavenKeys($mavenKeys);
-        $socleAffichage = $this->buildSocleAffichage($socleParMavenKey);
+        $socleAffichage = SocleAffichageBuilder::build($socleParMavenKey);
 
         /**
          * MODIF 2026-12-11 : colonnes CRITICAL/HIGH/MEDIUM/LOW (Dependency-Check) après la
@@ -237,73 +237,9 @@ class StatistiqueController extends AbstractController
             'projets' => $result['projets'],
             'liste_groupe_fonctionnel' => $groupes,
             'socle_legend' => $socleAffichage['legend'],
-            'socle_par_projet' => $socleAffichage['parMavenKey'],
+            'socle_par_projet' => $socleAffichage['parCle'],
             'dc_vuln_par_projet' => $dcVulnParMavenKey,
         ]);
-    }
-
-    /**
-     * [Description for buildSocleAffichage]
-     *
-     * MODIF 2026-12-06 : légende + couleur pastel par type de socle (archétype), pour la
-     * colonne "Socle" de /statistiques/projet. Couleur assignée par fréquence décroissante
-     * du socle parmi les projets affichés, limitée aux 8 socles les plus fréquents
-     * (légende sur 2 colonnes x 4 lignes) — au-delà, pastille grise neutre, sans entrée de
-     * légende dédiée. La version affichée est simplifiée
-     * (SocleVersionParser::parseVersion(), étiquette -RELEASE retirée) ;
-     * la version brute reste disponible en tooltip sur la pastille.
-     *
-     * @param array<string, array{parent_label: string, parent_version: string}> $socleParMavenKey
-     *
-     * @return array{legend: array<int, array{label: string, color: string}>, parMavenKey: array<string, array{label: string, version_simple: string, version_full: string, color: string}>}
-     *
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
-    private function buildSocleAffichage(array $socleParMavenKey): array
-    {
-        // 8 couleurs pastel, suffisamment distinctes à l'œil.
-        $palette = [
-            '#AEC6CF',
-            '#FFB7B2',
-            '#B5EAD7',
-            '#FFDAC1',
-            '#C7CEEA',
-            '#E2F0CB',
-            '#F6C6EA',
-            '#D4A5A5',
-        ];
-        $couleurParDefaut = '#CBD2D9';
-
-        $frequence = [];
-        foreach ($socleParMavenKey as $socle) {
-            $frequence[$socle['parent_label']] = ($frequence[$socle['parent_label']] ?? 0) + 1;
-        }
-        arsort($frequence);
-        $topLabels = array_slice(array_keys($frequence), 0, 8);
-
-        $colorByLabel = [];
-        foreach ($topLabels as $i => $label) {
-            $colorByLabel[$label] = $palette[$i % count($palette)];
-        }
-
-        $legend = array_map(
-            static fn(string $label): array => ['label' => $label, 'color' => $colorByLabel[$label]],
-            $topLabels
-        );
-
-        $parMavenKey = [];
-        foreach ($socleParMavenKey as $mavenKey => $socle) {
-            $parsed = SocleVersionParser::parseVersion($socle['parent_version']);
-            $parMavenKey[$mavenKey] = [
-                'label'          => $socle['parent_label'],
-                'version_simple' => $parsed['simple'],
-                'version_full'   => $socle['parent_version'],
-                'color'          => $colorByLabel[$socle['parent_label']] ?? $couleurParDefaut,
-            ];
-        }
-
-        return ['legend' => $legend, 'parMavenKey' => $parMavenKey];
     }
 
     /**

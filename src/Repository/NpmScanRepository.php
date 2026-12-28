@@ -18,7 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description NpmScanRepository]
+ * Scans npm audit (1 scan = 1 rapport par projet/version).
  *
  * @extends ServiceEntityRepository<NpmScan>
  */

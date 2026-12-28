@@ -19,7 +19,6 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description NpmProcessingQueueRepository]
  * Repository de la queue npm audit — même pattern que DcProcessingQueueRepository.
  *
  * @extends ServiceEntityRepository<NpmProcessingQueue>

@@ -19,7 +19,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 /**
- * [Description BuildMeasuresRciService]
  * Calcule le RCI (Risk Criticality Index, plugin sonar-rci porté en PHP dans
  * BuildMapHistoryService pour la mesure globale) par module (frontend/backend/
  * autre), de façon autonome.
@@ -73,7 +72,6 @@ class BuildMeasuresRciService
     private static string $endRegEx = ')\b/i';
 
     /**
-     * [Description for __construct]
      * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
      * @author     Laurent HADJADJ <laurent_h@me.com>
      */
@@ -85,7 +83,6 @@ class BuildMeasuresRciService
     ) {}
 
     /**
-     * [Description for buildRegexModules]
      * Construit les 3 regex de classification par module, à partir des mêmes
      * paramètres (`module.frontend`/`module.backend`/`module.autre`) que
      * BatchCollecteRepartitionController::batchAnalyseAnomalie().
@@ -109,7 +106,6 @@ class BuildMeasuresRciService
     }
 
     /**
-     * [Description for classifieModule]
      * Classe un chemin de fichier dans frontend/backend/autre/inconnu selon
      * les 3 regex fournies.
      *
@@ -136,7 +132,6 @@ class BuildMeasuresRciService
     }
 
     /**
-     * [Description for severityMetrics]
      * Choisit la taxonomie de sévérité (ancienne ou Clean Code 2024+) selon
      * la version SonarQube configurée, comme BuildMapHistoryService::metricsKey().
      *
@@ -151,7 +146,6 @@ class BuildMeasuresRciService
     }
 
     /**
-     * [Description for weightedWeights]
      * Pondère 5 compteurs de sévérité selon $severityWeights.
      *
      * @param int $blocker
@@ -175,7 +169,6 @@ class BuildMeasuresRciService
     }
 
     /**
-     * [Description for calculateRci]
      * Calcule le RCI selon la formule validée du plugin sonar-rci
      *   RCI = 100 - (poids total pondéré / ncloc) * 100, borné à 0 minimum.
      * `null` (pas de valeur numérique) quand le ncloc est nul (module vide) :
@@ -201,8 +194,6 @@ class BuildMeasuresRciService
     }
 
     /**
-     * [Description for getRCIRating]
-     *
      * @param float|null $rci
      *
      * @return string|null
@@ -234,7 +225,6 @@ class BuildMeasuresRciService
     }
 
     /**
-     * [Description for calculateMeasuresByModule]
      * Récupère, pour chaque fichier du projet (qualifiers=FIL,UTS — fichiers source et test —, paginé), le
      * ncloc et les compteurs de sévérité déjà agrégés par SonarQube (mêmes
      * metricKeys de sévérité que la mesure globale, filtrées au strict
@@ -354,8 +344,6 @@ class BuildMeasuresRciService
     }
 
     /**
-     * [Description for calculateGlobalMeasures]
-     *
      * @param string $maven_key
      * @param int $version
      *
@@ -393,9 +381,7 @@ class BuildMeasuresRciService
                 );
             }
         } catch (SonarApiException $e) {
-            // MODIF 2026-09-28 : la méthode laissait auparavant l'exception
-            // remonter non gérée, contrairement à calculateMeasuresByModule()
-            // (retour ['code'=>..., 'erreur'=>...] géré par l'appelant).
+            // Retour ['code'=>..., 'erreur'=>...] géré par l'appelant, comme calculateMeasuresByModule().
             $this->logger->error('[Batch RCI - GlobalMeasures] ❌ Erreur SonarQube', [
                 'exception' => $e->getMessage(),
                 'response' => $e->getResponse(),
@@ -414,14 +400,12 @@ class BuildMeasuresRciService
         }
 
         /**
-         * MODIF 2026-09-28 : compteurs par sévérité normalisés (BLOCKER/
-         * CRITICAL/MAJOR/MINOR/INFO) à partir de la bonne taxonomie
-         * ($severityMetrics, déjà choisie selon $version plus haut) — sans
-         * ça l'appelant devait relire directement les clés brutes de
-         * global_measures (ex. blocker_violations), toujours celles de
-         * l'ancienne taxonomie même sur un serveur 2024+, où elles n'existent
-         * pas : weight toujours à 0, RCI global toujours à 100. Même
-         * normalisation que calculateMeasuresByModule(). */
+         * Compteurs par sévérité normalisés (BLOCKER/CRITICAL/MAJOR/MINOR/INFO) à partir
+         * de $severityMetrics (déjà choisie selon $version plus haut) : sans cette
+         * normalisation, un serveur 2024+ n'a plus les clés brutes de l'ancienne
+         * taxonomie (ex. blocker_violations) et le RCI global reste toujours à 100.
+         * Même normalisation que calculateMeasuresByModule().
+         */
         $severities = [];
         foreach ($severityMetrics as $severity => $metricKey) {
             $severities[$severity] = $global_measures[$metricKey] ?? 0;

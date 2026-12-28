@@ -26,7 +26,8 @@ use App\Service\ExtractName;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description RepartitionController]
+ * Page /repartition : collecte à la volée (via token) de la répartition
+ * bugs/vulnérabilités/code smells par sévérité d'un projet.
  */
 class RepartitionController extends AbstractController
 {
@@ -47,12 +48,6 @@ class RepartitionController extends AbstractController
     private string $version;
     private string $dateCopyright;
 
-    /**
-     * [Description for __construct]
-     *
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
     public function __construct(
         private EntityManagerInterface $em,
         private ExtractName $serviceExtractName,
@@ -70,7 +65,7 @@ class RepartitionController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes à toutes les pages de ce contrôleur.
      *
      * @return array<int|string, mixed>
      *
@@ -91,7 +86,7 @@ class RepartitionController extends AbstractController
     }
 
     /**
-     * [Description for addFlashAndRender]
+     * Ajoute un flash et rend la page répartition.
      *
      * @param string $type
      * @param string $message
@@ -114,7 +109,7 @@ class RepartitionController extends AbstractController
     }
 
     /**
-     * [Description for decodeToken]
+     * Décode le token de la query string en maven_key (format "epoch|maven_key").
      *
      * @param string $token
      *
@@ -135,7 +130,8 @@ class RepartitionController extends AbstractController
     }
 
     /**
-     * [Description for projetRepartition]
+     * Page /repartition : décode le token, vérifie le périmètre et lance la
+     * collecte SonarQube pour le projet désigné.
      *
      * @param Request $request
      *
@@ -155,10 +151,8 @@ class RepartitionController extends AbstractController
             'user' => $user->getUserIdentifier()
         ]);
 
-        // Instanciation des repositories
         $repartitionRepos = $this->em->getRepository(Repartition::class);
 
-        /** On charge le template du render */
         $render = $this->genericRender();
         $render['mon_application'] = 'N.C';
         $render['maven_key'] = 'N.C';
@@ -172,9 +166,8 @@ class RepartitionController extends AbstractController
         $token = $request->query->get('token');
         $debug = '';
 
-        /* MODIF 2026-07-22 : token absent = navigation sans contexte, pas une
-         * anomalie — contrairement à un token présent mais indécodable
-         * (bloc decodeToken plus bas), qui reste une vraie erreur 400. */
+        // Token absent = navigation sans contexte, pas une anomalie — contrairement à
+        // un token présent mais indécodable (decodeToken plus bas), qui reste une 400.
         if (empty($token)) {
             $this->logger->info('[Répartition] ℹ️ Token absent, aucun projet sélectionné.', [
                 'user' => $user->getUserIdentifier(),
@@ -182,13 +175,11 @@ class RepartitionController extends AbstractController
             return $this->addFlashAndRender('info', self::$infoAucunProjet, $debug, $render);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning("[Répartition] 🚫 Accès refusé pour l'utilisateur (pas le rôle ROLE_COLLECTE).");
             return $this->addFlashAndRender('warning', self::$erreur403, $debug, $render);
         }
 
-        /** On récupère la maven_key du token */
         $mavenKey = $this->decodeToken($token);
         if (null === $mavenKey) {
             $this->logger->error('[Répartition] ❌ Décodage du token en erreur.', [
@@ -197,12 +188,9 @@ class RepartitionController extends AbstractController
             return $this->addFlashAndRender('error', self::$erreur400, $debug, $render);
         }
 
-        /**
-         * MODIF 2026-07-22 : ajout du filtrage par groupe fonctionnel, aligné sur
-         * OwaspController/CosuiController/CleanCodeController — jusqu'ici seul
-         * ROLE_COLLECTE protégeait cette page, sans vérification que la
-         * maven_key décodée du token appartienne bien au périmètre de
-         * l'utilisateur authentifié. */
+        // Filtrage par groupe fonctionnel (aligné sur Owasp/Cosui/CleanCode) :
+        // ROLE_COLLECTE seul ne garantit pas que la maven_key du token appartienne
+        // au périmètre de l'utilisateur authentifié.
         $perimetre = $this->verifierPerimetreProjet($mavenKey, '[Répartition]');
         if ($perimetre['code'] !== 200) {
             $message = $perimetre['message']
@@ -210,7 +198,6 @@ class RepartitionController extends AbstractController
             return $this->addFlashAndRender('warning', $message, $debug, $render);
         }
 
-        /** On lance la collecte des informations par type et sévérité */
         $categories = ['BUG', 'VULNERABILITY', 'CODE_SMELL'];
         $information = [];
 
@@ -224,33 +211,27 @@ class RepartitionController extends AbstractController
             }
         }
 
-        /** On enregistre le nom du projet */
         $app = $this->serviceExtractName->extractNameFromMavenKey($mavenKey);
 
-        /** On calcul une valeur pour le setup */
         $setup = (int) round(microtime(true) * 1000);
 
-        /** on enregistre les informations dans la table repartition */
         $map = [
             'maven_key' => $mavenKey,
             'name' => $app,
             'setup' => $setup,
 
-            // Initialisation des valeurs des bugs
             'bug_blocker' => $information['BUG']['blocker'] ?? 0,
             'bug_critical' => $information['BUG']['critical'] ?? 0,
             'bug_major' => $information['BUG']['major'] ?? 0,
             'bug_minor' => $information['BUG']['minor'] ?? 0,
             'bug_info' => $information['BUG']['info'] ?? 0,
 
-            // Initialisation des valeurs des vulnérabilités
             'vulnerability_blocker' => $information['VULNERABILITY']['blocker'] ?? 0,
             'vulnerability_critical' => $information['VULNERABILITY']['critical'] ?? 0,
             'vulnerability_major' => $information['VULNERABILITY']['major'] ?? 0,
             'vulnerability_minor' => $information['VULNERABILITY']['minor'] ?? 0,
             'vulnerability_info' => $information['VULNERABILITY']['info'] ?? 0,
 
-            // Initialisation des valeurs des code smells
             'code_smell_blocker' => $information['CODE_SMELL']['blocker'] ?? 0,
             'code_smell_critical' => $information['CODE_SMELL']['critical'] ?? 0,
             'code_smell_major' => $information['CODE_SMELL']['major'] ?? 0,
@@ -271,7 +252,6 @@ class RepartitionController extends AbstractController
             return $this->addFlashAndRender('error', "❌ L'enregistrement des données initiales a échouées.", $repartition['erreur'] ?? self::$noData, $render);
         }
 
-        // Mise à jour du rendu
         $render['mon_application'] = $app;
         $render['maven_key'] = $mavenKey;
         $render['setup'] = $setup;

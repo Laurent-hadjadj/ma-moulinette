@@ -40,7 +40,6 @@ class RapportInsightService
     private const QG_SCALE   = ['OK' => 1, 'WARN' => 2, 'ERROR' => 3];
 
     /**
-     * [Description for extractKpi]
      * KPIs de la dernière version + delta vs N-1.
      *
      * @param array<int, array<string, mixed>> $suivi
@@ -69,7 +68,6 @@ class RapportInsightService
     }
 
     /**
-     * [Description for extractTopAlerts]
      * Top N alertes triées par criticité. Chaque alerte porte une phrase prêtes-a-lire.
      *
      * @param array<int, array<string, mixed>> $suivi
@@ -178,8 +176,8 @@ class RapportInsightService
                     'score' => 65,
                 ];
             } else {
-                // MODIF 2026-05-26 : else terminal requis par S126.
-                // Couverture stable ou données insuffisantes : aucune alerte générée.
+                // Else terminal requis par la règle SonarQube S126 : couverture stable
+                // ou données insuffisantes, aucune alerte générée.
             }
         }
 
@@ -249,8 +247,6 @@ class RapportInsightService
     // ---- KPI helpers (1 par carte) ----
 
     /**
-     * [Description for kpiQualityGate]
-     *
      * @param array<string, mixed> $last
      * @param array<string, mixed>|null $prev
      *
@@ -280,8 +276,6 @@ class RapportInsightService
     }
 
     /**
-     * [Description for kpiCoverage]
-     *
      * @param array<string, mixed> $last
      * @param array<string, mixed>|null $prev
      *
@@ -316,8 +310,6 @@ class RapportInsightService
     }
 
     /**
-     * [Description for kpiBugs]
-     *
      * @param array<string, mixed> $last
      * @param array<string, mixed>|null $prev
      *
@@ -336,8 +328,6 @@ class RapportInsightService
     }
 
     /**
-     * [Description for kpiVulnerabilities]
-     *
      * @param array<string, mixed> $last
      * @param array<string, mixed>|null $prev
      *
@@ -356,8 +346,6 @@ class RapportInsightService
     }
 
     /**
-     * [Description for kpiHotspots]
-     *
      * @param array<string, mixed> $last
      * @param array<string, mixed>|null $prev
      *
@@ -377,8 +365,6 @@ class RapportInsightService
     }
 
     /**
-     * [Description for kpiMaintainability]
-     *
      * @param array<string, mixed> $last
      * @param array<string, mixed>|null $prev
      *
@@ -399,7 +385,6 @@ class RapportInsightService
     // ---- Helpers ----
 
     /**
-     * [Description for kpiCount]
      * Construit la map de KPI "compte + note", calcule la tendance par delta numerique
      * (lower is better : moins de bugs/vulns/hotspots/code smells).
      *
@@ -441,7 +426,6 @@ class RapportInsightService
     }
 
     /**
-     * [Description for toNote]
      * Normalise une valeur brute de la base (mixed) en note exploitable : une chaîne, ou null.
      *
      * @param mixed $value
@@ -460,7 +444,6 @@ class RapportInsightService
     }
 
     /**
-     * [Description for severityFromNote]
      * Mapping note A-E -> sévérité (ok/warn/error). Les notes A, B = ok, C = warn, D, E = error.
      *
      * @param string|null $note
@@ -485,7 +468,6 @@ class RapportInsightService
     }
 
     /**
-     * [Description for trendByScale]
      * Tendance entre 2 valeurs notées ou QG (lower is better dans les 2 échelles).
      *
      * @param array<string, int> $scale
@@ -509,8 +491,6 @@ class RapportInsightService
     }
 
     /**
-     * [Description for deltaLabelByScale]
-     *
      * @param mixed $first
      * @param mixed $last
      *

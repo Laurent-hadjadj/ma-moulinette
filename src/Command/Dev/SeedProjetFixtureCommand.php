@@ -13,8 +13,6 @@
 
 declare(strict_types=1);
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Dev. */
-
 namespace App\Command\Dev;
 
 use Doctrine\DBAL\Connection;
@@ -27,8 +25,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * MODIF 2026-05-15 : commande de seed E2E pour
- * vérifier la chaîne complète de collecte → peinture → enregistrement.
+ * Commande de seed E2E pour vérifier la chaîne complète de collecte →
+ * peinture → enregistrement.
  *
  * Crée un projet test `fr.test:projet-fixture` (par défaut, override en arg)
  * et remplit TOUTES les tables de collecte avec des valeurs distinctes,
@@ -63,8 +61,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -81,8 +77,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -92,7 +86,6 @@ class SeedProjetFixtureCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        // MODIF 2026-05-21 : garde-fou env=dev (seed données fictives).
         $io = new SymfonyStyle($input, $output);
         if ($this->appEnv !== 'dev') {
             $io->error(sprintf('❌ Cette commande est réservée à env=dev (env courant : %s).', $this->appEnv));
@@ -101,7 +94,7 @@ class SeedProjetFixtureCommand extends Command
 
         $mavenKey = (string) $input->getArgument('maven_key');
         $parts    = explode(':', $mavenKey, 2);
-        /* MODIF 2026-05-20 : offset 0 garanti par explode (non-empty-list). */
+        // Offset 0 garanti par explode (non-empty-list).
         $group    = $parts[0] ?: 'fr.test';
         $artifact = $parts[1] ?? 'projet-fixture';
         $version  = '1.0.0-RELEASE';
@@ -160,8 +153,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for purge]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param OutputInterface $output
@@ -199,8 +190,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedUtilisateurEtGroupe]
-     *
      * @param Connection $conn
      * @param OutputInterface $output
      *
@@ -273,8 +262,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedListeProjet]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $artifact
@@ -301,8 +288,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedInformationProjet]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $analyseKey
@@ -350,8 +335,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedMesures]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $artifact
@@ -471,8 +454,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedNoSonar]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $dateEnreg
@@ -512,8 +493,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedTodo]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $dateEnreg
@@ -557,8 +536,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedLogger]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $dateEnreg
@@ -589,8 +566,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedLoggerDetails]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $version
@@ -647,8 +622,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedAnomalie]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $artifact
@@ -707,8 +680,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedAnomalieDetails]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $artifact
@@ -761,8 +732,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedHotspots]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $version
@@ -811,8 +780,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedHotspotDetails]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $version
@@ -869,8 +836,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedHotspotOwasp]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $version
@@ -917,8 +882,6 @@ class SeedProjetFixtureCommand extends Command
     }
 
     /**
-     * [Description for seedCleanCode]
-     *
      * @param Connection $conn
      * @param string $mavenKey
      * @param string $artifact

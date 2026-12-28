@@ -29,8 +29,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description NpmAuditProcessCommand]
- *
  * Worker court de traitement de la queue npm audit — même pattern que
  * DependencyCheckProcessCommand (process court, pas de Messenger
  * long-running, garde-fous mémoire entre chaque rapport).
@@ -61,8 +59,6 @@ class NpmAuditProcessCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -77,8 +73,6 @@ class NpmAuditProcessCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -109,8 +103,6 @@ class NpmAuditProcessCommand extends Command
     }
 
     /**
-     * [Description for runOneShot]
-     *
      * @param SymfonyStyle $io
      * @param int $batchSize
      * @param int $maxBatches
@@ -145,8 +137,6 @@ class NpmAuditProcessCommand extends Command
     }
 
     /**
-     * [Description for runWatch]
-     *
      * @param SymfonyStyle $io
      * @param int $batchSize
      * @param int $sleepSec
@@ -184,8 +174,6 @@ class NpmAuditProcessCommand extends Command
     }
 
     /**
-     * [Description for processOneBatch]
-     *
      * @param SymfonyStyle $io
      * @param int $batchSize
      *
@@ -298,8 +286,6 @@ class NpmAuditProcessCommand extends Command
 
 
     /**
-     * [Description for printSummary]
-     *
      * @param SymfonyStyle $io
      * @param array{done: int, failed: int, requeued: int} $totals
      *
@@ -320,8 +306,6 @@ class NpmAuditProcessCommand extends Command
 
 
     /**
-     * [Description for logHeartbeatIfDue]
-     *
      * Preuve de vie throttlée : la commande tourne chaque minute via la
      * crontab mais ne journalise rien quand la queue est vide (cf.
      * processOneBatch ci-dessus), donc cron.log n'apparaît jamais tant
@@ -344,8 +328,6 @@ class NpmAuditProcessCommand extends Command
     }
 
     /**
-     * [Description for isHeartbeatDue]
-     *
      * @param int $minute
      *
      * @return bool

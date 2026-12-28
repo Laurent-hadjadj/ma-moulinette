@@ -16,11 +16,8 @@ declare(strict_types=1);
 namespace App\Exception;
 
 /**
- * MODIF 2026-05-24 : exception typée pour les erreurs
- * cURL / HTTP dans UpdateSonarqubeTagsCommand::callApi().
- * Remplace \RuntimeException.
- * Levée quand un appel cURL vers SonarQube échoue (erreur réseau ou code HTTP hors 2xx).
- * Hérite de \RuntimeException pour rester compatible avec les blocs catch(\Throwable).
+ * Levée par UpdateSonarqubeTagsCommand::callApi() quand un appel cURL vers
+ * SonarQube échoue (erreur réseau ou code HTTP hors 2xx).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

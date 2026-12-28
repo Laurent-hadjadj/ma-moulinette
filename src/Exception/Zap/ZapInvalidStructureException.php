@@ -16,8 +16,7 @@ declare(strict_types=1);
 namespace App\Exception\Zap;
 
 /**
- * [Description ZapInvalidStructureException]
- * MODIF 2026-10-13 : le JSON est bien formé mais ne respecte pas le schema
+ * Le JSON est bien formé mais ne respecte pas le schema
  * attendu d'un rapport ZAP (`site` absent/vide, alerte sans `pluginid`,
  * plus d'un site dans le rapport — hors périmètre v1, etc.).
  *

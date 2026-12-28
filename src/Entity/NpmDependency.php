@@ -19,8 +19,6 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description NpmDependency]
- *
  * Référentiel dé-dupliqué des paquets npm analysés. Clé naturelle : name seul — contrairement à
  * DcDependency (sha1 d'un fichier .jar), un paquet npm n'a pas de fichier binaire unique à hasher,
  * et la version exacte installée n'est pas restituée de façon fiable par npm audit --json

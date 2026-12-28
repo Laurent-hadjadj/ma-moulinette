@@ -24,13 +24,11 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description UserAgentPurgeCommand]
- *
- * MODIF 2026-10-18 : purge RGPD des événements et analyses User-Agent
- * (user_agent_event + user_agent_analysis), jusqu'ici conservés sans limite —
- * écart identifié dans mkDocs/docs/ma-moulinette/conformite/rgpd.md
- * (section 13, action 3). Donnée purement statistique (page Statistiques) :
- * rétention par défaut plus courte que le journal des rôles/l'activité.
+ * Purge RGPD des événements et analyses User-Agent (user_agent_event +
+ * user_agent_analysis), jusqu'ici conservés sans limite — écart identifié
+ * dans mkDocs/docs/ma-moulinette/conformite/rgpd.md (section 13, action 3).
+ * Donnée purement statistique (page Statistiques) : rétention par défaut
+ * plus courte que le journal des rôles/l'activité.
  *
  * Les deux tables sont purgées l'une après l'autre (pas de contrainte de clé
  * étrangère entre elles, user_agent_analysis est calculée séparément depuis
@@ -59,8 +57,7 @@ class UserAgentPurgeCommand extends Command
         private readonly UserAgentEventRepository $eventRepository,
         private readonly UserAgentAnalysisRepository $analysisRepository,
         private readonly int $defaultDays,
-        /* MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
-         * (cf. config/packages/monolog.yaml, channel "cron"). */
+        // Log dédié aux commandes de la crontab Docker (channel "cron").
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
         private readonly CronSupervisionGuard $cronGuard,
@@ -69,8 +66,6 @@ class UserAgentPurgeCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -95,8 +90,6 @@ class UserAgentPurgeCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

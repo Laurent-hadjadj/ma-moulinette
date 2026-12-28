@@ -20,17 +20,16 @@ use App\Entity\{InformationProjet, Hotspots, HotspotDetails};
 use App\Service\{ClientService, UrlBuilderService};
 
 /**
- * [Description BatchCollecteHotspotDetailController]
+ * Collecte le détail des security hotspots (catégorie, sévérité, module,
+ * fichier, ligne) d'un projet, hotspot par hotspot.
  */
 class BatchCollecteHotspotDetailController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = 'sonar.url';
     private static string $europeParis = 'Europe/Paris';
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -43,7 +42,7 @@ class BatchCollecteHotspotDetailController extends AbstractController
     ) {}
 
     /**
-     * [Description for vulnerabilityProbability]
+     * Convertit une probabilité de vulnérabilité SonarQube en niveau numérique.
      *
      * @param string $probability
      *
@@ -60,12 +59,12 @@ class BatchCollecteHotspotDetailController extends AbstractController
             'LOW' => 3,
         ];
 
-        /** si on a pas de probabilité alors on renvoi -1 */
         return $levels[$probability] ?? -1;
     }
 
     /**
-     * [Description for vulnerabilityProbabilityListe]
+     * Agrège une liste {niveau, hotspot} (issue de selectHotspotsByNiveau) en
+     * compteurs high/medium/low/total.
      *
      * @param array<int, array{niveau: string, hotspot: string}> $niveaux
      *
@@ -100,7 +99,7 @@ class BatchCollecteHotspotDetailController extends AbstractController
     }
 
     /**
-     * [Description for hotspotDetail]
+     * Récupère le détail d'un hotspot (/api/hotspots/show) et sa répartition par module.
      *
      * @return array<int|string, mixed>
      *
@@ -109,8 +108,6 @@ class BatchCollecteHotspotDetailController extends AbstractController
      */
     public function hotspotDetail(string $maven_key, string $hotspotKey): array
     {
-
-        /** Sécurisation de l'URL */
         $maven_key = htmlspecialchars($maven_key, ENT_QUOTES, 'UTF-8');
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
@@ -121,7 +118,6 @@ class BatchCollecteHotspotDetailController extends AbstractController
         $this->logger->debug("[Batch HotspotDétail] 🛠️ Appel API SonarQube", ['url' => $url]);
         $result = $this->client->httpSonarQube($url);
 
-        /** On catch les erreurs HTTP  :) */
         if (isset($result['code']) && in_array($result['code'], [400, 401, 403, 404, 407, 414, 418, 422, 429, 500, 502, 503, 504, 505])) {
             $this->logger->error("[HotspotDetail] ❌ Erreur API SonarQube", [
                 'url' => $url,
@@ -135,7 +131,6 @@ class BatchCollecteHotspotDetailController extends AbstractController
             ];
         }
 
-        /** On a pas trouvé de données */
         if (!array_key_exists('json', $result)) {
             $this->logger->error("[HotspotDetail] ❌ Résultat API invalide ou vide", [
                 'hotspot_key' => $hotspotKey
@@ -160,26 +155,22 @@ class BatchCollecteHotspotDetailController extends AbstractController
             ];
         }
 
-        /****************** préparation des données globales */
-        /** Si un hotspot est trouvé mais n'a pas été évalué alors on le qualifie de MEDIUM */
+        // Hotspot trouvé mais non évalué par SonarQube : qualifié MEDIUM par défaut.
         $severity = empty($result['json']['rule']['vulnerabilityProbability']) ? 'MEDIUM' : $result['json']['rule']['vulnerabilityProbability'];
         $niveau = $this->vulnerabilityProbability($severity);
 
-        /**************** Components ***************/
-        /** On calcule la répartition pour les application java et ?Php */
         $score_frontend = $score_backend = $score_autre = $score_inconnu = 0;
         $path = '';
         if (array_key_exists('path', $result['json']['component'])) {
             $path = $result['json']['component']['path'];
         } elseif (array_key_exists('component', $result['json'])) {
-            /** "key" => "fr.ma-moulinette:ma-moulinette:assets/js/app-password.js" */
+            // ex. "key" => "fr.ma-moulinette:ma-moulinette:assets/js/app-password.js"
             $path = str_replace($maven_key . ':', '', $result['json']['component']['key']);
-            // MODIF 2026-05-26 : else terminal requis par S126 (branche intentionnellement vide).
         } else {
+            // Branche intentionnellement vide (else terminal requis par la règle S126).
             $this->logger->debug('[BatchHotspotDetail] 🔍 Aucune clé path/component trouvée dans le résultat JSON.');
         }
 
-        /** On récupère la liste des clés pour chaque module */
         $liste_frontend = $this->getParameter('module.frontend');
         $liste_backend = $this->getParameter('module.backend');
         $liste_autre = $this->getParameter('module.autre');
@@ -188,7 +179,6 @@ class BatchCollecteHotspotDetailController extends AbstractController
         $backend = array_map('strtolower', array_map('trim', explode(',', $liste_backend)));
         $autre = array_map('strtolower', array_map('trim', explode(',', $liste_autre)));
 
-        /** Vérifie si le chemin appartient au front */
         foreach ($frontend as $module) {
             if (preg_match("/\b$module\b/", $path)) {
                 $score_frontend = 1;
@@ -196,7 +186,6 @@ class BatchCollecteHotspotDetailController extends AbstractController
             }
         }
 
-        /** Vérifie si le chemin appartient au backend */
         foreach ($backend as $module) {
             if (preg_match("/\b$module\b/", $path)) {
                 $score_backend = 1;
@@ -204,17 +193,14 @@ class BatchCollecteHotspotDetailController extends AbstractController
             }
         }
 
-        /** Vérifie si le chemin n'appartient ni au fronted, ni au backend */
         foreach ($autre as $module) {
             if (preg_match("/\b$module\b/", $path)) {
                 $score_autre = 1;
                 break;
             }
         }
-        /* On calcule le score pour les clés non identifiées */
         $score_inconnu = ($score_frontend === 0 && $score_backend === 0 && $score_autre === 0) ? 1 : 0;
 
-        /** On renvoie le tableau à insérer */
         return [
             'security_category' => $result['json']['rule'] ? $result['json']['rule']['securityCategory'] : 'NC',
             'severity' => $severity,
@@ -236,7 +222,8 @@ class BatchCollecteHotspotDetailController extends AbstractController
     }
 
     /**
-     * [Description for batchCollecteHotspotDetails]
+     * Collecte le détail de chaque hotspot TO_REVIEW du projet et les insère
+     * dans HotspotDetails, puis calcule les compteurs de menaces potentielles.
      *
      * @param string $maven_key
      * @param string $mode_collecte
@@ -260,7 +247,6 @@ class BatchCollecteHotspotDetailController extends AbstractController
             'utilisateur' => $utilisateur_collecte
         ]);
 
-        /** On récupère dans la table information_projet la version et la date du projet la plus récente. */
         $map = ['maven_key' => $maven_key];
         $information = $informationProjetRepos->selectInformationProjetVersion($map);
         if ($information['code'] !== 200) {
@@ -286,13 +272,9 @@ class BatchCollecteHotspotDetailController extends AbstractController
             ];
         }
 
-        /** On reconstruit la date de version au format dateTime */
         $dateVersion = new \DateTimeImmutable($information['info']['date'], new \DateTimeZone(self::$europeParis));
-
-        /** Création de la date du jour */
         $date = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
 
-        /** On récupère la liste des hotspots au status TO_REVIEW */
         $map = ['maven_key' => $mavenKey];
         $liste = $hotspotsRepos->selectHotspotsToReview($map);
 
@@ -308,7 +290,6 @@ class BatchCollecteHotspotDetailController extends AbstractController
             ];
         }
 
-        /** On supprime les résultats pour la maven_key. */
         $map = ['maven_key' => $mavenKey];
         $delete = $hotspotDetailsRepos->deleteHotspotDetailsMavenKey($map);
 
@@ -325,7 +306,6 @@ class BatchCollecteHotspotDetailController extends AbstractController
         }
 
 
-        /** Si la liste des hotspots est vide on envoi un code http 406 */
         if (empty($liste['liste'])) {
             $this->logger->warning('[HotspotDetail] ⚠️ Liste TO_REVIEW vide', [
                 'maven_key' => $maven_key
@@ -347,12 +327,7 @@ class BatchCollecteHotspotDetailController extends AbstractController
             ];
         }
 
-        /**
-         * On boucle sur les clés pour récupérer le détails du hotspot.
-         * On envoie la clé du projet et la clé du hotspot.
-         */
         $ligne = 0;
-        /** Initialisation des tableaux */
         $mapDataGeneral = [];
         $mapDataDetail = [];
         $mapData = [];
@@ -369,11 +344,9 @@ class BatchCollecteHotspotDetailController extends AbstractController
                 'date_enregistrement' => $date,
                 'hotspot_key' => $elt['hotspot_key']
             ];
-            // Fusion des tableaux après la boucle
             $mapData[] = array_merge($mapDataGeneral, $mapDataDetail);
         }
 
-        /** On enregistre les données */
         $insert = $hotspotDetailsRepos->insertHotspotDetails($mapData);
 
         if ($insert['code'] !== 200) {
@@ -394,8 +367,7 @@ class BatchCollecteHotspotDetailController extends AbstractController
             'nombre_détails' => count($mapData)
         ]);
 
-        /** On calcul le nombre de menace potentielle en fonction du niveau et du status */
-        /** Retourne une liste par niveau (1,2,3) du nombre de hotspot à vérifier */
+        // Compte les "menaces potentielles" (hotspots) par niveau 1/2/3, pour TO_REVIEW et REVIEWED.
         $map = ['maven_key' => $maven_key, 'status' => 'TO_REVIEW'];
         $getToReview = $hotspotsRepos->selectHotspotsByNiveau($map);
 

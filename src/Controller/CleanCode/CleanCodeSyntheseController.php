@@ -26,10 +26,9 @@ use App\Service\UserAgent\UserAgentTrackingFacade;
 
 
 /**
- * [Description CleanCodeSyntheseController]
- * MODIF 2026-05-19 : tableau de bord multi-projets clean code
- * Affiche la dernière collecte par projet du portefeuille utilisateur avec les 14 indicateurs macro
- * (notes A-E, score risque CC, RESPONSIBLE%, compteurs qualité/conformité).
+ * Tableau de bord multi-projets clean code : dernière collecte par projet du
+ * portefeuille utilisateur, 14 indicateurs macro (notes A-E, score risque CC,
+ * RESPONSIBLE%, compteurs qualité/conformité).
  */
 class CleanCodeSyntheseController extends AbstractController
 {
@@ -64,7 +63,7 @@ class CleanCodeSyntheseController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes (gabarit, logo, version).
      *
      * @return array{
      *     type_footer: null,
@@ -92,7 +91,6 @@ class CleanCodeSyntheseController extends AbstractController
     }
 
     /**
-     * [Description for index]
      * Vue synthèse multi-projets clean code — une ligne par projet, dernière collecte.
      *
      * @return Response
@@ -121,7 +119,7 @@ class CleanCodeSyntheseController extends AbstractController
         } elseif ($data['code'] === 503) {
             $this->logger->warning('[CleanCode Synthèse] ⚠️ Aucune donnée clean code dans l\'historique.');
             $this->addFlash('notice', ['type' => 'warning', 'message' => self::$erreur503, 'trace' => null]);
-            // MODIF 2026-05-26 : else terminal requis par S126 (code 200 = succès, aucune action requise).
+            // else terminal requis par la règle SonarQube S126.
         } else {
             $this->logger->debug('[CleanCode Synthèse] ✅ Données synthèse chargées avec succès.');
         }
@@ -130,9 +128,7 @@ class CleanCodeSyntheseController extends AbstractController
     }
 
     /**
-     * [Description for buildSyntheseData]
-     * MODIF 2026-05-19 : factorise le calcul
-     * des projets pour éviter la duplication entre index() et pdf().
+     * Factorise le calcul des projets, partagé entre index() et pdf().
      *
      * @return array{code: int, scope_label: string, groupes: array<int, string>, projets: array<int, array<string, mixed>>}
      *
@@ -228,7 +224,6 @@ class CleanCodeSyntheseController extends AbstractController
     }
 
     /**
-     * [Description for pdf]
      * Export PDF paysage A4 — 9 colonnes.
      *
      * @return Response

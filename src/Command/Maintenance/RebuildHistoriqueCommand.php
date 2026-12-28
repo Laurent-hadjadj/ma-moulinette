@@ -30,7 +30,6 @@ use App\Service\GetSonarVersionService;
 use App\Exception\SonarApiException;
 
 /**
- * [Description RebuildHistoriqueCommand]
  *  Reconstruit l'historique à partir des données agrégée SonarQube
  *
  */
@@ -57,8 +56,6 @@ class RebuildHistoriqueCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -74,7 +71,6 @@ class RebuildHistoriqueCommand extends Command
     }
 
     /**
-     * [Description for execute]
      * ex. app:historique:rebuild --project=sonarlint-visualstudio --dry-run
      *
      * @param InputInterface $input
@@ -113,9 +109,9 @@ class RebuildHistoriqueCommand extends Command
             return Command::SUCCESS;
         }
 
-        /* MODIF 2026-11-15 : la carte de reconstruction (BuildMapHistoryService::metricsRebuild) ne contient pas
-         * `sonarqube_server_version`, colonne NOT NULL de `historique` : l'insertion échouait (SQLSTATE 23502).
-         * On la lit une fois, comme la collecte (CollecteController) et la page Suivi. */
+        // La carte de reconstruction (BuildMapHistoryService::metricsRebuild) ne contient pas
+        // `sonarqube_server_version`, colonne NOT NULL de `historique` : on la lit une fois,
+        // comme la collecte (CollecteController) et la page Suivi.
         $versionServeur = $this->getSonarVersionService->getSonarQubeVersion();
         $sonarqubeServerVersion = (empty($versionServeur) || is_array($versionServeur)) ? 'inconnu' : $versionServeur;
 
@@ -186,18 +182,11 @@ class RebuildHistoriqueCommand extends Command
                 $io->newLine();
                 $progressBar->display();
             } else {
-                /**
-                 * MODIF 2026-07-21 : insertHistoriqueAjoutProjet() insère UNE ligne
-                 * (pas un tableau) et renvoie ['code'=>200|500, 'erreur'=>...] — pas
-                 * un compteur. L'ancienne logique de "batch de 50" accumulait les
-                 * maps puis appelait cette méthode avec le tableau entier (jamais
-                 * atteint en pratique à cause du dd() ci-dessous), et la sortie de
-                 * boucle appelait HistoriqueRepository::batchInsert(), une méthode
-                 * qui n'existe pas sur ce repository. */
+                // insertHistoriqueAjoutProjet() insère UNE ligne (pas un tableau) et renvoie
+                // ['code'=>200|500, 'erreur'=>...], pas un compteur.
                 $map['sonarqube_server_version'] ??= $sonarqubeServerVersion;
 
-                /* MODIF 2026-11-15 : même analyse déjà en base (ex. enregistrée par la collecte, avec une date écrite
-                 * autrement ou une version « not provided » non dédupliquée par version) : on ne la réinsère pas. */
+                // Même analyse déjà en base (ex. enregistrée par la collecte) : on ne la réinsère pas.
                 if ($this->historiqueRepos->analyseExiste($project_key, (string) ($map['analyse_key'] ?? ''))) {
                     $existantes++;
                     $progressBar->advance();
@@ -208,8 +197,8 @@ class RebuildHistoriqueCommand extends Command
                 if (($result['code'] ?? null) === 200) {
                     $inserted++;
                 } elseif (($result['code'] ?? null) === 23505) {
-                    /* MODIF 2026-11-15 : la version est déjà en base avec la même date (ex. la collecte vient de
-                     * l'enregistrer). Reconstruire est idempotent : ce n'est pas un échec. */
+                    // Version déjà en base avec la même date (ex. la collecte vient de l'enregistrer) :
+                    // reconstruire est idempotent, ce n'est pas un échec.
                     $existantes++;
                 } else {
                     $errors++;

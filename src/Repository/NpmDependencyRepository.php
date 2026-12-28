@@ -18,7 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description NpmDependencyRepository]
+ * Dépendances npm scannées (npm audit).
  *
  * @extends ServiceEntityRepository<NpmDependency>
  */

@@ -21,7 +21,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\{BatchProfiling};
 
 /**
- * [Description ProfilingApiController]
+ * Endpoints AJAX du dashboard Profiling (indicateurs batch : temps, mémoire).
  */
 class ProfilingApiController extends AbstractController
 {
@@ -36,8 +36,7 @@ class ProfilingApiController extends AbstractController
     ) {}
 
     /**
-     * [Description for formatChartData]
-     * Transforme un tableau de stats en format Chart.js
+     * Transforme un tableau de stats en format Chart.js.
      *
      * @param array<int|string, mixed> $rows
      * @param string $xKey
@@ -60,7 +59,6 @@ class ProfilingApiController extends AbstractController
         $labels = [];
         $series = [];
 
-        // Normaliser les clés
         $rows = array_map(fn($row) => array_change_key_case($row, CASE_LOWER), $rows);
 
         foreach ($rows as $row) {
@@ -80,13 +78,10 @@ class ProfilingApiController extends AbstractController
                 ];
             }
 
-            // Valeurs
-            // Récupération brute (sans cast)
             $timeRaw = $row[strtolower($yKeys[0])] ?? null;
             $memoryRaw = $row[strtolower($yKeys[1])] ?? null;
 
-            // Si la valeur existe → cast float et round
-            // Si la valeur n'existe pas → null est conservé
+            // null conservé tel quel (pas de cast 0) pour distinguer "absent" de "zéro".
             $timeValue = ($timeRaw !== null) ? ($round ? round((float)$timeRaw, 2) : (float)$timeRaw) : null;
             $memoryValue = ($memoryRaw !== null) ? ($round ? round((float)$memoryRaw, 2) : (float)$memoryRaw) : null;
 
@@ -94,7 +89,6 @@ class ProfilingApiController extends AbstractController
             $series[$group]['memory'][$xValue] = $memoryValue;
         }
 
-        // Construire les datasets
         $datasetsTime = [];
         $datasetsMemory = [];
 
@@ -118,8 +112,7 @@ class ProfilingApiController extends AbstractController
     }
 
     /**
-     * [Description for indicateur]
-     * Retourne la liste d'indicateur extrait de findGlobalSummary()
+     * Liste d'indicateur extraite de findGlobalSummary().
      *
      * @param Request $request
      *
@@ -144,7 +137,6 @@ class ProfilingApiController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
         $authorize_indicateur = [
@@ -156,7 +148,6 @@ class ProfilingApiController extends AbstractController
             'derniere_execution'
         ];
 
-        /** On teste si la clé est valide */
         if (
             $data === null
             || !property_exists($data, 'indicateur') || !is_string($data->indicateur)
@@ -183,8 +174,7 @@ class ProfilingApiController extends AbstractController
     }
 
     /**
-     * [Description for summary]
-     * retourne les données macros extrait de la requête getGlobalKpi()
+     * Données macro extraites de getGlobalKpi().
      *
      * @return JsonResponse
      *
@@ -217,8 +207,7 @@ class ProfilingApiController extends AbstractController
     }
 
     /**
-     * [Description for latest]
-     * Retourne les 10 derniers résultats.
+     * Les 10 derniers résultats.
      *
      * @return JsonResponse
      *
@@ -251,8 +240,7 @@ class ProfilingApiController extends AbstractController
     }
 
     /**
-     * [Description for weekly]
-     * Retourne les données agrégés sur une semaine.
+     * Données agrégées sur une semaine.
      *
      * @return JsonResponse
      *
@@ -291,8 +279,7 @@ class ProfilingApiController extends AbstractController
     }
 
     /**
-     * [Description for monthlyAll]
-     * Retourne les données agrégés sur un mois.
+     * Données agrégées sur un mois.
      *
      * @return JsonResponse
      *
@@ -331,8 +318,7 @@ class ProfilingApiController extends AbstractController
     }
 
     /**
-     * [Description for users]
-     * Retourne les données agrégés par utilisateur.
+     * Données agrégées par utilisateur.
      *
      * @return JsonResponse
      *
@@ -371,8 +357,7 @@ class ProfilingApiController extends AbstractController
     }
 
     /**
-     * [Description for allPortefeuille]
-     * Retourne les données agrégés par portefeuille d'application.
+     * Données agrégées par portefeuille d'application.
      *
      * @return JsonResponse
      *

@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création AnomalieFixtures.
  * Contrat :
  *  - AnomalieKernelTest::testAnomalieCount : findBy(mavenKey) -> 3 lignes
  *  - AnomalieRepositoryTest::testSelectAnomalieByProjectName / testSelectAnomalie /

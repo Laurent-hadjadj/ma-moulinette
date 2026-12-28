@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description Portefeuille]
+ * Portefeuille de projets rattaché à un groupe fonctionnel (liste de maven_key).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -65,12 +65,9 @@ class Portefeuille
         max: 128,
         maxMessage: "Le nom du groupe fonctionnel ne peut pas dépasser 128 caractères."
     )]
-    /**
-     * MODIF 2026-06-03 : valeur par défaut pour éviter "must not be accessed before initialization"
-     * en PAGE_NEW EasyAdmin. */
+    /* Valeur par défaut pour éviter "must not be accessed before initialization" en PAGE_NEW EasyAdmin. */
     private string $groupeFonctionnel = '';
 
-    /* MODIF 2026-05-05 : alignement entité ↔ DDL. */
     /** @var array<int, string> */
     #[ORM\Column(
         name: 'liste',

@@ -1,0 +1,120 @@
+{# Modale "Double authentification (MFA)" - activation/désactivation en self-service, non obligatoire. #}
+{% if is_granted('ROLE_UTILISATEUR') %}
+  <dialog id="modal-mfa"
+    class="reveal small"
+    data-reveal
+    data-close-on-click="false"
+    data-animation-out="fade-out"
+    aria-labelledby="titre-modal-mfa"
+    aria-describedby="desc-modal-mfa"
+    data-mfa-enabled="{{ app.user.totpEnabled ? 1 : 0 }}">
+
+    <p class="show-for-sr">Appuyez sur la touche Échap pour fermer cette fenêtre.</p>
+    <header>
+      <h2 id="titre-modal-mfa" class="h3 claire-hand">
+        <span aria-hidden="true">🔐</span> Double authentification</h2>
+      <p id="desc-modal-mfa" class="show-for-sr">
+        Active ou désactive la double authentification (TOTP) sur ton compte.
+      </p>
+    </header>
+    <section>
+
+      {# --- Etat : MFA désactivé --- #}
+      <div id="mfa-etat-inactif">
+        <p class="open-sans">
+          La double authentification n'est pas activée sur ton compte. Une fois activée, une application
+          d'authentification (Google Authenticator, Authy…) te demandera un code à chaque connexion.
+        </p>
+        <button
+          id="bouton-mfa-demarrer"
+          class="button open-sans focus-dark-light"
+          type="button"
+        ><span aria-hidden="true">🛠️</span> Activer
+        </button>
+
+        <div id="mfa-enrolement" class="margin-top-2" hidden>
+          <p class="open-sans">
+            Scanne ce QR code avec ton application d'authentification, ou saisis la clé manuellement&nbsp;:
+          </p>
+          <div id="mfa-qr-code"></div>
+          <p class="open-sans">
+            <strong>Clé manuelle&nbsp;:</strong> <code id="mfa-cle-manuelle" class="color-noir"></code>
+          </p>
+          <div>
+            <label id="label-mfa-code-confirmation" for="mfa-code-confirmation-1" class="open-sans">
+              <span aria-hidden="true">ℹ️</span> Saisissez votre code d'authentification</label>
+            <optgroup id="mfa-code-confirmation" class="otp-group" role="group" aria-labelledby="label-mfa-code-confirmation">
+              <input id="mfa-code-confirmation-1" type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                autocomplete="one-time-code" aria-label="1er chiffre du code">
+              <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                aria-label="2e chiffre du code">
+              <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                aria-label="3e chiffre du code">
+              <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                aria-label="4e chiffre du code">
+              <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                aria-label="5e chiffre du code">
+              <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                aria-label="6e chiffre du code">
+            </optgroup>
+          </div>
+          <button
+            id="bouton-mfa-confirmer"
+            class="button open-sans focus-dark-light"
+            type="button"
+          ><span aria-hidden="true">✅</span> Confirmer
+          </button>
+        </div>
+      </div>
+
+      {# --- Etat : MFA activé --- #}
+      <div id="mfa-etat-actif" hidden>
+        <p class="open-sans">
+          <span aria-hidden="true">✅</span> La double authentification est activée sur ton compte.
+        </p>
+        <p class="open-sans">
+          Pour la désactiver, confirme avec un code de ton application d'authentification — jamais seulement ton mot de passe, qui pourrait être compromis.
+        </p>
+        <div>
+          <label id="label-mfa-desactiver-code" for="mfa-desactiver-code-1" class="open-sans">
+            <span aria-hidden="true">ℹ️</span> Saisissez votre code d'authentification</label>
+          <optgroup id="mfa-desactiver-code" class="otp-group" role="group" aria-labelledby="label-mfa-desactiver-code">
+            <input id="mfa-desactiver-code-1" type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+              autocomplete="one-time-code" aria-label="1er chiffre du code">
+            <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+              aria-label="2e chiffre du code">
+            <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+              aria-label="3e chiffre du code">
+            <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+              aria-label="4e chiffre du code">
+            <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+              aria-label="5e chiffre du code">
+            <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+              aria-label="6e chiffre du code">
+          </optgroup>
+        </div>
+        <button
+          id="bouton-mfa-desactiver"
+          class="button open-sans focus-dark-light"
+          type="button"
+        ><span aria-hidden="true">🗑️</span> Désactiver
+        </button>
+      </div>
+
+    </section>
+
+    <output id="mfa-message" class="open-sans text-justify"></output>
+
+    <footer class="grid-x grid-padding-x align-right margin-top-2">
+      <div class="cell shrink">
+        <button
+          id="bouton-fermer-mfa"
+          type="button"
+          class="button open-sans focus-dark-light"
+          aria-label="Fermer la fenêtre"
+        ><span aria-hidden="true">❌</span> Fermer
+        </button>
+      </div>
+    </footer>
+  </dialog>
+{% endif %}

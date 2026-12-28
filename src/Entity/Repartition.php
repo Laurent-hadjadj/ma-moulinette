@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description Repartition]
+ * Répartition des anomalies SonarQube par type et sévérité, snapshot courant par maven_key.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -762,7 +762,6 @@ class Repartition
     /**
      * Timestamp en milliseconde unique pour chaque analyse.
      */
-    /* MODIF 2026-05-07 : ajout Assert\PositiveOrZero. */
     #[ORM\Column(
         name: 'setup',
         type: Types::BIGINT,

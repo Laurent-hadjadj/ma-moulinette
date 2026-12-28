@@ -101,26 +101,41 @@ Deux firewalls sont configurés :
 | `api` | `^/api` | Contexte partagé avec `main` (session), erreurs gérées par `App\Security\ApiSecurityHandler` (retour JSON, pas de redirection HTML) |
 | `main` | `^/` | Formulaire de login + `App\Security\CustomAuthenticator` (authentification locale et LDAP, voir [Annuaire LDAP local](openldap-local.md)) |
 
-Le firewall `main` applique un throttling de connexion : **3 tentatives par tranche de 15 minutes**. `remember_me` est désactivé.
+Le firewall `main` applique un throttling de connexion : **3 tentatives par tranche de 15 minutes**. `remember_me` est désactivé. Un hook MFA (`two_factor:`, `scheb/2fa-bundle`) s'ajoute **après** une connexion réussie, indépendamment de `CustomAuthenticator` — seulement pour les comptes ayant activé le MFA (optionnel, voir [Double authentification (MFA)](../authentification/mfa.md)). Un `EventSubscriber` dédié (`MfaReenrollmentRequiredSubscriber`, sur `kernel.controller`) bloque en plus **toute** page tant qu'un ré-enrôlement MFA est exigé suite à une révocation par un gestionnaire (téléphone perdu) — un vrai garde-fou vérifié à chaque requête, contrairement au mécanisme `reset_password` qui n'est qu'une redirection ponctuelle au login.
 
 ## 🚦 Points d'accès (`access_control`)
 
 ```yaml
 access_control:
+    - { path: ^/logout, roles: PUBLIC_ACCESS }   # voir note ci-dessous (pare-feu lazy + 2FA en attente)
+    - { path: ^/2fa, role: IS_AUTHENTICATED_2FA_IN_PROGRESS }   # challenge MFA, voir ci-dessous
+
     - { path: ^/api/public/, roles: PUBLIC_ACCESS }
     - { path: ^/api/secure/dependency-check/, roles: PUBLIC_ACCESS }   # protégé par token bearer dédié
+    - { path: ^/api/secure/zap/, roles: PUBLIC_ACCESS }                # idem, ZapIngestTokenSubscriber
+    - { path: ^/api/secure/npm-audit/, roles: PUBLIC_ACCESS }          # idem, NpmAuditTokenSubscriber
     - { path: ^/api/secure/, roles: ROLE_UTILISATEUR }
+
     - { path: ^/login, roles: PUBLIC_ACCESS }
     - { path: ^/register, roles: PUBLIC_ACCESS }
     - { path: ^/welcome, roles: PUBLIC_ACCESS }
     - { path: ^/plan-du-site, roles: PUBLIC_ACCESS }
     - { path: ^/mention-legal, roles: PUBLIC_ACCESS }
     - { path: ^/donnees-personnelles, roles: PUBLIC_ACCESS }
+    - { path: ^/demo/indisponible, roles: PUBLIC_ACCESS }   # instance de démonstration
+
     - { path: ^/admin, roles: ROLE_UTILISATEUR }
     - { path: ^/, roles: ROLE_UTILISATEUR }
 ```
 
-`/api/secure/dependency-check/*` est publique **au sens Symfony** (`PUBLIC_ACCESS`) car son authentification ne repose pas sur une session utilisateur mais sur un token bearer vérifié par `DependencyCheckTokenSubscriber` — voir [Filtrage des appels API internes](../architecture/architecture-technique.md#-filtrage-des-appels-api-internes--apiclientheadersubscriber) pour le détail des deux mécanismes de sécurité API qui coexistent.
+`/api/secure/dependency-check/*`, `/api/secure/zap/*` et `/api/secure/npm-audit/*` sont publiques **au sens Symfony** (`PUBLIC_ACCESS`) car leur authentification ne repose pas sur une session utilisateur mais sur un token bearer dédié, vérifié par un event subscriber distinct par scanner (`DependencyCheckTokenSubscriber`, `ZapIngestTokenSubscriber`, `NpmAuditTokenSubscriber`) — voir [Filtrage des appels API internes](../architecture/architecture-technique.md#-filtrage-des-appels-api-internes--apiclientheadersubscriber) pour le détail des mécanismes de sécurité API qui coexistent.
+
+`IS_AUTHENTICATED_2FA_IN_PROGRESS` est un rôle virtuel posé par `scheb/2fa-bundle` : il n'autorise **que** la page de challenge MFA (`/2fa`), le temps que l'utilisateur saisisse son code — voir [Double authentification (MFA)](../authentification/mfa.md).
+
+`^/logout` en `PUBLIC_ACCESS` est nécessaire à cause d'une interaction entre le pare-feu `lazy` et le MFA en
+attente : dès qu'une route n'est pas `PUBLIC_ACCESS`, le pare-feu lazy force une évaluation immédiate d'`access_control`
+avant même de laisser une chance au gestionnaire de déconnexion de répondre — un `TwoFactorToken` (2FA en attente)
+n'ayant pas `ROLE_UTILISATEUR`, `/logout` était refusé et renvoyait sur `/2fa` au lieu de déconnecter.
 
 Au-delà de `ROLE_UTILISATEUR` (accès de base à toute page privée), certaines fonctionnalités exigent un rôle fonctionnel supplémentaire, vérifié au niveau du controller (`#[IsGranted(...)]` ou `$this->isGranted(...)`) :
 

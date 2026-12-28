@@ -16,8 +16,7 @@ declare(strict_types=1);
 namespace App\Util;
 
 /**
- * MODIF 2026-05-14 : mode de visualisation
- * partage par toutes les pages agrégées Dependency-Check.
+ * Mode de visualisation partagé par toutes les pages agrégées Dependency-Check.
  *
  *   - PROD : dernière version release stable par appli (RSSI / DSI)
  *   - DEV  : dernière version ingérée par appli (SNAPSHOTs inclus)
@@ -32,7 +31,6 @@ final class ScanViewMode
     public const DEFAULT = self::PROD;
 
     /**
-     * [Description for normalize]
      * Convertit un raw query param en mode valide. Default = PROD.
      *
      * @param string|null $raw
@@ -48,7 +46,6 @@ final class ScanViewMode
     }
 
     /**
-     * [Description for flagColumn]
      * Retourne le nom de la colonne SQL a utiliser pour filtrer
      * les scans selon le mode.
      *

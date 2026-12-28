@@ -22,28 +22,29 @@ use Symfony\Component\Asset\Packages;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
-use EasyCorp\Bundle\EasyAdminBundle\Config\{Crud, Filters};
+use EasyCorp\Bundle\EasyAdminBundle\Config\{Action, Actions, Crud, Filters};
+use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Field\{FormField, TextField, EmailField, AvatarField, ChoiceField, BooleanField, DateTimeField};
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
- * [Description UtilisateurCrudController]
+ * CRUD EasyAdmin de gestion des utilisateurs : rôles assignables selon le rôle de
+ * l'éditeur, groupes, et détection d'activité suspecte sur les changements de rôle.
  *
  * @extends AbstractCrudController<Utilisateur>
- * MODIF 2026-07-20 : restriction serveur manquante — seule la carte du
- * dashboard (home.html.twig, is_granted('ROLE_GESTIONNAIRE')) filtrait
- * l'accès. */
+ */
 #[IsGranted('ROLE_GESTIONNAIRE', message: 'Vous ne disposez pas des droits suffisants pour accéder à cette page.', statusCode: 403)]
 class UtilisateurCrudController extends AbstractCrudController
 {
     use AppUserAware;
 
     private static string $europeParis = 'Europe/Paris';
-    // MODIF 2026-05-26 : extraction des string literals dupliqués (S1192).
+    // Extraction du libellé dupliqué (règle SonarQube S1192).
     private const ROLE_LABEL_AUCUN_ACCES = 'Aucun accès';
 
     /**
-     * [Description for __construct]
+     * Injection des dépendances du contrôleur.
      *
      * @author      Laurent HADJADJ <laurent_h@me.com>
      * @copyright   Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -59,7 +60,7 @@ class UtilisateurCrudController extends AbstractCrudController
     ) {}
 
     /**
-     * [Description for getEntityFqcn]
+     * Entité gérée par ce CRUD EasyAdmin.
      *
      * @return string
      * @author      Laurent HADJADJ <laurent_h@me.com>
@@ -71,7 +72,7 @@ class UtilisateurCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for configureFilters]
+     * Filtres disponibles sur la liste.
      *
      * @param Filters $filters
      *
@@ -87,7 +88,7 @@ class UtilisateurCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for configureCrud]
+     * Titres des pages du CRUD.
      *
      * @param Crud $crud
      *
@@ -106,7 +107,26 @@ class UtilisateurCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for configureFields]
+     * Action de secours "Révoquer le MFA" - seule voie de récupération si
+     * l'utilisateur a perdu son téléphone (pas de codes de secours, décision
+     * assumée pour ce périmètre). Visible seulement si le MFA est actif.
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    public function configureActions(Actions $actions): Actions
+    {
+        $desactiverMfa = Action::new('desactiverMfa', 'Révoquer le MFA', 'fa fa-shield-alt')
+            ->linkToCrudAction('desactiverMfa')
+            ->displayIf(static fn (Utilisateur $utilisateur): bool => $utilisateur->isTotpAuthenticationEnabled());
+
+        return $actions
+            ->add(Crud::PAGE_INDEX, $desactiverMfa)
+            ->add(Crud::PAGE_DETAIL, $desactiverMfa);
+    }
+
+    /**
+     * Configuration et propriétés des champs du formulaire/liste.
      *
      * @param string $pageName
      *
@@ -152,20 +172,17 @@ class UtilisateurCrudController extends AbstractCrudController
 
         $entityInstance = null;
         $context = $this->getContext();
-        /**
-         * On récupère l’entité en cours d’édition pour adapter dynamiquement les champs
-         * en fonction de son état et du rôle de l’éditeur */
+        // Entité en cours d'édition, pour adapter dynamiquement les champs à son état
+        // et au rôle de l'éditeur.
         if ($context) {
             $entityInstance = $context->getEntity()->getInstance();
         }
 
         yield FormField::addColumn(6);
+        // Asset Mapper + Packages respecte le base path Symfony (X-Forwarded-Prefix du
+        // reverse proxy en prod), contrairement à une URL construite à la main.
         yield AvatarField::new('avatar')
             ->formatValue(
-                /**
-                 * Asset Mapper + Packages -> respecte le base path Symfony
-                 * (donc le X-Forwarded-Prefix injecte par le reverse proxy en prod).
-                 */
                 function ($callback, ?Utilisateur $utilisateur) {
                     $this->logger->debug('UtilisateurCrudController::configureFields - avatar - formatValue', [
                         'utilisateur' => $utilisateur?->getCourriel(),
@@ -178,10 +195,7 @@ class UtilisateurCrudController extends AbstractCrudController
             ->setFormTypeOption('disabled',  in_array($pageName, [Crud::PAGE_DETAIL, Crud::PAGE_EDIT], true))
             ->hideOnForm();
 
-        /**
-         * MODIF 2026-07-20 : 'disabled' retiré — champ calculé (getPersonne()),
-         * hideOnForm() le retire déjà des formulaires Créer/Modifier dans tous
-         * les cas, l'option précédente était donc morte et trompeuse. */
+        // Champ calculé (getPersonne()) : hideOnForm() suffit, pas besoin de 'disabled'.
         yield TextField::new('personne')
             ->hideOnForm();
 
@@ -212,11 +226,9 @@ class UtilisateurCrudController extends AbstractCrudController
                 $assignableRoles['Gestionnaire'] = 'ROLE_GESTIONNAIRE';
             }
 
-            /**
-             * MODIF 2026-11-26 : même principe pour les autres rôles sensibles
-             * (ROLE_BATCH/ROLE_ACTUATOR/ROLE_ACTIVITY/ROLE_SUPERVISION_CRON) -
-             * RoleManagerService::normalize() les préserve déjà côté serveur
-             * (régression trouvée le 26/11/2026). */
+            // Même principe pour les autres rôles sensibles (ROLE_BATCH/ROLE_ACTUATOR/
+            // ROLE_ACTIVITY/ROLE_SUPERVISION_CRON) : RoleManagerService::normalize() les
+            // préserve déjà côté serveur, le champ doit donc rester cohérent avec ça.
             if ($entityInstance) {
                 $sensiblesNonGestionnaire = [
                     'Batch' => 'ROLE_BATCH',
@@ -283,12 +295,10 @@ class UtilisateurCrudController extends AbstractCrudController
                     return ['disabled' => 'disabled'];
                 }
 
-                /**
-                 * MODIF 2026-11-26 : un éditeur sans ROLE_INTERNAL ne peut pas
-                 * retirer un rôle sensible déjà présent (RoleManagerService::
-                 * normalize() le restaurerait de toute façon) - case visible
-                 * et cochée, mais non interactive, pour ne pas laisser croire
-                 * qu'un décochage serait pris en compte. */
+                // Un éditeur sans ROLE_INTERNAL ne peut pas retirer un rôle sensible déjà présent
+                // (RoleManagerService::normalize() le restaurerait de toute façon) : case visible
+                // et cochée, mais non interactive, pour ne pas laisser croire qu'un décochage
+                // serait pris en compte.
                 if (
                     !$this->isGranted('ROLE_INTERNAL') &&
                     in_array($value, ['ROLE_BATCH', 'ROLE_ACTUATOR', 'ROLE_ACTIVITY', 'ROLE_SUPERVISION_CRON'], true) &&
@@ -311,12 +321,18 @@ class UtilisateurCrudController extends AbstractCrudController
 
         yield BooleanField::new('actif')->renderAsSwitch(false);
 
-        /** On récupère la liste des groupes utilisateurs */
+        // Lecture seule : l'activation/désactivation se fait en self-service par
+        // l'utilisateur (modale "Mes informations"), sauf révocation de secours
+        // ici (action "Révoquer le MFA") si l'utilisateur a perdu son téléphone.
+        yield BooleanField::new('totpEnabled')
+            ->setLabel('MFA (TOTP)')
+            ->renderAsSwitch(false)
+            ->setFormTypeOption('disabled', true);
+
         $sql = "SELECT groupe_utilisateur, description FROM ma_moulinette.groupe_utilisateur ORDER BY groupe_utilisateur ASC";
         $l = $this->emm->getConnection()->prepare($sql)->executeQuery();
         $result = $l->fetchAllAssociative();
 
-        /** si la table est vide */
         if (empty($result)) {
             $result = [["groupe_utilisateur" => "En attente", "description" => "Utilisateur en attente d’affectation."]];
         }
@@ -334,7 +350,6 @@ class UtilisateurCrudController extends AbstractCrudController
             ->setFormTypeOption('choice_translation_domain', false)
             ->setHelp('Sélectionne le groupe utilisateur.');
 
-        /** On récupère la liste des groupes fonctionnels */
         $sql = "SELECT groupe_fonctionnel, description FROM ma_moulinette.groupe_fonctionnel ORDER BY groupe_fonctionnel ASC";
         $l = $this->emm->getConnection()->prepare($sql)->executeQuery();
         $result = $l->fetchAllAssociative();
@@ -352,14 +367,9 @@ class UtilisateurCrudController extends AbstractCrudController
             $choices[$label] = $value['groupe_fonctionnel'];
         }
 
-        /**
-         * MODIF 07/11/2026 : BUG CORRIGÉ — champ unique utilisé pour la liste ET le
-         * formulaire, sortable par défaut sur la page d'index alors que la colonne
-         * Doctrine sous-jacente (liste_groupe_fonctionnel) est de type `json`,
-         * sans opérateur d'ordre en PostgreSQL : cliquer sur l'en-tête de
-         * colonne déclenchait "ERROR: could not identify an ordering operator for
-         * type json" (500). Scindé en index/formulaire, même pattern déjà en place
-         * pour `roles` (également Types::JSON) ci-dessus. */
+        // Scindé en index/formulaire (même pattern que `roles` ci-dessus) : la colonne
+        // Doctrine sous-jacente est de type `json`, sans opérateur d'ordre PostgreSQL —
+        // sortable par défaut sur un champ unique casserait le tri sur la page d'index.
         yield ChoiceField::new('listeGroupeFonctionnel')
             ->onlyOnIndex()
             ->setLabel('Groupe fonctionnel')
@@ -386,7 +396,8 @@ class UtilisateurCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for persistEntity]
+     * Mot de passe aléatoire temporaire (reset obligatoire), rôles normalisés et
+     * groupe_id résolu, à la création.
      *
      * @param EntityManagerInterface $em
      *
@@ -397,7 +408,6 @@ class UtilisateurCrudController extends AbstractCrudController
      */
     public function persistEntity(EntityManagerInterface $em, $entityInstance): void
     {
-        /* MODIF 2026-05-07 : guard instanceof. */
         // @phpstan-ignore-next-line instanceof.alwaysTrue (garde défensive EasyAdmin)
         if (!$entityInstance instanceof Utilisateur) {
             return;
@@ -415,7 +425,7 @@ class UtilisateurCrudController extends AbstractCrudController
 
         $roles = $this->roleManager->normalize(
             $entityInstance->getRoles(),
-            [], // nouveau user = pas d'ancien rôle
+            [], // nouvel utilisateur = pas d'ancien rôle
             $entityInstance,
             $this->appUser()
         );
@@ -443,7 +453,8 @@ class UtilisateurCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for updateEntity]
+     * Normalise les rôles soumis, journalise tout changement de rôle/statut actif
+     * et répercute le groupe, à la modification.
      *
      * @param EntityManagerInterface $em
      *
@@ -454,7 +465,6 @@ class UtilisateurCrudController extends AbstractCrudController
      */
     public function updateEntity(EntityManagerInterface $em, $entityInstance): void
     {
-        /* MODIF 2026-05-07 : guard instanceof. */
         // @phpstan-ignore-next-line instanceof.alwaysTrue (garde défensive EasyAdmin)
         if (!$entityInstance instanceof Utilisateur) {
             return;
@@ -462,23 +472,19 @@ class UtilisateurCrudController extends AbstractCrudController
 
         $conn = $this->emm->getConnection();
 
-        /** Récupération sécurisée */
-        // On récupère les rôles ET le statut actif actuels de l'utilisateur depuis la base
-        // de données (pas depuis $entityInstance, qui reflète déjà les valeurs soumises par
-        // le formulaire à ce stade) pour éviter les manipulations malveillantes ET pour que
-        // le journal des rôles conserve les vraies valeurs "avant".
+        // Rôles et statut actif lus en base (pas depuis $entityInstance, qui reflète déjà les
+        // valeurs soumises par le formulaire) : évite les manipulations malveillantes et garde
+        // les vraies valeurs "avant" pour le journal des rôles.
         $result = $conn->fetchAssociative(
             "SELECT roles, actif FROM ma_moulinette.utilisateur WHERE courriel = :courriel LIMIT 1",
             ['courriel' => $entityInstance->getCourriel()]
         );
 
-        // Si l’utilisateur n’existe pas ou n’a pas de rôles, on considère qu’il n’a que ROLE_NONE
         $currentRoles = json_decode($result['roles'] ?? '', true) ?: [];
 
         $oldRoles = $currentRoles;
         $oldActive = (bool) ($result['actif'] ?? false);
 
-        /** NORMALISATION CENTRALISÉE */
         $newRoles = $this->roleManager->normalize(
             $entityInstance->getRoles(),
             $currentRoles,
@@ -491,7 +497,7 @@ class UtilisateurCrudController extends AbstractCrudController
 
         $newActive = $entityInstance->isActif();
 
-        // si les rôles ou le statut actif ont changé, on log l’événement avant de mettre à jour l’entité pour conserver les anciennes valeurs dans le log
+        // Loggé avant la mise à jour de l'entité, pour conserver les anciennes valeurs.
         if ($oldRoles !== $newRoles || $oldActive !== $newActive) {
             $this->roleLogger->log(
                 $entityInstance,
@@ -507,23 +513,20 @@ class UtilisateurCrudController extends AbstractCrudController
         $entityInstance->setRoles($newRoles);
         $groupe_utilisateur = $entityInstance->getGroupeUtilisateur();
 
-        // On récupère le groupe_id à partir du groupe_utilisateur
         $groupeId = $conn->fetchOne(
             "SELECT groupe_id FROM ma_moulinette.groupe_utilisateur WHERE groupe_utilisateur = :groupe LIMIT 1",
             ['groupe' => $groupe_utilisateur]
         );
         $entityInstance->setGroupeId($groupeId);
 
-        // si aucun groupe utilisateur n’est sélectionné, on met "Aucun" par défaut pour éviter les incohérences
+        // Défaut "Aucun" si aucun groupe utilisateur sélectionné, pour éviter les incohérences.
         if (empty($entityInstance->getGroupeUtilisateur())) {
             $entityInstance->setGroupeUtilisateur('Aucun');
         }
-        // si  aucun groupe fonctionnel n'est sélectionné, on met une liste vide par défaut pour éviter les incohérences
         $entityInstance->setListeGroupeFonctionnel(
             $entityInstance->getListeGroupeFonctionnel()
         );
 
-        // On met à jour la date de modification à chaque mise à jour de l’entité
         $entityInstance->setDateModification(
             new \DateTime('now', new \DateTimeZone(self::$europeParis))
         );
@@ -532,8 +535,6 @@ class UtilisateurCrudController extends AbstractCrudController
     }
 
     /**
-     * [Description for deleteEntity]
-     *
      * Empêche un gestionnaire de supprimer son propre compte depuis ce CRUD.
      *
      * une fois la ligne supprimée en base, la session en cours reste
@@ -551,7 +552,6 @@ class UtilisateurCrudController extends AbstractCrudController
      */
     public function deleteEntity(EntityManagerInterface $em, $entityInstance): void
     {
-        /* MODIF 2026-05-07 : guard instanceof. */
         // @phpstan-ignore-next-line instanceof.alwaysTrue (garde défensive EasyAdmin)
         if (!$entityInstance instanceof Utilisateur) {
             return;
@@ -563,5 +563,39 @@ class UtilisateurCrudController extends AbstractCrudController
         }
 
         parent::deleteEntity($em, $entityInstance);
+    }
+
+    /**
+     * Révoque le MFA d'un utilisateur bloqué (téléphone perdu) - action de
+     * secours. Marque le compte pour un ré-enrôlement obligatoire (nouveau QR
+     * code) à la prochaine connexion, cf. MfaReenrollmentRequiredSubscriber.
+     *
+     * @param AdminContext<Utilisateur> $context
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    public function desactiverMfa(AdminContext $context): RedirectResponse
+    {
+        $utilisateur = $context->getEntity()->getInstance();
+        if (!$utilisateur instanceof Utilisateur) {
+            throw $this->createNotFoundException();
+        }
+
+        $utilisateur->setTotpSecret(null)->setTotpEnabled(false)->setMfaReenrollmentRequired(true);
+        $this->emm->flush();
+
+        $this->logger->warning('[Admin][Utilisateur] ⚠️ MFA désactivé par un administrateur (récupération).', [
+            'utilisateur' => $utilisateur->getCourriel(),
+            'admin' => $this->appUser()->getCourriel(),
+        ]);
+
+        $this->addFlash('success', "✅ MFA révoqué pour {$utilisateur->getCourriel()} - un ré-enrôlement (nouveau QR code) sera exigé à sa prochaine connexion.");
+
+        $referer = $context->getRequest()->headers->get('referer');
+
+        return $referer !== null
+            ? $this->redirect($referer)
+            : $this->redirectToRoute('admin', ['crudControllerFqcn' => self::class, 'crudAction' => Crud::PAGE_INDEX]);
     }
 }

@@ -14,13 +14,12 @@
 namespace App\Service;
 
 /**
- * [Description ExtractName]
+ * Extrait le nom lisible d'un projet à partir de sa clé Maven (groupId:artifactId).
  */
 class ExtractName
 {
 
     /**
-     * [Description for extractNameFromMavenKey]
      * Extraction du nom du projet depuis une mavenKey
      *
      * @return string

@@ -19,7 +19,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\Portefeuille;
 
 /**
- * [Description ListeProjetPortefeuilleService]
+ * Liste les projets d'un portefeuille filtrés par groupe fonctionnel.
  */
 class ListeProjetPortefeuilleService
 {
@@ -32,7 +32,6 @@ class ListeProjetPortefeuilleService
     ) {}
 
     /**
-     * [Description for listeProjet]
      * Récupère la liste des projets depuis un portefeuille de projets.
      *
      * @param string $portefeuille

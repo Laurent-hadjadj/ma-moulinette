@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-17 : fixtures pour clean_code.
  * Contrat :
  *  - CleanCodeRepositoryTest::testSelectCleanCode  : findBy(mavenKey) → 1 ligne (LIMIT 1)
  *  - CleanCodeRepositoryTest::testDeleteCleanCodeMavenKey : présence de lignes pour la mavenKey

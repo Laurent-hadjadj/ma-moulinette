@@ -23,25 +23,19 @@ use App\Entity\{InformationProjet, Anomalie, AnomalieDetails, Mesures, NoSonar, 
 use App\Service\IsValideMavenKey;
 
 /**
- * [Description ApiPeintureController]
+ * API de peinture : relit les tables déjà alimentées par une collecte antérieure
+ * (aucun appel SonarQube) pour afficher la page Projet.
  */
 class ApiPeintureController extends AbstractController
 {
     use AppUserAware;
 
-    /**
-     * [Description for __construct]
-     *
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
     public function __construct(
         private EntityManagerInterface $em,
         private IsValideMavenKey $isValideMavenKey,
         private LoggerInterface $logger,
     ) {}
 
-    /** Définition des constantes */
     private static string $erreur400 = "La requête est incorrecte (Erreur 400).";
     private static string $erreur404 = "Je n'ai pas trouvé les données. Vous devez lancer une collecte (Erreur 404).";
     private static string $loggerE400 = "[Collecte-Peinture] ❌ Requête mal formée : maven_key manquant ou invalide.";
@@ -49,7 +43,6 @@ class ApiPeintureController extends AbstractController
     private static string $noData = 'Pas de données disponibles pour ce projet. Vous devez lancer une collecte.';
 
     /**
-     * [Description for calculNoteHotspot]
      * retourne la note A, B, C, D ou E en fonction du ratio SonarQube.
      *
      * @param int $toReview
@@ -85,7 +78,7 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for vulnerabilityProbability]
+     * Répartit les hotspots par niveau de probabilité (1=high, 2=medium, 3=low).
      *
      * @param array<int, array{niveau: string, hotspot: mixed}> $niveaux
      *
@@ -121,8 +114,6 @@ class ApiPeintureController extends AbstractController
 
 
     /**
-     * [Description for peintureProjetVersion]
-     *
      * Récupère les informations sur le projet : type de version, dernière version, date de l'audit
      *
      * @param Request $request
@@ -137,13 +128,10 @@ class ApiPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/version");
 
-        /** On instancie l'entityRepository */
         $informationProjetRepos = $this->em->getRepository(InformationProjet::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -157,10 +145,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, [
@@ -219,8 +205,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetRci]
-     *
      * Récupère les mesures RCi de la table.
      *
      * @param Request $request
@@ -235,13 +219,10 @@ class ApiPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/rci");
 
-        /** On instancie l'entityRepository */
         $rciRepos = $this->em->getRepository(Rci::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -255,10 +236,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, [
@@ -333,8 +312,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetEcoConception]
-     *
      * Récupère l'Empreinte Écologique (plugins SonarQube Creedengo) de la table.
      *
      * @param Request $request
@@ -349,13 +326,10 @@ class ApiPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/eco-conception");
 
-        /** On instancie l'entityRepository */
         $ecoConceptionRepos = $this->em->getRepository(EcoConception::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -369,10 +343,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, [
@@ -437,8 +409,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetAccessibility]
-     *
      * Récupère l'Accessibilité (tag SonarQube `accessibility`) de la table.
      *
      * @param Request $request
@@ -453,13 +423,10 @@ class ApiPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/accessibility");
 
-        /** On instancie l'entityRepository */
         $accessibilityRepos = $this->em->getRepository(Accessibility::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -473,10 +440,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, [
@@ -541,8 +506,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetMesures]
-     *
      * Récupère les informations sur le projet : type de version, dernière version,
      * date de l'audit
      *
@@ -558,13 +521,10 @@ class ApiPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/mesures");
 
-        /** On instancie l'entityRepository */
         $mesuresRepos = $this->em->getRepository(Mesures::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data
@@ -578,10 +538,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, [
@@ -596,14 +554,6 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /**
-         * MODIF 2026-05-04 :
-         *   1. Renommage variable locale $request → $result (le paramètre $request était écrasé,
-         *      anti-pattern déjà corrigé sur ApiSuiviController).
-         *   2. Ajout d'un guard sur $result['mesures'] === false : fetchAssociative() renvoie false
-         *      quand 0 ligne, ce qui causait "Trying to access array offset on false" plus bas.
-         *   3. Type 'error' → 'error' (cohérence pattern). */
-        /** On récupère la dernière version et sa date de publication */
         $map = ['maven_key' => $maven_key];
         $result = $mesuresRepos->selectMesuresVersionLast($map);
         if ($result['code'] !== 200) {
@@ -622,6 +572,7 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
+        // fetchAssociative() renvoie false quand 0 ligne, pas une entrée vide.
         if ($result['mesures'] === false || $result['mesures'] === null) {
             $this->logger->warning('[Collecte-Peinture] ⚠️ Aucune mesure trouvée pour ce projet.', [
                 'maven_key' => $maven_key,
@@ -761,8 +712,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for aggregateNoSonarByRule]
-     *
      * Mappe le résultat de selectNoSonarRuleGroupByRule (liste de [rule, total])
      * vers l'array attendu par window.peintureData -> historique.
      *
@@ -814,7 +763,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for aggregateTodoByRule]
      * Mappe le résultat de selectTodoRuleGroupByRule (liste de [rule, total])
      * vers l'array attendu pour window.peintureData -> historique.
      *
@@ -863,8 +811,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetAnomalie]
-     *
      * Récupère les informations sur la dette technique et les anomalies
      *
      * @param Request $request
@@ -879,13 +825,10 @@ class ApiPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/anomalie");
 
-        /** On instancie l'entityRepository */
         $anomalieRepos = $this->em->getRepository(Anomalie::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -898,10 +841,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, [
@@ -919,7 +860,6 @@ class ApiPeintureController extends AbstractController
         /** On récupère la dernière version et sa date de publication */
         $map = ['maven_key' => $maven_key];
         $anomalie = $anomalieRepos->selectAnomalie($map);
-        /* MODIF 2026-05-04 : ajout logger->error + alignement pattern. */
         if ($anomalie['code'] !== 200) {
             $this->logger->error('[Collecte-Peinture] ❌ Échec de la requête selectAnomalie.', [
                 'code' => $anomalie['code'],
@@ -1016,11 +956,7 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for computeDeltas]
-     *
-     * MODIF 2026-05-15 : endpoint drill-down loggers.
-     *
-     * Retourne 4 datasets pour la page projet et sa modale :
+     * Endpoint drill-down loggers. Retourne 4 datasets pour la page projet et sa modale :
      *   - breakdown_level     : nb par niveau (info/warn/error/debug)
      *   - breakdown_framework : nb par framework (SLF4J / Commons Logging / "—")
      *   - breakdown_matrix    : nb par (level, framework) — pour charts empilés
@@ -1071,9 +1007,8 @@ class ApiPeintureController extends AbstractController
         $byFramework = $detailsRepos->countByMavenKeyGroupedByFramework($maven_key);
         $byMatrix    = $detailsRepos->countByMavenKeyGroupedByLevelAndFramework($maven_key);
         $details     = $detailsRepos->selectByMavenKey($maven_key);
-        // En cas d’échec d'une des 4 queries on log + on remonte des listes vides
-        // (page projet doit rester affichable meme sans drill-down).
-        /* MODIF 2026-05-20 : clé 'code' garantie par le type de retour de tous les repos. */
+        // En cas d'échec d'une des 4 queries on log + on remonte des listes vides
+        // (page projet doit rester affichable même sans drill-down).
         foreach ([$byLevel, $byFramework, $byMatrix, $details] as $r) {
             if ($r['code'] !== 200) {
                 $this->logger->error('[Collecte-Peinture] ❌ Échec lecture logger_details.', [
@@ -1095,8 +1030,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetAnomalieDetails]
-     *
      * Récupère le détails des anomalies pour chaque type
      *
      * @param Request $request
@@ -1112,13 +1045,10 @@ class ApiPeintureController extends AbstractController
 
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/anomalie/details");
 
-        /** On instancie l'entityRepository */
         $anomalieDetailsRepos = $this->em->getRepository(AnomalieDetails::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -1132,10 +1062,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, [
@@ -1248,8 +1176,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetHotspots]
-     *
      * Récupère les hotspots du projet
      *
      * @param Request $request
@@ -1264,13 +1190,10 @@ class ApiPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/hotspots");
 
-        /** On instancie l'entityRepository */
         $hotspotsRepos = $this->em->getRepository(Hotspots::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'payload' => $data ?? self::$noData
@@ -1284,10 +1207,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, [
@@ -1305,7 +1226,6 @@ class ApiPeintureController extends AbstractController
         /** On compte le nombre de hotspot au statut TO_REVIEW */
         $map = ['maven_key' => $maven_key, 'status' => 'TO_REVIEW'];
         $toReview = $hotspotsRepos->countHotspotsStatus($map);
-        /* MODIF 2026-05-04 : ajout logger->error + alignement pattern. */
         if ($toReview['code'] !== 200) {
             $this->logger->error('[Collecte-Peinture] ❌ Échec de la requête countHotspotsStatus (TO_REVIEW).', [
                 'code' => $toReview['code'],
@@ -1324,7 +1244,6 @@ class ApiPeintureController extends AbstractController
         /** On compte le nombre de hotspot au statut REVIEWED */
         $map = ['maven_key' => $maven_key, 'status' => 'REVIEWED'];
         $reviewed = $hotspotsRepos->countHotspotsStatus($map);
-        /* MODIF 2026-05-04 : ajout logger->error + alignement pattern. */
         if ($reviewed['code'] !== 200) {
             $this->logger->error('[Collecte-Peinture] ❌ Échec de la requête countHotspotsStatus (REVIEWED).', [
                 'code' => $reviewed['code'],
@@ -1357,8 +1276,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetHotspotsDetails]
-     *
      * Récupère le détails des hotspots du projet
      *
      * @param Request $request
@@ -1373,13 +1290,10 @@ class ApiPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/hotspots/details");
 
-        /** On instancie l'entityRepository */
         $hotspotsRepos = $this->em->getRepository(Hotspots::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'data' => $request->getContent()
@@ -1393,10 +1307,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, [
@@ -1414,7 +1326,6 @@ class ApiPeintureController extends AbstractController
         /** retourne une liste par niveau (1,2,3) du nombre de hotspot à vérifier */
         $map = ['maven_key' => $maven_key, 'status' => 'TO_REVIEW'];
         $getToReview = $hotspotsRepos->selectHotspotsByNiveau($map);
-        /* MODIF 2026-05-04 : ajout logger->error + alignement pattern. */
         if ($getToReview['code'] !== 200) {
             $this->logger->error('[Collecte-Peinture] ❌ Échec de la requête selectHotspotsByNiveau (TO_REVIEW).', [
                 'code' => $getToReview['code'],
@@ -1432,7 +1343,6 @@ class ApiPeintureController extends AbstractController
 
         $map = ['maven_key' => $maven_key, 'status' => 'REVIEWED'];
         $getReviewed = $hotspotsRepos->selectHotspotsByNiveau($map);
-        /* MODIF 2026-05-04 : ajout logger->error + alignement pattern. */
         if ($getReviewed['code'] !== 200) {
             $this->logger->error('[Collecte-Peinture] ❌ Échec de la requête selectHotspotsByNiveau (REVIEWED).', [
                 'code' => $getReviewed['code'],
@@ -1468,8 +1378,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetNoSonar]
-     *
      * Récupère les exclusions noSonar et suppressWarning pour Java
      *
      * @param Request $request
@@ -1484,13 +1392,10 @@ class ApiPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/nosonar");
 
-        /** On instancie l'entityRepository */
         $noSonarRepos = $this->em->getRepository(NoSonar::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'data' => $request->getContent()
@@ -1504,10 +1409,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, [
@@ -1527,7 +1430,6 @@ class ApiPeintureController extends AbstractController
 
         /** On revoie une liste avec la rule ["java:NoSonar",  "java:S1309"] et le total */
         $rules = $noSonarRepos->selectNoSonarRuleGroupByRule($map);
-        /* MODIF 2026-05-04 : ajout logger->error + alignement pattern. */
         if ($rules['code'] !== 200) {
             $this->logger->error('[Collecte-Peinture] ❌ Échec de la requête selectNoSonarRuleGroupByRule.', [
                 'code' => $rules['code'],
@@ -1610,8 +1512,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetTodo]
-     *
      * Récupère les tags to do pour : java, js, ts, html et xml
      *
      * @param Request $request
@@ -1626,13 +1526,10 @@ class ApiPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/todo");
 
-        /** On instancie l'entityRepository */
         $todoRepos = $this->em->getRepository(Todo::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'data' => $request->getContent()
@@ -1646,10 +1543,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, ['maven_key' => $maven_key]);
@@ -1665,7 +1560,6 @@ class ApiPeintureController extends AbstractController
         /** On récupère la liste des to do pour le projet. */
         $map = ['maven_key' => $maven_key];
         $rules = $todoRepos->selectTodoRuleGroupByRule($map);
-        /* MODIF 2026-05-04 : ajout logger->error + alignement pattern. */
         if ($rules['code'] !== 200) {
             $this->logger->error('[Collecte-Peinture] ❌ Échec de la requête selectTodoRuleGroupByRule.', [
                 'code' => $rules['code'],
@@ -1725,11 +1619,7 @@ class ApiPeintureController extends AbstractController
 
         /** On récupère la liste détaillée. */
         $map = ['maven_key' => $maven_key];
-        $details = $todoRepos->selectTodoComponentOrderByRule($map);
-        /**
-         * MODIF 2026-05-04 : ajout logger->error + alignement pattern.
-         * Bug corrigé au passage : le message utilisait $rules['code'] au lieu de $details['code']. */
-        if ($details['code'] !== 200) {
+        $details = $todoRepos->selectTodoComponentOrderByRule($map);        if ($details['code'] !== 200) {
             $this->logger->error('[Collecte-Peinture] ❌ Échec de la requête selectTodoComponentOrderByRule.', [
                 'code' => $details['code'],
                 'erreur' => $details['erreur'] ?? self::$noData,
@@ -1763,7 +1653,7 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetLogger]
+     * Récupère la répartition des logs applicatifs par niveau (info/warn/error/debug).
      *
      * @param Request $request
      *
@@ -1777,13 +1667,10 @@ class ApiPeintureController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/peinture/projet/logger");
 
-        /** On instancie l'entityRepository */
         $loggerRepository = $this->em->getRepository(Logger::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        // Vérification de la validité du corps de la requête
         if ($data === null || !property_exists($data, 'maven_key')) {
             $this->logger->error(self::$loggerE400, [
                 'data' => $request->getContent()
@@ -1797,10 +1684,8 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On nettoie la clé */
         $maven_key = htmlspecialchars($data->maven_key, ENT_QUOTES, 'UTF-8');
 
-        /** On regarde si le projet existe */
         $isValide = $this->isValideMavenKey->isValideInformation($maven_key);
         if ($isValide['code'] === 404) {
             $this->logger->warning(self::$loggerE404, ['maven_key' => $maven_key]);
@@ -1816,7 +1701,6 @@ class ApiPeintureController extends AbstractController
         /** On récupère la liste des règles et leur nombre pour un projet. */
         $map = ['maven_key' => $maven_key];
         $logger = $loggerRepository->selectLogger($map);
-        /* MODIF 2026-05-04 : ajout logger->error + alignement pattern. */
         if ($logger['code'] !== 200) {
             $this->logger->error('[Collecte-Peinture] ❌ Échec de la requête selectLogger.', [
                 'code' => $logger['code'],
@@ -1831,10 +1715,9 @@ class ApiPeintureController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /**
-         * MODIF 2026-05-04 : sentinel -1 → null. `null` signifie "pas de données" (plugin SonarQube
-         * logger inactif sur ce projet), différent de `0` qui signifie "0 logger collecté".
-         * Le frontend (displayHelper.displayNumber) affiche '-' pour null et '0' pour 0. */
+        // `null` signifie "pas de données" (plugin SonarQube logger inactif sur ce projet), différent
+        // de `0` qui signifie "0 logger collecté" — le frontend (displayHelper.displayNumber) affiche
+        // '-' pour null et '0' pour 0.
         $loggerInfo = $loggerWarn = $loggerError = $loggerDebug = $total = null;
         $loggerInfoPct = $loggerWarnPct = $loggerErrorPct = $loggerDebugPct = null;
 
@@ -1844,10 +1727,8 @@ class ApiPeintureController extends AbstractController
             $loggerError = $logger['liste']['logger_error'] ?? 0;
             $loggerDebug = $logger['liste']['logger_debug'] ?? 0;
 
-            /** Calcul la somme des loggers */
             $total = (int) $loggerInfo + (int) $loggerWarn + (int) $loggerError + (int) $loggerDebug;
 
-            /* Calcul de la répartition en pourcentage pour chaque niveau de logger. */
             $loggerInfoPct = $total > 0 ? round(($loggerInfo / $total) * 100, 2) : 0;
             $loggerWarnPct = $total > 0 ? round(($loggerWarn / $total) * 100, 2) : 0;
             $loggerErrorPct = $total > 0 ? round(($loggerError / $total) * 100, 2) : 0;
@@ -1869,8 +1750,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for peintureProjetActuator]
-     *
      * Lit le dernier JSON actuator_info connu (colonne historique.actuator_info)
      * pour peindre la pastille + la modale Actuator de la page Projet.
      *
@@ -1956,8 +1835,6 @@ class ApiPeintureController extends AbstractController
     }
 
     /**
-     * [Description for parseLanguageDistribution]
-     *
      * Parse la valeur de ncloc_language_distribution de SonarQube.
      * Formats acceptes :
      *   - SonarQube 2026 :  "java=1234;ruby=56;xml=12"  (equal + semicolon)

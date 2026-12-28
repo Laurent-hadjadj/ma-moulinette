@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : creation ProfilesFixtures.
  * Contrat : 2 profils Quality SonarQube afin de satisfaire ProfilesKernelTest
  * (findOneBy languageName=css : 1 résultat ; findOneBy referentialDefault=true : 1 resultat)
  * et ProfilesRepositoryTest (countProfiles/selectProfiles avec « true|false » et « css|null »

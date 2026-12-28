@@ -20,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description ProfilingController]
+ * Page /traitement/profiling : dashboard de profiling (rôle BATCH requis).
  */
 class ProfilingController extends AbstractController
 {
@@ -46,7 +46,7 @@ class ProfilingController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes (gabarit, logo, version).
      *
      * @return array<int|string, mixed>
      *
@@ -67,9 +67,8 @@ class ProfilingController extends AbstractController
     }
 
     /**
-     * [Description for profiling]
-     * Page principale du dashboard Profiling.
-     * Le JS côté client interroge les endpoints /api/profiling/* pour charger les données.
+     * Page principale du dashboard Profiling. Le JS côté client interroge
+     * les endpoints /api/profiling/* pour charger les données.
      *
      * @return Response
      *
@@ -83,7 +82,6 @@ class ProfilingController extends AbstractController
 
         $render = $this->genericRender();
 
-        /** On vérifie que l'utilisateur a le ROLE_BATCH pour voir cette page. */
         if (!$this->isGranted('ROLE_BATCH')) {
             $this->addFlash('notice', [
                 'type' => 'warning',

@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-06-09 : fixtures UserAgentAnalysis pour tests intégration.
  * Contrat UserAgentAnalysisRepositoryTest :
  *  - 1 analyse desktop / Windows / Chrome (non-bot)
  *  - 1 analyse smartphone / Android / Chrome (non-bot)

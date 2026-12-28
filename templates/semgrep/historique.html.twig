@@ -109,7 +109,7 @@
         <form method="GET" action="{{ path('semgrep_historique', {'group': project_group, 'artifact': project_artifact}) }}" class="margin-bottom-1">
             <div class="display-flex gap-05 flex-align-items-center dc-checkbox-row-height">
                 <input type="checkbox" id="show-no-change" name="show_no_change" value="1"
-                    {{ show_no_change ? 'checked' : '' }} onchange="this.form.submit()"
+                    {{ show_no_change ? 'checked' : '' }}
                     class="margin-bottom-0">
                 <label for="show-no-change" class="open-sans margin-bottom-0 cursor-pointer">
                     Voir le détail de tous les rapports <span class="badge-level badge-level-non-classe">Y COMPRIS SANS CHANGEMENT</span>

@@ -17,8 +17,8 @@ namespace App\Tests\Unit\Controller\Accueil;
 
 use App\Controller\Accueil\ApiAccueilController;
 use App\Entity\{ListeProjet, Properties};
-use App\Repository\{ListeProjetRepository, PropertiesRepository};
-use App\Service\{ClientService, UrlBuilderService};
+use App\Repository\{CodeApplicationRepository, ListeProjetRepository, PropertiesRepository};
+use App\Service\{ClientService, CodeApplicationJsonExporter, UrlBuilderService};
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -37,6 +37,8 @@ class ApiAccueilControllerTest extends TestCase
     /** @var UrlBuilderService&MockObject */        private MockObject $urlBuilder;
     /** @var ListeProjetRepository&MockObject */    private MockObject $listeProjetRepo;
     /** @var PropertiesRepository&MockObject */     private MockObject $propertiesRepo;
+    /** @var CodeApplicationRepository&MockObject */ private MockObject $codeApplicationRepo;
+    /** @var CodeApplicationJsonExporter&MockObject */ private MockObject $codeApplicationJsonExporter;
     /** @var ParameterBagInterface&MockObject */    private MockObject $params;
 
     private ApiAccueilController $controller;
@@ -49,6 +51,8 @@ class ApiAccueilControllerTest extends TestCase
         $this->urlBuilder = $this->createMock(UrlBuilderService::class);
         $this->listeProjetRepo = $this->createMock(ListeProjetRepository::class);
         $this->propertiesRepo = $this->createMock(PropertiesRepository::class);
+        $this->codeApplicationRepo = $this->createMock(CodeApplicationRepository::class);
+        $this->codeApplicationJsonExporter = $this->createMock(CodeApplicationJsonExporter::class);
         $this->params = $this->createMock(ParameterBagInterface::class);
 
         $this->em->method('getRepository')->willReturnMap([
@@ -67,7 +71,7 @@ class ApiAccueilControllerTest extends TestCase
             ['parameter_bag', 1, $this->params],
         ]);
 
-        $this->controller = new ApiAccueilController($this->client, $this->logger, $this->em, $this->urlBuilder);
+        $this->controller = new ApiAccueilController($this->client, $this->logger, $this->em, $this->urlBuilder, $this->codeApplicationRepo, $this->codeApplicationJsonExporter);
         $this->controller->setContainer($container);
     }
 
@@ -155,6 +159,8 @@ class ApiAccueilControllerTest extends TestCase
         ]);
         $this->listeProjetRepo->method('deleteListeProjet')->willReturn(['code' => 200]);
         $this->propertiesRepo->method('updatePropertiesProjet')->willReturn(['code' => 200]);
+        $this->codeApplicationRepo->method('syncFromListeProjetTags')
+            ->willReturn(['code' => 200, 'nb_modifies' => 0, 'erreur' => '']);
 
         $this->em->expects($this->once())->method('persist');
 
@@ -165,6 +171,50 @@ class ApiAccueilControllerTest extends TestCase
         $this->assertSame(1, $data['nombre']);
         $this->assertSame(1, $data['public']);
         $this->assertSame(0, $data['private']);
+    }
+
+    public function testAccueilProjetListeExportsJsonWhenSyncChangesRows(): void
+    {
+        $this->client->method('httpSonarQube')->willReturn([
+            'code' => 200,
+            'json' => ['components' => [
+                ['key' => 'fr.ma-moulinette:ma-moulinette', 'name' => 'App', 'tags' => ['TeamA', 'code-metier'], 'visibility' => 'public'],
+            ]],
+        ]);
+        $this->listeProjetRepo->method('deleteListeProjet')->willReturn(['code' => 200]);
+        $this->propertiesRepo->method('updatePropertiesProjet')->willReturn(['code' => 200]);
+        $this->codeApplicationRepo->method('syncFromListeProjetTags')
+            ->willReturn(['code' => 200, 'nb_modifies' => 1, 'erreur' => '']);
+
+        $this->codeApplicationJsonExporter->expects($this->once())
+            ->method('export')
+            ->willReturn(['code' => 200, 'erreur' => '']);
+
+        $response = $this->controller->accueilProjetListe();
+        $data = json_decode((string) $response->getContent(), true);
+
+        $this->assertSame(200, $data['code']);
+    }
+
+    public function testAccueilProjetListeSkipsJsonExportWhenSyncChangesNothing(): void
+    {
+        $this->client->method('httpSonarQube')->willReturn([
+            'code' => 200,
+            'json' => ['components' => [
+                ['key' => 'fr.ma-moulinette:ma-moulinette', 'name' => 'App', 'tags' => ['TeamA'], 'visibility' => 'public'],
+            ]],
+        ]);
+        $this->listeProjetRepo->method('deleteListeProjet')->willReturn(['code' => 200]);
+        $this->propertiesRepo->method('updatePropertiesProjet')->willReturn(['code' => 200]);
+        $this->codeApplicationRepo->method('syncFromListeProjetTags')
+            ->willReturn(['code' => 200, 'nb_modifies' => 0, 'erreur' => '']);
+
+        $this->codeApplicationJsonExporter->expects($this->never())->method('export');
+
+        $response = $this->controller->accueilProjetListe();
+        $data = json_decode((string) $response->getContent(), true);
+
+        $this->assertSame(200, $data['code']);
     }
 
     public function testAccueilProjetListeReturnsErrorWhenUpdateFails(): void

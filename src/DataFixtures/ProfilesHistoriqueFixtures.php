@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : creation ProfilesHistoriqueFixtures.
  * Contrat : 1 ligne avec language=java pour satisfaire
  * ProfilesHistoriqueKernelTest::testInformationProjetFindOneBy (findOneBy language=java : 1
  * résultat), et au moins une ligne avec date_courte=2022-04-14 / action=ACTIVATED pour les

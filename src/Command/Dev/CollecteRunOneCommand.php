@@ -62,9 +62,7 @@ class CollecteRunOneCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
 
-        /* MODIF 2026-07-23 : réservé à env=dev, même garde-fou que les autres
-         * commandes de App\Command\Dev — déclenche de vrais appels réseau
-         * (SonarQube, Actuator...) et écrit en base. */
+        // Réservé à env=dev : déclenche de vrais appels réseau (SonarQube, Actuator...) et écrit en base.
         if ($this->appEnv !== 'dev') {
             $io->error(sprintf('Cette commande est réservée à env=dev (env courant : %s).', $this->appEnv));
             return Command::FAILURE;

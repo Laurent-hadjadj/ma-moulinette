@@ -44,6 +44,10 @@ const SEVERITY_COLORS = {
 };
 
 $(function () {
+  $('#show-no-change').on('change', function () {
+    this.form.submit();
+  });
+
   const dataElement = document.getElementById('dc-history-data');
   if (!dataElement) {
     return;

@@ -19,8 +19,6 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description OwaspDetails]
- *
  * Détail individuel de chaque vulnérabilité OWASP classée (table snapshot, réécrite en entier à chaque
  * collecte comme `owasp`/`hotspot_details`) — une ligne par (maven_key, referential_owasp, issue).
  * Alimentée par OwaspRuleClassifierService::classify() (clé `details`), construite à partir du même

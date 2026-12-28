@@ -1,6 +1,6 @@
 -- ############################################################################
 -- ## MASTER INSTALL Ma-Moulinette
--- ## V2.4.0 - 29/11/2026
+-- ## V2.5.0 - 20/12/2026
 -- ##
 -- ## USAGE : psql -U postgres -v ON_ERROR_STOP=1 -f 99_master_install.sql
 -- ##         (depuis le repertoire migrations/POSTGRESQL/)
@@ -55,6 +55,7 @@
 \ir 20_tables/batch_profiling.sql
 \ir 20_tables/batch_traitement.sql
 \ir 20_tables/clean_code.sql
+\ir 20_tables/code_application.sql
 \ir 20_tables/cron_supervision.sql
 \ir 20_tables/dc_cve.sql
 \ir 20_tables/dc_dependency.sql
@@ -96,7 +97,6 @@
 \ir 20_tables/semgrep_scan.sql
 \ir 20_tables/semgrep_finding.sql
 \ir 20_tables/todo.sql
--- MODIF 2026-06-09 : activation tables user_agent (schéma ma_moulinette)
 \ir 20_tables/user_agent_analysis.sql
 \ir 20_tables/user_agent_event.sql
 \ir 20_tables/user_role_log.sql

@@ -16,8 +16,6 @@ declare(strict_types=1);
 namespace App\Exception\Semgrep;
 
 /**
- * [Description SemgrepIngestException]
- *
  * Toute défaillance d'ingestion d'un rapport Semgrep déjà décodé (JSON
  * racine inattendu, bloc "results" absent) — le décodage lui-même est
  * couvert par SemgrepReportDecodeException, levée plus tôt.

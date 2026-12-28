@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création OwaspTop10Fixtures.
  * Contrat :
  *  - OwaspTop10KernelTest::testOwaspTop10FindOneBy : findOneBy(category="A1 - Attaques d'injection")
  *  - OwaspTop10KernelTest::testOwaspCount : findBy(year=2017) doit renvoyer exactement 1 ligne

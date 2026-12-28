@@ -20,7 +20,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 
 /**
- * [Description Activity]
+ * Trace d'une requête HTTP (activité utilisateur), une ligne par appel.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -70,7 +70,6 @@ class Activity
     )]
     private string $projectName;
 
-    /* MODIF 2026-05-05 : alignement entite ↔ DDL.*/
     #[ORM\Column(
         name: 'analyse_id',
         type: Types::STRING,
@@ -184,7 +183,6 @@ class Activity
         return $this;
     }
 
-    /* MODIF 2026-05-05 : retour aligne sur DDL NOT NULL. */
     public function getAnalyseId(): string
     {
         return $this->analyseId;

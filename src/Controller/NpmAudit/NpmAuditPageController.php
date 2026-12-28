@@ -77,7 +77,7 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes (gabarit, logo, version).
      *
      * @return array<string, mixed>
      *
@@ -98,10 +98,9 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for allowedMavenKeys]
-     * Même pattern que DependencyCheckPageController::allowedMavenKeys() —
-     * ensemble des "{group}:{artifact}" accessibles à l'utilisateur connecté
-     * selon ses groupes_fonctionnels.
+     * Ensemble des "{group}:{artifact}" accessibles à l'utilisateur connecté
+     * selon ses groupes_fonctionnels (même pattern que
+     * DependencyCheckPageController::allowedMavenKeys()).
      *
      * @return array<string, true>|null
      *
@@ -129,7 +128,6 @@ class NpmAuditPageController extends AbstractController
 
 
     /**
-     * [Description for isProjectAccessible]
      * Anti-IDOR : la clé npm "{group}:{artifact}" doit appartenir au
      * périmètre groupe_fonctionnel de l'utilisateur connecté.
      *
@@ -151,7 +149,7 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for index]
+     * Liste des paquets scannés (dernier scan par projet accessible).
      *
      * @return Response
      *
@@ -187,7 +185,6 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for paquets]
      * Vue cross-projets : pour chaque paquet npm touché par au moins un
      * avis de sécurité, nombre de projets distincts concernés (sur le
      * dernier scan de chacun). Gardée par `ROLE_SECURITY_ANALYTICS` en plus
@@ -249,7 +246,7 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for severityFromRank]
+     * Rang numérique de sévérité (tri SQL) -> constante NpmVulnerability::SEVERITY_*.
      *
      * @param int $rank
      *
@@ -270,7 +267,7 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for projet]
+     * Détail d'un scan npm audit (findings + résumé par paquet).
      *
      * @param string $group
      * @param string $artifact
@@ -343,7 +340,7 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for projetPdf]
+     * Rapport PDF du scan.
      *
      * @param string $group
      * @param string $artifact
@@ -448,7 +445,6 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for countPackagesByOrigin]
      * Décompte des paquets de `package_summary` par origine — pour les
      * tuiles de la page Résumé du rapport PDF (pas le total brut
      * `metadata.vulnerabilities` de npm audit, qui compte des paquets
@@ -477,7 +473,6 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for buildPackageSummary]
      * Tableau de synthèse par paquet (1 ligne par paquet distinct ayant au
      * moins un finding — PAS le "N paquets" de `metadata.vulnerabilities`
      * de npm audit, qui peut inclure un paquet signalé uniquement par
@@ -536,7 +531,7 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for dashboard]
+     * Graphiques du scan (sévérité, origine, direct/transitif, top paquets).
      *
      * @param string $group
      * @param string $artifact
@@ -615,7 +610,6 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for buildStackedSeverityChartData]
      * Transforme le résultat de `countByOriginAndSeverity()`/`countByDirectAndSeverity()`
      * (lignes {group_key, severity, cnt}) en structure prête pour un bar
      * chart empilé par sévérité côté JS : {labels: [...], severities: {sev
@@ -664,7 +658,7 @@ class NpmAuditPageController extends AbstractController
     }
 
     /**
-     * [Description for buildTopPackagesChartData]
+     * Top 10 paquets les plus vulnérables du scan.
      *
      * @param int $scanId
      *

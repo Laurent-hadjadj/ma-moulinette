@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création HotspotsFixtures.
  * Contrat :
  *  - HotspotsKernelTest::testHotspotsCount : findBy(mavenKey) -> 3 lignes
  *  - HotspotsRepositoryTest::testCountHotspotsStatus : 2 statuts TO_REVIEW + REVIEWED

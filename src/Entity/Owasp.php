@@ -19,16 +19,11 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description Owasp]
- *
- * MODIF 2026-05-07 : remplacement Assert\NotNull → PositiveOrZero sur les 61 champs INTEGER
- * (effortTotal + a1..a10 + 50 sous-niveaux Blocker/Critical/Major/Minor/Info).
- * MODIF 27/10/2026 : les 60 colonnes a1..a10/aN_blocker..minor + source sont remplacées
- *  par une seule colonne JSONB `categories` (classification désormais faite localement
- *  par OwaspRuleClassifierService, cf. BatchCollecteOwaspController et
- *  mkDocs/docs/ma-moulinette/application/owasp.md) + ajout de module_frontend/backend/autre
- *  (répartition par module des vulnérabilités OWASP, remplace l'ancienne répartition
- *  basée sur les hotspots).
+ * Snapshot OWASP Top 10 (SAST SonarQube) d'un projet. Les 10 catégories a1..a10 sont stockées
+ * dans une seule colonne JSONB `categories` (classification faite localement par
+ * OwaspRuleClassifierService, cf. BatchCollecteOwaspController et
+ * mkDocs/docs/ma-moulinette/application/owasp.md), plus module_frontend/backend/autre pour
+ * la répartition par module.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

@@ -28,7 +28,6 @@ use Symfony\Component\Routing\RouterInterface;
 
 
 /**
- * [Description DemoModeSubscriber]
  * Applique le mode démo (`APP_MODE_DEMO=1`) : toute requête absente de la liste blanche {@see ModeDemo} est refusée,
  * AVANT le routage et le pare-feu de sécurité (priorité haute), donc même pour une route inconnue ou protégée par un jeton.
  *
@@ -59,8 +58,6 @@ final class DemoModeSubscriber implements EventSubscriberInterface
     ) {}
 
     /**
-     * [Description for getSubscribedEvents]
-     *
      * @return array<string, array{0: string, 1: int}>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -75,8 +72,6 @@ final class DemoModeSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * [Description for onKernelRequest]
-     *
      * @param RequestEvent $event
      *
      * @return void
@@ -106,8 +101,6 @@ final class DemoModeSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * [Description for reponseRefus]
-     *
      * @param Request $request
      *
      * @return Response

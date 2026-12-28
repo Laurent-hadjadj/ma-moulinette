@@ -35,7 +35,7 @@ class ActuatorRepository extends ServiceEntityRepository
 
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -67,7 +67,7 @@ class ActuatorRepository extends ServiceEntityRepository
 
 
   /**
-   * [Description for deleteActuatorUrl]
+   * Supprime une URL Actuator enregistrée.
    *
    * @param array<string, mixed> $map
    *
@@ -106,7 +106,7 @@ class ActuatorRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for findActuatorOrderBy]
+   * Liste des URL Actuator triée par colonne (whitelist ALLOWED_SORT_COLUMNS).
    *
    * @param string $sortColumn
    * @param string $sortDirection
@@ -134,7 +134,7 @@ class ActuatorRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for findActuatorOrderByDate]
+   * Liste des URL Actuator triée par dernière date connue (modification ou enregistrement).
    *
    * @param string $sortDirection
    *
@@ -162,7 +162,7 @@ class ActuatorRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for findActuatorMavenKey]
+   * Retrouve les identifiants Actuator d'un projet par maven_key (insensible à la casse).
    *
    * @param array<string, mixed> $map
    *

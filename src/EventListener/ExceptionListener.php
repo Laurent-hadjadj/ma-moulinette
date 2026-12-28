@@ -20,7 +20,7 @@ use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
- * [Description ExceptionListener]
+ * Journalise toute exception HTTP non interceptée avant son rendu par Symfony.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -33,7 +33,7 @@ class ExceptionListener
     ) {}
 
     /**
-     * [Description for onKernelException]
+     * Journalise l'exception (masquée) en ERROR si HTTP >= 500 ou non-HTTP.
      *
      * @param ExceptionEvent $event
      *
@@ -59,8 +59,6 @@ class ExceptionListener
     }
 
     /**
-     * [Description for maskSensitive]
-     *
      * @param string $content
      *
      * @return string

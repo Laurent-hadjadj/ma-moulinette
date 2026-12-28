@@ -136,9 +136,16 @@ Le groupe SonarQube d'un projet est détecté **directement par son nom**, parmi
     - `code_apli` : le code applicatif métier à poser comme second tag (passé par `sanitizeTag()`, donc la casse/les caractères spéciaux n'ont pas besoin d'être pré-nettoyés dans le fichier).
     - **Alias toléré** : `code_appli` (double « p », forme utilisée par l'export externe réel qui alimente ce fichier) est accepté en plus de `code_apli` (schéma documenté ici, simple « p ») ; si les deux clés sont présentes sur le même objet, `code_apli` est prioritaire.
     - Une entrée sans `project_key` ou sans code applicatif (vide une fois les espaces retirés, quel que soit l'alias utilisé) est **ignorée silencieusement**, pas une erreur bloquante pour le reste du fichier.
+    - Le fichier régénéré depuis `/admin/codes-applicatifs` (voir plus bas) porte une 1<sup>e</sup> entrée de traçabilité (`_genere_le`, `_genere_par`), ignorée pour la même raison (ni `project_key` ni `code_apli`) : permet de distinguer en un coup d'œil un fichier régénéré d'un fichier déposé à la main (qui n'a pas cette entrée).
 
-    ⚠️ **Confidentialité** : ce fichier contient de vraies clés Maven client. `var/` est ignoré par git (sûr), mais `migrations/` est versionné et **public** (dépôt GitHub) — `liste_code_appli.json` y est exclu par précaution dans `migrations/.gitignore`, mais aucun autre fichier contenant de vraies données client ne doit jamais y être enregistré.
+    ⚠️ **Confidentialité** : ce fichier contient de vraies clés Maven client. `var/` est ignoré par git (sûr), mais `migrations/` est versionné et **public** (dépôt GitHub) — `liste_code_appli.json` y est exclu par précaution dans `migrations/.gitignore`, mais aucun autre fichier contenant de vraies données ne doit jamais y être enregistré.
     <!-- markdownlint-enable MD046 -->
+
+    **Page d'administration (`/admin/codes-applicatifs`, `ROLE_BATCH`)** : depuis la version 2.14.0, ce fichier n'a plus besoin d'être déposé/édité à la main — la page liste les projets de `liste_projet` (nom, clé
+    Maven, tags) avec un champ de saisie pour le code applicatif, et régénère `var/liste_code_appli.json` à chaque enregistrement (`CodeApplicationJsonExporter`, table `code_application`).
+    La commande `app:sonar:update-tags` elle-même n'a eu aucune modification, elle relit le même fichier qu'avant. Migration ponctuelle des codes déjà présents dans le fichier vers la table :
+    `bin/console app:code-application:import-legacy` (une seule fois, au déploiement de cette page - sans elle, le 1<sup>e</sup> enregistrement fait depuis la page régénérerait le fichier sans les codes déjà renseignés).
+    Le dépôt manuel du fichier reste possible en secours (ex. restauration d'urgence), la commande ne fait aucune distinction entre les deux origines.
 
 ## 6️⃣ 🔁 `app:collecte:run`
 

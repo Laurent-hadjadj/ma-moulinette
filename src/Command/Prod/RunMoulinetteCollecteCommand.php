@@ -13,9 +13,6 @@
 
 declare(strict_types=1);
 
-/* MODIF 2026-05-21 : converti depuis run_ma-moulinette_collecte_cli.php
-   (v1.4.1) vers Symfony Command (namespace App\Command\Prod, CommandTester, LoggerInterface). */
-
 namespace App\Command\Prod;
 
 use App\Service\CronSupervision\CronSupervisionGuard;
@@ -29,11 +26,6 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description RunMoulinetteCollecteCommand]
- *
- * MODIF 2026-05-21 : conversion du script CLI
- * `run_ma-moulinette_collecte_cli.php` (v1.4.1) en Symfony Command.
- *
  * Lance les traitements automatiques Ma-Moulinette :
  *   1. Récupère la liste des traitements non démarrés
  *      via POST /api/public/traitement/automatique/liste
@@ -53,9 +45,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 class RunMoulinetteCollecteCommand extends Command
 {
     public function __construct(
-        /**
-         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
-         * (cf. config/packages/monolog.yaml, channel "cron"). */
+        // Log dédié aux commandes de la crontab Docker (channel "cron").
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
         private readonly int $mamoulCliVerifyPeer,
@@ -71,8 +61,6 @@ class RunMoulinetteCollecteCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -84,16 +72,11 @@ class RunMoulinetteCollecteCommand extends Command
             ->addOption('url',          null, InputOption::VALUE_REQUIRED, 'URL du serveur Ma-Moulinette (obligatoire).')
             ->addOption('token',        null, InputOption::VALUE_REQUIRED, "Token d'accès Ma-Moulinette (obligatoire).")
             ->addOption('flush',        null, InputOption::VALUE_OPTIONAL, 'Nombre max de traitements à envoyer.', 0)
-            // MODIF 2026-07-21 : --keep-days/--max-log-size supprimées — déclarées
-            // mais jamais lues (aucun getOption() correspondant), et absentes de
-            // l'appel cron (docker/etc/cron/ma-moulinette) : options mortes.
             ->addOption('dry-run',      null, InputOption::VALUE_NONE,     'Simulation sans modification réelle.')
             ->addOption('debug',        null, InputOption::VALUE_NONE,     'Affiche les détails des appels API.');
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -201,8 +184,6 @@ class RunMoulinetteCollecteCommand extends Command
     }
 
     /**
-     * [Description for buildSslConfig]
-     *
      * @return array{verify_peer: int, verify_host: int, ciphers: non-empty-string}
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -210,13 +191,9 @@ class RunMoulinetteCollecteCommand extends Command
      */
     private function buildSslConfig(): array
     {
-        /**
-         * MODIF 2026-07-21 : verify_peer/verify_host sont typés int non-nullables
-         * (résolus par Symfony via %env(int:MAMOUL_CLI_VERIFY_*)%, qui échoue au
-         * démarrage si la variable est absente) — un "?: 0" ici ne pouvait donc
-         * jamais retomber sur un défaut sûr, il ne faisait que réécrire la même
-         * valeur en donnant l'illusion trompeuse d'un fallback. Voir
-         * docker/.env.template pour les valeurs par défaut réellement sûres. */
+        // verify_peer/verify_host sont typés int non-nullables (résolus par Symfony via
+        // %env(int:MAMOUL_CLI_VERIFY_*)%, qui échoue au démarrage si absents) : un "?: 0"
+        // ne serait qu'une réécriture de la même valeur, pas un vrai fallback.
         return [
             'verify_peer' => $this->mamoulCliVerifyPeer,
             'verify_host' => $this->mamoulCliVerifyHost,
@@ -225,8 +202,6 @@ class RunMoulinetteCollecteCommand extends Command
     }
 
     /**
-     * [Description for buildProxyConfig]
-     *
      * @return array{use_proxy: bool, proxy_url: non-empty-string, proxy_userpwd: string, no_proxy: array<int, string>}
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -247,8 +222,6 @@ class RunMoulinetteCollecteCommand extends Command
     }
 
     /**
-     * [Description for callApi]
-     *
      * Appel cURL vers l'API Ma-Moulinette.
      * Protected pour permettre le mock dans les tests.
      *
@@ -342,8 +315,6 @@ class RunMoulinetteCollecteCommand extends Command
     }
 
     /**
-     * [Description for getTraitementsAutomatiques]
-     *
      * @param string $url
      * @param string $token
      * @param array{verify_peer: int, verify_host: int, ciphers: non-empty-string} $sslConfig
@@ -383,8 +354,6 @@ class RunMoulinetteCollecteCommand extends Command
     }
 
     /**
-     * [Description for startTraitement]
-     *
      * @param string $url
      * @param string $token
      * @param array{verify_peer: int, verify_host: int, ciphers: non-empty-string} $sslConfig

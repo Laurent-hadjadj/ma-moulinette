@@ -19,11 +19,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description LoggerDetails]
- *
- * MODIF 2026-05-15 : entité pour stocker le détail des loggers détectés par le plugin
- * track-logger-method v2+. 1 ligne par occurrence (fichier × ligne). Table dropped/refilled
- * à chaque collecte pour la maven_key.
+ * Détail des loggers détectés par le plugin track-logger-method v2+. 1 ligne par
+ * occurrence (fichier × ligne). Table vidée/réinsérée à chaque collecte pour la maven_key.
  *
  * Convention alignée sur Logger (mavenKey 255, modeCollecte 32,
  * utilisateurCollecte 320, dateEnregistrement DATETIMETZ_IMMUTABLE).

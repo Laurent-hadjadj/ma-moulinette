@@ -11,8 +11,6 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Prod. */
-
 namespace App\Command\Prod;
 
 use App\Repository\DcProcessingQueueRepository;
@@ -27,11 +25,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * [Description DependencyCheckReprocessCommand]
- *
- * MODIF 2026-05-10 : commande de re-traitement d'un scan DC
- * depuis la queue. Use case principal : ré-trofitter une donnée stockée
- * désormais sans avoir à re-uploader le JSON via l'API.
+ * Commande de re-traitement d'un scan DC depuis la queue. Use case principal :
+ * ré-trofitter une donnée stockée désormais sans avoir à re-uploader le JSON via l'API.
  *
  * Le payload est conservé en queue 30 jours (rétention par DependencyCheckPurgeCommand),
  * donc tant que le scan a moins de 30j il peut être ré-ingéré.
@@ -66,8 +61,6 @@ class DependencyCheckReprocessCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -96,8 +89,6 @@ class DependencyCheckReprocessCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

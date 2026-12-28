@@ -18,7 +18,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * [Description TokenService]
+ * Génère et décode les jetons signés utilisés par l'application.
  */
 class TokenService
 {
@@ -29,8 +29,6 @@ class TokenService
     ) {}
 
     /**
-     * [Description for generateToken]
-     *
      * @param array<int|string, mixed> $data
      *
      * @return string
@@ -47,8 +45,6 @@ class TokenService
     }
 
     /**
-     * [Description for decodeToken]
-     *
      * @param string $token
      *
      * @return array<int|string, mixed>

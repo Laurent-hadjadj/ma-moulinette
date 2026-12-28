@@ -141,6 +141,6 @@ class UtilisateurValidatorTest extends KernelTestCase
     public function testCountAttribut(): void
     {
         $reflectionClass = new \ReflectionClass(new Utilisateur());
-        $this->assertEquals(17, count($reflectionClass->getProperties()));
+        $this->assertEquals(20, count($reflectionClass->getProperties()));
     }
 }

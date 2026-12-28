@@ -38,7 +38,7 @@ class BatchTraitementRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -69,7 +69,7 @@ class BatchTraitementRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectBatchTraitementAutomatiqueListe]
+   * Traitements automatiques activés, prêts à être lancés (pas déjà en cours).
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -98,10 +98,7 @@ class BatchTraitementRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectBatchTraitementActivated]
-   * On récupère la liste des derniers traitements,
-   * groupé par titre et ordonné par responsable
-   *
+   * Liste des derniers traitements activés, groupés par titre et ordonnés par responsable.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -135,7 +132,7 @@ class BatchTraitementRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectBatchTraitementByTraitementId]
+   * Retrouve un traitement par son identifiant.
    *
    * @param string $traitement_id
    *
@@ -162,8 +159,7 @@ class BatchTraitementRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countBatchTraitementPendingAndProgress]
-   *
+   * Compte les traitements manuels en attente / en cours (y compris flags NULL).
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -200,7 +196,7 @@ class BatchTraitementRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for updateBatchTraitementPending]
+   * Met à jour le flag pending d'un traitement.
    *
    * @param array<int|string, mixed> $map
    *
@@ -233,7 +229,7 @@ class BatchTraitementRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for updateBatchTraitement]
+   * Met à jour les dates et flags (success/pending/in_progress) d'un traitement.
    *
    * @param array<int|string, mixed> $map
    *
@@ -277,7 +273,7 @@ class BatchTraitementRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertBatchTraitement]
+   * Crée un nouveau traitement batch.
    *
    * @param array<int|string, mixed> $map
    *
@@ -331,8 +327,7 @@ class BatchTraitementRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteTraitement]
-   * $transaction_id peut être un Ulid ou une chaîne de caractères.
+   * Supprime un traitement. $traitement_id peut être un Ulid ou une chaîne de caractères.
    *
    * @return array<int|string, mixed>
    * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -361,7 +356,7 @@ class BatchTraitementRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for updatePortefeuille]
+   * Met à jour le nombre de projets d'un portefeuille.
    *
    * @param array<int|string, mixed> $map
    *

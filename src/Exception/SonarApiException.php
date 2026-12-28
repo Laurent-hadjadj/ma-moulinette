@@ -17,13 +17,8 @@ namespace App\Exception;
 use Exception;
 
 /**
- * [Description SonarApiException]
- *
  * Levée quand un appel à l'API SonarQube renvoie un code HTTP non-200.
  * Conserve le payload de la réponse pour permettre au caller de logger ou réagir.
- *
- * Created at: 2026-05-01  — classe ajoutée pour corriger PHPStan class.notFound
- * dans SonarMetricsFetcherService::fetchMetrics().
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

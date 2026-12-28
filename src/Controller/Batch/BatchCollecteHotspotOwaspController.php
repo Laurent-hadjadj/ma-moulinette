@@ -20,18 +20,17 @@ use App\Entity\{HotspotOwasp, InformationProjet};
 use App\Service\{ClientService, UrlBuilderService, GetSonarVersionService};
 
 /**
- * [Description BatchCollecteHotspotOwaspController]
+ * Collecte les security hotspots SonarQube classés par catégorie OWASP (2017 et
+ * 2021) d'un projet.
  */
 class BatchCollecteHotspotOwaspController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = "sonar.url";
     private static string $europeParis = "Europe/Paris";
     private static string $erreur404 = "L'appel à l'API n'a pas abouti (Erreur 404).";
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -45,7 +44,7 @@ class BatchCollecteHotspotOwaspController extends AbstractController
     ) {}
 
     /**
-     * [Description for vulnerabilityProbability]
+     * Convertit une probabilité de vulnérabilité SonarQube en niveau numérique.
      *
      * @param string $probability
      *
@@ -61,12 +60,12 @@ class BatchCollecteHotspotOwaspController extends AbstractController
             'MEDIUM' => 2,
             'LOW' => 3,
         ];
-        /** si on a pas de probabilité alors on renvoi -1 */
         return $levels[$probability] ?? -1;
     }
 
     /**
-     * [Description for BatchCollecteHotspotOwasp]
+     * Collecte les hotspots OWASP (2017/2021) d'une menace donnée pour un projet.
+     * `menace` = "a0" : purge seule, sans appel SonarQube (cf. plus bas).
      *
      * @param string $menace
      *
@@ -89,7 +88,6 @@ class BatchCollecteHotspotOwaspController extends AbstractController
             'menace' => $menace
         ]);
 
-        /** On supprime les hotspots pour la maven_key. */
         if ($menace === 'a0') {
             $map = ['maven_key' => $maven_key];
             $delete = $hotspotOwaspRepos->deleteHotspotOwaspMavenKey($map);
@@ -104,7 +102,7 @@ class BatchCollecteHotspotOwaspController extends AbstractController
 
             $message = 'A0 : Effacement des données de la table hotspotOwasp pour le projet.';
             $this->logger->info('[HotspotOwasp] ℹ️ Suppression A0 effectuée', ['maven_key' => $maven_key]);
-            /** si on est en version 8, on envoi pas de tableau owasp2021 */
+            // SonarQube 8 n'a pas de référentiel OWASP 2021 : pas de clé owasp_2021.
             return ((int) $sonarVersion == 8) ?
                 [
                     'code' => 200,
@@ -122,7 +120,6 @@ class BatchCollecteHotspotOwaspController extends AbstractController
                 ];
         }
 
-        /** On récupère dans la table information_projet la version et la date du projet la plus récente. */
         $map = ['maven_key' => $maven_key];
         $information = $informationProjetRepos->selectInformationProjetVersion($map);
 
@@ -146,23 +143,18 @@ class BatchCollecteHotspotOwaspController extends AbstractController
             ];
         }
 
-        /** On reconstruit les dates au format dateTimeImmutable */
         $date = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
         $dateVersion = new \DateTimeImmutable($information['info']['date'], new \DateTimeZone(self::$europeParis));
 
-        /** Tableau des paramètres pour la requête HTTP
-         *  SonarQube 26.x accepte a1..a10 pour les DEUX versions OWASP (pas de zero-padding).
-         *  MODIF 2026-10-16 : projectKey supprimé (pas juste déprécié) sur
-         *  /api/hotspots/search depuis SonarQube 2026.10, remplacé par project
-         *  (renommage effectif depuis la 10.2) — voir GetSonarVersionService::hotspotProjectParam().
-         */
+        // SonarQube 26.x accepte a1..a10 pour les DEUX versions OWASP (pas de zero-padding).
+        // projectKey supprimé (pas juste déprécié) sur /api/hotspots/search depuis
+        // SonarQube 2026.10, remplacé par project (cf. GetSonarVersionService::hotspotProjectParam()).
         $hotspotProjectParam = $this->sonarVersion->hotspotProjectParam();
         $queryParamsList = [
             'owasp2017' => [$hotspotProjectParam => $maven_key, 'owaspTop10' => $menace, 'p' => 1, 'ps' => 500],
             'owasp2021' => [$hotspotProjectParam => $maven_key, 'owaspTop10-2021' => $menace, 'p' => 1, 'ps' => 500]
         ];
 
-        /** On appelle les requêtes HTTP pour chaque référentiel */
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/hotspots/search',
@@ -185,7 +177,7 @@ class BatchCollecteHotspotOwaspController extends AbstractController
             ];
         }
 
-        /** On execute si la version de SonarQube est >= 9 */
+        // Le référentiel OWASP 2021 n'existe qu'à partir de SonarQube 9.
         $owasp2021 = ['NC'];
         if ((int) $sonarVersion > 8) {
             $url = $this->urlBuilder->build(
@@ -210,7 +202,6 @@ class BatchCollecteHotspotOwaspController extends AbstractController
             }
         }
 
-        /** On prépare les données */
         $prepareHotspotData = function ($data, $ref) use ($maven_key, $information, $dateVersion, $date, $menace, $mode_collecte, $utilisateur_collecte) {
             return [
                 'referential_owasp' => $ref,
@@ -230,7 +221,6 @@ class BatchCollecteHotspotOwaspController extends AbstractController
             ];
         };
 
-        /** Pour chaque menace owasp on ajoute la menace dans la table */
         $hotspotDataList = [];
         if (array_key_exists('hotspots', $owasp2017['json'])) {
             foreach ($owasp2017['json']['hotspots'] as $item) {

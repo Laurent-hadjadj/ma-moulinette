@@ -18,7 +18,7 @@ use Doctrine\ORM\Mapping as ORM;
 use App\Repository\BatchExecutionJournalRepository;
 
 /**
- * [Description BatchExecutionJournal]
+ * Ligne de journal d'une exécution batch pour un projet donné (statut, durée).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -45,7 +45,6 @@ class BatchExecutionJournal
     )]
     private int $code = 500;
 
-    /* MODIF 2026-05-05 : ajout de `length: 128`*/
     #[ORM\Column(
         name: 'nom_projet',
         type: Types::STRING,
@@ -85,7 +84,6 @@ class BatchExecutionJournal
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?BatchExecution $job = null;
 
-    /* MODIF 2026-05-07 : ajout constructeur (paramètres nommés). */
     public function __construct(
         string $nomProjet = '',
         string $portefeuille = '',

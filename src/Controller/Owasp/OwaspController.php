@@ -29,7 +29,7 @@ use App\Service\Owasp\OwaspRuleClassifierService;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description OwaspController]
+ * Page OWASP Top 10 (vulnérabilités + hotspots) par projet, et son rapport PDF.
  */
 class OwaspController extends AbstractController
 {
@@ -49,12 +49,6 @@ class OwaspController extends AbstractController
     private string $version;
     private string $dateCopyright;
 
-    /**
-     * [Description for __construct]
-     *
-     * @author    Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
     public function __construct(
         ParameterBagInterface $params,
         private EntityManagerInterface $em,
@@ -74,7 +68,7 @@ class OwaspController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes (gabarit, logo, version).
      *
      * @return array<int|string, mixed>
      *
@@ -95,7 +89,7 @@ class OwaspController extends AbstractController
     }
 
     /**
-     * [Description for addFlashAndRender]
+     * Ajoute un message flash de type 'notice' puis rend la page OWASP.
      *
      * @param string $type
      * @param string $message
@@ -126,7 +120,8 @@ class OwaspController extends AbstractController
     }
 
     /**
-     * [Description for decodeToken]
+     * Décode un token ROT13+base64 contenant deux parties séparées par |.
+     * Retourne la seconde partie si le format est correct, sinon null.
      *
      * @param string $token
      *
@@ -137,13 +132,10 @@ class OwaspController extends AbstractController
      */
     private function decodeToken(string $token): ?string
     {
-        //token=BGR2ZQL5ZQLjA3kzpv5gLF1go3IfnJ5yqUEyBzkyYJAbLKD=
-        //1 - b64=OTE2MDY5MDYwN3xmci5tYS1tb3VsaW5ldHRlOmxlLWNoYXQ=
-        //2 - rot13=BGR2ZQL5ZQLjA3kzpv5gLF1go3IfnJ5yqUEyBzkyYJAbLKD=
         $this->logger->debug("[OWASP] 🛠️ Tentative de décodage du token", ['token_brut' => $token]);
 
         $string = str_rot13($token);
-        $decoded = base64_decode($string, true); // `true` => return false si invalide
+        $decoded = base64_decode($string, true); // strict : false si invalide plutôt qu'un résultat tronqué
         if ($decoded === false) {
             $this->logger->warning("[OWASP] ⚠️ Échec du décodage base64 du token", ['token_rot13' => $string]);
             return null;
@@ -156,13 +148,9 @@ class OwaspController extends AbstractController
             return null;
         }
 
-        /**
-         * MODIF 2026-07-18 : ne plus forcer la casse en minuscules — une
-         * clé Maven comme "fr.ma-moulinette:Ma-Moulinette" ne matchait
-         * plus jamais l'entrée `liste_projet`/`historique` (comparaison stricte
-         * dans ProjetPerimetreGuard/selectOwaspVersion), faussement rejetée en
-         * 406. Aligné sur SuiviController/CosuiController::decodeToken(), qui
-         * préservent déjà la casse. */
+        // Casse préservée (pas de strtolower) : une comparaison stricte avec
+        // `liste_projet`/`historique` (ProjetPerimetreGuard/selectOwaspVersion)
+        // rejetterait sinon toute clé Maven à casse mixte.
         $result = $parts[1];
         $this->logger->info("[OWASP] ℹ️ Token décodé avec succès", ['valeur_extraite' => $result]);
 
@@ -170,8 +158,7 @@ class OwaspController extends AbstractController
     }
 
     /**
-     * [Description for index]
-     * Page web OWASP
+     * Page web OWASP.
      *
      * @param Request $request
      *
@@ -185,19 +172,11 @@ class OwaspController extends AbstractController
     {
         $this->tracking->track('OWASP');
 
-        /** On charge le template du render */
         $render = $this->genericRender();
 
-        /**
-         * MODIF 2026-07-18 : le template référence sonar_version/application/
-         * application_version/has_dc_scan sans garde `is defined` (breadcrumb,
-         * activation des boutons de référentiel, bouton Dependency-Check). Ces
-         * clés n'étaient historiquement affectées qu'en toute fin de chemin
-         * — tout retour anticipé (token, périmètre, échec de lecture
-         * d'un référentiel) rendait la page avec un render incomplet et
-         * plantait Twig ("Variable ... does not exist"). Valeurs par défaut
-         * posées une fois pour toutes, écrasées plus bas si le chemin
-         * est atteint. */
+        // Valeurs par défaut pour toutes les clés lues par le template sans garde
+        // `is defined` : un retour anticipé (token, périmètre, échec de lecture
+        // d'un référentiel) sinon un render incomplet qui ferait planter Twig.
         $render['sonar_version'] = (int) $this->getParameter('sonar.version');
         $render['application'] = null;
         $render['application_group'] = null;
@@ -210,11 +189,8 @@ class OwaspController extends AbstractController
 
         $token = $request->query->get('token');
         if (empty($token)) {
-            /**
-             * MODIF 2026-07-22 : token absent = navigation sans contexte (lien nu,
-             * page atteinte directement) — pas une anomalie, contrairement à un
-             * token présent mais indécodable (cf. bloc suivant), qui reste une
-             * vraie erreur 400. */
+            // Token absent = navigation sans contexte, pas une anomalie (contrairement
+            // à un token présent mais indécodable ci-dessous, qui reste une erreur 400).
             $this->logger->info('[OWASP] ℹ️ Token absent, aucun projet sélectionné.');
             return $this->addFlashAndRender('info', self::$infoAucunProjet, 'token', $render);
         }
@@ -225,11 +201,6 @@ class OwaspController extends AbstractController
             return $this->addFlashAndRender('error', self::$erreur400, 'Problème de décodage du token.', $render);
         }
 
-        /*ù
-        MODIF 2026-07-17 : ajout du filtrage par groupe fonctionnel, aligné sur
-         * SuiviController::suivi()/CosuiController::projetCosui() — jusqu'ici seul
-         * le pare-feu (ROLE_UTILISATEUR) protégeait cette page, sans vérification
-         * de périmètre. */
         $perimetre = $this->verifierPerimetreProjet($maven_key, '[OWASP]');
         if ($perimetre['code'] !== 200) {
             $message = $perimetre['message']
@@ -237,11 +208,9 @@ class OwaspController extends AbstractController
             return $this->addFlashAndRender('warning', $message, null, $render);
         }
 
-        /** On instancie l'entityRepos */
         $owaspTop10Repos = $this->em->getRepository(OwaspTop10::class);
         $owaspRepos = $this->em->getRepository(Owasp::class);
 
-        /** On récupère les informations du projet de la table historique */
         $map = ['referential_version' => 2017];
         $owasp_2017 = $owaspTop10Repos->selectOwaspTop10Referential($map);
 
@@ -311,12 +280,8 @@ class OwaspController extends AbstractController
             ]);
         }
 
-        /**
-         * MODIF 2026-05-10 : split robuste de la maven_key
-         * (group:artifact). On expose `application_group` en plus pour que
-         * le template puisse construire le lien dc_projet. Garde-fou null :
-         * `breadCrumb['application']` peut être null si selectOwaspVersion
-         * a échoué (code != 200) ou n'a trouve aucune ligne (no-data). */
+        // Garde-fou null : breadCrumb['application'] peut être null si
+        // selectOwaspVersion a échoué ou n'a trouvé aucune ligne.
         $mavenKeyComplete = $breadCrumb['application'] ?? null;
         $parts = is_string($mavenKeyComplete) ? explode(':', $mavenKeyComplete) : [];
 
@@ -324,24 +289,17 @@ class OwaspController extends AbstractController
         $render['owasp_2017'] = $owasp_2017;
         $render['owasp_2021'] = $owasp_2021;
         $render['owasp_2025'] = $owasp_2025;
-        /**
-         * MODIF 27/10/2026 : nombre de règles (core + FindSecBugs) couvrant
-         * chaque référentiel, pour le callout d'information de la page
-         * (OwaspRuleClassifierService — donnée statique, indépendante du
-         * projet consulté). */
+        // Nombre de règles (core + FindSecBugs) par référentiel, pour le callout
+        // d'information de la page (donnée statique, indépendante du projet).
         $render['owasp_rule_count_2017'] = $this->ruleClassifier->ruleCount(2017);
         $render['owasp_rule_count_2021'] = $this->ruleClassifier->ruleCount(2021);
         $render['application_group']   = $parts[0] ?? null;
         $render['application']         = $parts[1] ?? null;
         $render['application_version'] = $breadCrumb['version'] ?? null;
 
-        /**
-         * MODIF 2026-05-11 : le bouton DC est totalement
-         * découplé du breadcrumb OWASP Sonar (qui peut être vide pour des projets
-         * scannes DC mais sans analyse OWASP récente). On cherche le dernier scan
-         * DC pour le maven_key decode du token et on expose `dc_link_*` depuis ce
-         * scan (toutes versions confondues). Le bouton apparaît dès qu'un scan DC
-         * existe, peu importe l'état de la table `owasp`. */
+        // Le bouton DC est découplé du breadcrumb OWASP Sonar (qui peut être vide
+        // pour un projet scanné DC mais sans analyse OWASP récente) : on expose
+        // dc_link_* depuis le dernier scan DC existant, peu importe l'état de `owasp`.
         $render['has_dc_scan']      = false;
         $render['dc_link_group']    = null;
         $render['dc_link_artifact'] = null;
@@ -354,10 +312,8 @@ class OwaspController extends AbstractController
             $render['dc_link_version']  = $latestDcScan->getProjectVersion();
         }
 
-        /*
-        MODIF 2026-10-13 : ZapScan n'a qu'un maven_key composé : ZapPageController décode exactement le même format de token.
-         * MODIF 26/10/2026 : un maven_key peut recouvrir plusieurs cibles DAST (lanes) — on vérifie juste qu'au moins une
-         * existe, la page /zap elle-même se charge de les restituer toutes. */
+        // Un maven_key peut recouvrir plusieurs cibles DAST (lanes) ; on vérifie
+        // juste qu'au moins une existe, /zap se charge de les restituer toutes.
         if ($this->zapScanRepository->listDistinctTargetUrlsByMavenKey($maven_key) !== []) {
             $render['has_zap_scan']   = true;
             $render['zap_link_token'] = $token;
@@ -367,7 +323,7 @@ class OwaspController extends AbstractController
     }
 
     /**
-     * [Description for details]
+     * Page de détail d'une catégorie OWASP Top 10.
      *
      * @param int $id
      *
@@ -381,13 +337,10 @@ class OwaspController extends AbstractController
     {
         $this->tracking->track('OWASP_DETAILS');
 
-        /** On charge le template du render */
         $render = $this->genericRender();
 
-        /** On instancie l'entityRepository */
         $owaspTop10Repos = $this->em->getRepository(OwaspTop10::class);
 
-        /** On récupère les informations du projet de la table historique */
         $map = ['menace' => $id];
         $liste = $owaspTop10Repos->selectOwaspTop10Details($map);
         if ($liste['code'] != 200) {
@@ -408,16 +361,9 @@ class OwaspController extends AbstractController
     }
 
     /**
-     * [Description for owaspLabels]
-     * Libellés des catégories OWASP par référentiel.
-     *
-     * MODIF 2026-05-15 : clés du référentiel passées de string
-     * `'2017'` / `'2021'` à int `2017` / `2021`. PHP convertit automatiquement
-     * les clés string numériques en int → l'array était de facto `array<int, …>`
-     * mais le @return déclarait `array<string, …>` + ligne 536 accédait via
-     * string `['2021']`, déclenchant offsetAccess.notFound sous PHPStan.
-     * Le code fonctionnait en runtime (PHP cast l'accès string→int) mais
-     * l'incohérence trompait l'analyse statique.
+     * Libellés des catégories OWASP par référentiel. Clés en int (pas string) :
+     * PHP convertit déjà les clés string numériques en int, et un @return
+     * déclaré en string tromperait l'analyse statique sur l'accès réel.
      *
      * @return array<int, array<int, string>>
      *
@@ -467,7 +413,6 @@ class OwaspController extends AbstractController
     }
 
     /**
-     * [Description for rapportPdf]
      * Export PDF du rapport OWASP : information projet, synthèse vulnérabilités
      * + hotspots, liste détaillée des menaces, graphique de répartition par
      * catégorie A1..A10. Agrège côté serveur via les repos Owasp / HotspotOwasp
@@ -496,24 +441,17 @@ class OwaspController extends AbstractController
             throw $this->createNotFoundException('Clé Maven manquante.');
         }
 
-        /**
-         * MODIF 2026-07-17 : le rapport PDF ne vérifiait aucune appartenance au
-         * groupe fonctionnel de l'utilisateur connecté, contrairement à la page
-         * web /owasp — un utilisateur connaissant la clé Maven exacte d'un projet
-         * hors de son périmètre pouvait en générer le PDF. Alignement sur
-         * SuiviController::rapportPdf(). */
         $perimetre = $this->verifierPerimetreProjet($mavenKey, '[OWASP]');
         if ($perimetre['code'] !== 200) {
             throw $this->createNotFoundException($perimetre['message'] ?? self::$erreur404);
         }
 
-        /** Repos */
         $owaspRepo = $this->em->getRepository(Owasp::class);
         $owaspDetailsRepo = $this->em->getRepository(OwaspDetails::class);
         $hotspotOwaspRepo = $this->em->getRepository(HotspotOwasp::class);
         $hotspotDetailsRepo = $this->em->getRepository(HotspotDetails::class);
 
-        /** Vulnérabilités OWASP par catégorie + sévérité (mêmes données que peintureOwaspListe) */
+        // Vulnérabilités OWASP par catégorie + sévérité (mêmes données que peintureOwaspListe).
         $owaspResult = $owaspRepo->selectOwaspOrderByDateEnregistrement([
             'maven_key' => $mavenKey,
             'referential_owasp' => $referentialOwasp,
@@ -522,11 +460,8 @@ class OwaspController extends AbstractController
         $vuln = ['total' => 0, 'blocker' => 0, 'critical' => 0, 'major' => 0, 'minor' => 0];
         $version = null;
         $dateVersion = null;
-        /**
-         * MODIF 28/10/2026 : répartition par module des VULNÉRABILITÉS OWASP (colonnes
-         * owasp.module_frontend/backend/autre), même source que la page web depuis le
-         * 27/10/2026 — jusqu'ici le PDF la calculait encore depuis hotspot_details
-         * (ancienne répartition par hotspots, jamais mise à jour lors de ce changement). */
+        // Répartition par module des vulnérabilités OWASP (colonnes owasp.module_*),
+        // même source que la page web — pas une répartition par hotspots.
         $moduleCounts = ['frontend' => 0, 'backend' => 0, 'autre' => 0];
         $categoriesFaille = array_fill(1, 10, 0);
         /** Severity breakdown par catégorie pour calculer le rating A-E à la
@@ -542,8 +477,7 @@ class OwaspController extends AbstractController
             $moduleCounts['frontend'] = (int) ($ligne['module_frontend'] ?? 0);
             $moduleCounts['backend']  = (int) ($ligne['module_backend']  ?? 0);
             $moduleCounts['autre']    = (int) ($ligne['module_autre']    ?? 0);
-            /* MODIF 27/10/2026 : `categories` (JSON, sparse) remplace les 60
-             * colonnes à plat a1..a10/aN_blocker..minor — cf. owasp.md. */
+            // `categories` (JSON, sparse) : cf. owasp.md.
             $categories = json_decode((string) ($ligne['categories'] ?? '{}'), true) ?? [];
             for ($i = 1; $i <= 10; $i++) {
                 $cat = $categories["a{$i}"] ?? null;
@@ -562,10 +496,9 @@ class OwaspController extends AbstractController
             }
         }
 
-        /** Fallback : si Owasp n'a pas de ligne pour le couple (maven_key,
-         *  referential_owasp), on récupère version + date_version depuis la
-         *  dernière entrée Historique. Couvre le cas d'un projet qui n'a que
-         *  des données 2017 mais dont le PDF est demandé en 2021 (ou inverse). */
+        // Fallback : si Owasp n'a pas de ligne pour (maven_key, referential_owasp)
+        // (ex. projet qui n'a que des données 2017, PDF demandé en 2021), on
+        // récupère version + date_version depuis la dernière entrée Historique.
         if ($version === null || $dateVersion === null) {
             $historiqueRepo = $this->em->getRepository(Historique::class);
             $last = $historiqueRepo->selectHistoriqueProjetLast(['maven_key' => $mavenKey]);
@@ -575,7 +508,6 @@ class OwaspController extends AbstractController
             }
         }
 
-        /** Hotspots : reviewed/to_review/probability + per-catégorie */
         $reviewed = $hotspotOwaspRepo->countHotspotOwaspStatus(['maven_key' => $mavenKey, 'status' => 'REVIEWED']);
         $toReview = $hotspotOwaspRepo->countHotspotOwaspStatus(['maven_key' => $mavenKey, 'status' => 'TO_REVIEW']);
         $probability = $hotspotOwaspRepo->countHotspotOwaspProbability(['maven_key' => $mavenKey]);
@@ -601,10 +533,8 @@ class OwaspController extends AbstractController
             }
         }
 
-        /** Note hotspot global = note A-E selon le taux de review.
-         *  Reproduit la logique JS remplissageHotspotInfo + calculNoteHotspot.
-         *  taux = 1 - (toReview / total) = pourcentage examiné.
-         *  Cas spéciaux affichés en `--` côté UI (pas de hotspot ou aucun review). */
+        // Note A-E selon le taux de review (reproduit la logique JS
+        // remplissageHotspotInfo + calculNoteHotspot) ; taux = 1 - (toReview / total).
         if ($hotspots['total'] > 0) {
             $hotspots['taux'] = 1 - ($hotspots['to_review'] / $hotspots['total']);
             $hotspots['note'] = $hotspots['taux'] > 0
@@ -622,8 +552,6 @@ class OwaspController extends AbstractController
             }
         }
 
-        /** Liste détaillée des menaces (hotspots). La répartition par module
-         *  ($moduleCounts, vulnérabilités OWASP) est calculée plus haut. */
         $detailsResult = $hotspotDetailsRepo->selectHotspotDetailsByStatus(['maven_key' => $mavenKey]);
         $repartition = $moduleCounts;
         $hotspotMenacesListe = [];
@@ -640,11 +568,8 @@ class OwaspController extends AbstractController
             }
         }
 
-        /**
-         * MODIF 28/10/2026 : détail des 10 vulnérabilités OWASP les plus critiques
-         * (triées par sévérité) + total réel — le tableau détaillé du PDF n'a
-         * jusqu'ici jamais couvert que les Security Hotspots (ci-dessus),
-         * jamais les vulnérabilités OWASP elles-mêmes. */
+        // Détail des 10 vulnérabilités OWASP les plus critiques (triées par
+        // sévérité) + total réel — distinct des Security Hotspots ci-dessus.
         $owaspDetailsMap = ['maven_key' => $mavenKey, 'referential_owasp' => $referentialOwasp];
         $owaspDetailsResult = $owaspDetailsRepo->selectOwaspDetailsTop10BySeverity($owaspDetailsMap);
         $owaspDetailsListe = [];
@@ -663,10 +588,7 @@ class OwaspController extends AbstractController
         $owaspDetailsTotalResult = $owaspDetailsRepo->countOwaspDetails($owaspDetailsMap);
         $owaspDetailsTotal = ($owaspDetailsTotalResult['code'] ?? null) === 200 ? $owaspDetailsTotalResult['total'] : 0;
 
-        /** Construction des catégories A1..A10 avec libellés selon le référentiel
-         *  + ratings A-E vulnérabilité (severity breakdown) et hotspot (taux
-         *  = 1 - share_de_la_categorie). Reproduit la logique JS de la page
-         *  pour cohérence d'affichage. */
+        // Reproduit la logique JS de la page pour cohérence d'affichage.
         $labels = self::owaspLabels()[$referentialOwasp] ?? self::owaspLabels()[2021];
         $totalHotspots = array_sum($categoriesHotspot);
         $categories = [];
@@ -682,7 +604,6 @@ class OwaspController extends AbstractController
             ];
         }
 
-        /** Assemblage final pour le service */
         $rapport = [
             'maven_key'         => $mavenKey,
             'project_name'      => self::extractProjectName($mavenKey),
@@ -714,7 +635,6 @@ class OwaspController extends AbstractController
     }
 
     /**
-     * [Description for extractProjectName]
      * Dernier segment de la maven_key (ex: "fr.acme:app" → "app").
      *
      * @param string $mavenKey
@@ -731,7 +651,6 @@ class OwaspController extends AbstractController
     }
 
     /**
-     * [Description for computeFailleRating]
      * Rating A-E d'une catégorie OWASP basé sur la severity breakdown.
      * Reproduit la logique du JS remplissageOwaspInfo (seuil > 1 par sévérité).
      *
@@ -760,7 +679,6 @@ class OwaspController extends AbstractController
     }
 
     /**
-     * [Description for computeHotspotRating]
      * Rating A-E hotspot d'une catégorie : taux = 1 - (count_categorie / total).
      * Plus le taux est proche de 1, mieux c'est (cf. JS calculNoteHotspot).
      *
@@ -782,7 +700,6 @@ class OwaspController extends AbstractController
     }
 
     /**
-     * [Description for computeHotspotNoteFromTaux]
      * Conversion taux → lettre A-E (mêmes seuils que JS calculNoteHotspot).
      *
      * @param float $taux

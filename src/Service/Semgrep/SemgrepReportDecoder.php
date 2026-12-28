@@ -18,8 +18,6 @@ namespace App\Service\Semgrep;
 use App\Exception\Semgrep\SemgrepReportDecodeException;
 
 /**
- * [Description SemgrepReportDecoder]
- *
  * Décode et valide un rapport `semgrep --json` déposé via le formulaire d'import
  * (/semgrep/importer). Accepte le JSON brut ou compressé (gzip/zip/tgz, même détection
  * par magic bytes que PayloadDecoder (DC)/ NpmAuditPayloadDecoder) — ajouté 06/12/2026 :
@@ -66,8 +64,6 @@ class SemgrepReportDecoder
     ) {}
 
     /**
-     * [Description for getMaxRawSize]
-     *
      * Permet au contrôleur de rejeter un fichier trop volumineux sur sa seule taille
      * déclarée (UploadedFile::getSize()), avant de le lire entièrement en mémoire avec
      * file_get_contents().
@@ -83,8 +79,6 @@ class SemgrepReportDecoder
     }
 
     /**
-     * [Description for decode]
-     *
      * @param string $rawBody
      *
      * @return SemgrepReportDecodeResult
@@ -191,8 +185,6 @@ class SemgrepReportDecoder
     }
 
     /**
-     * [Description for detectFormat]
-     *
      * Détection par magic bytes, pas par extension de fichier (pas fiable, voir
      * ApiSemgrepImportController::validerFichier()) — même principe que
      * NpmAuditPayloadDecoder::detectFormat().
@@ -220,8 +212,6 @@ class SemgrepReportDecoder
     }
 
     /**
-     * [Description for probeGzipForTar]
-     *
      * `gzdecode($body, N)` échoue en bloc (retour `false`) dès que la taille décompressée
      * dépasse le buffer N — l'inflation incrémentale permet de distinguer "c'est un tar"
      * sans décompresser tout le flux d'un coup.
@@ -249,8 +239,6 @@ class SemgrepReportDecoder
     }
 
     /**
-     * [Description for decodeGzip]
-     *
      * @param string $body
      *
      * @return string
@@ -268,8 +256,6 @@ class SemgrepReportDecoder
     }
 
     /**
-     * [Description for decodeZip]
-     *
      * Le rapport doit être un fichier .json unique dans l'archive — pas
      * d'ambiguïté possible sur quel fichier ingérer.
      *
@@ -320,8 +306,6 @@ class SemgrepReportDecoder
     }
 
     /**
-     * [Description for decodeTgz]
-     *
      * @param string $body
      *
      * @return string
@@ -364,8 +348,6 @@ class SemgrepReportDecoder
     }
 
     /**
-     * [Description for readStreamWithLimit]
-     *
      * @param mixed $stream
      *
      * @param resource $stream
@@ -390,8 +372,6 @@ class SemgrepReportDecoder
     }
 
     /**
-     * [Description for isUsableResult]
-     *
      * Une entrée de "results" est exploitable si elle porte au minimum
      * check_id/path/start.line/end.line/extra.message/extra.severity — sinon elle est
      * silencieusement ignorée plutôt que de faire échouer tout le rapport (un seul résultat
@@ -431,8 +411,6 @@ class SemgrepReportDecoder
     }
 
     /**
-     * [Description for isExcludedPath]
-     *
      * Vrai si un segment du chemin (Windows ou POSIX) correspond à un dossier de
      * dépendances/build/VCS — voir EXCLUDED_PATH_SEGMENTS.
      *

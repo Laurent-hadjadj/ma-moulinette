@@ -23,7 +23,7 @@ use Psr\Log\LoggerInterface;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description LoginController]
+ * Pages et routes d'authentification : login, logout, redirection si déjà connecté.
  */
 class LoginController extends AbstractController
 {
@@ -52,7 +52,7 @@ class LoginController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Valeurs par défaut communes à tous les rendus de cette page.
      *
      * @return array<int|string, mixed>
      *
@@ -74,7 +74,7 @@ class LoginController extends AbstractController
     }
 
     /**
-     * [Description for re-login]
+     * Racine du site : redirige vers /accueil si déjà connecté, sinon affiche /login.
      *
      * @return Response
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -83,10 +83,6 @@ class LoginController extends AbstractController
     #[Route('/', name: 're_login')]
     public function reLogin(): Response
     {
-        /**
-         * Si on est déjà connecté
-         * On affiche la page /accueil, Sinon la page /login.
-         */
         if ($this->getUser() !== null) {
             $this->tracking->track('LOGIN_PAGE_REDIRECT');
 
@@ -108,7 +104,7 @@ class LoginController extends AbstractController
     }
 
     /**
-     * [Description for login]
+     * Page de login.
      *
      * @return Response
      *
@@ -120,7 +116,6 @@ class LoginController extends AbstractController
     {
         $this->tracking->track('LOGIN_PAGE_VIEW');
 
-        /** Si on est déjà connecté on redirige l'utilisateur sur la page accueil. */
         if ($this->getUser() !== null) {
             $this->logger->info('[Auth] ℹ️ Utilisateur connecté - redirection directe vers la page accueil.');
             return $this->redirectToRoute('accueil');
@@ -143,7 +138,7 @@ class LoginController extends AbstractController
     }
 
     /**
-     * [Description for logout]
+     * Déconnexion : redirige vers /login.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
@@ -156,8 +151,7 @@ class LoginController extends AbstractController
     }
 
     /**
-     * [Description for logoutExit]
-     * MODIF 2026-05-07 : logoutExit() — sortie utilisateur, redirige vers /logout.
+     * Page intermédiaire de sortie, trace le logout puis redirige vers /logout.
      *
      * @return RedirectResponse
      *

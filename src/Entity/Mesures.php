@@ -19,7 +19,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description Mesures]
+ * Snapshot courant des mesures qualité SonarQube par maven_key (une ligne par
+ * projet, écrasée à chaque collecte).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -222,10 +223,6 @@ class Mesures
     #[Assert\PositiveOrZero]
     private ?int $uncoveredConditions = null;
 
-    /**
-     * MODIF 2026-05-05 : ajout de coverage_rating (présent en DDL mesures.sql mais absent de l'entité,
-     * utilisé par MesuresRepository, ApiPeintureController, BuildMapHistoryService et le JS
-     * index-suivi). */
     #[ORM\Column(
         name: 'coverage_rating',
         type: Types::STRING,
@@ -334,9 +331,6 @@ class Mesures
     #[Assert\Range(min: 0, max: 100)]
     private ?float $duplicatedLinesDensity = null;
 
-    /**
-     * MODIF 2026-05-05 : ajout de duplicated_lines_rating (présent en DDL mesures.sql:57 mais
-     * absent de l'entité). */
     #[ORM\Column(
         name: 'duplicated_lines_rating',
         type: Types::STRING,
@@ -581,11 +575,8 @@ class Mesures
     #[Assert\PositiveOrZero]
     private ?int $codeSmells = null;
 
-    /**
-     * MODIF 2026-05-05 : suppression des 5 colonnes codeSmellBlocker/Critical/Major/Minor/Info —
-     * retirées du DDL le 2026-03-30 (cf. mesures.sql:11) car non utilisées dans les traitements.
-     * MODIF 2026-05-05 : DDL stocke en VARCHAR(255) (chaîne d'indicateurs SonarQube 10, ex.
-     * "TOTAL=10;HIGH=2;..."). On aligne le type de Types::INTEGER vers Types::STRING(255). */
+    /* Stocké en VARCHAR(255) (chaîne d'indicateurs SonarQube 10, ex. "TOTAL=10;HIGH=2;..."),
+     * pas un entier. */
     #[ORM\Column(
         name: 'maintainability_issues',
         type: Types::STRING,
@@ -691,11 +682,6 @@ class Mesures
     #[Assert\PositiveOrZero]
     private ?int $bugs = null;
 
-    /**
-     * MODIF 2026-05-05 : suppression des 5 colonnes bugBlocker/Critical/Major/Minor/Info —
-     * retirées du DDL le 2026-03-30.
-     */
-
     #[ORM\Column(
         name: 'reliability_issues',
         type: Types::STRING,
@@ -765,9 +751,6 @@ class Mesures
     #[Assert\PositiveOrZero]
     private ?int $vulnerabilities = null;
 
-    /**
-     * MODIF 2026-05-05 : suppression des 5 colonnes vulnerabilityBlocker/Critical/Major/Minor/Info —
-     * retirées du DDL le 2026-03-30. */
     #[ORM\Column(
         name: 'security_issues',
         type: Types::STRING,
@@ -855,12 +838,9 @@ class Mesures
     #[Assert\PositiveOrZero]
     private ?float $securityHotspotsReviewed = null;
 
-    /**
-     * MODIF 2026-05-05  : suppression des 7 colonnes menacePotentielleToReview{High/Medium/Low} +
-     * Reviewed{High/Medium/Low} + Totale — absentes du DDL mesures.sql et non utilisées dans le code.
-     * MODIF 2026-10-11 : métriques "optionnelles" apparues entre SonarQube 26.3.0 et 26.9.0, pas encore
-     * documentées/LTS par SonarSource — valeur brute, pas de note A-E. Collectées via un appel séparé
-     * non bloquant (cf. BatchCollecteMesureController), donc toujours nullable. */
+    /* Métrique "optionnelle" (SonarQube 26.3-26.9, pas encore LTS) : valeur brute,
+     * pas de note A-E. Collectée via un appel séparé non bloquant
+     * (cf. BatchCollecteMesureController), donc toujours nullable. */
     #[ORM\Column(
         name: 'maintainability_issue_severity',
         type: Types::INTEGER,
@@ -1144,7 +1124,6 @@ class Mesures
         return $this;
     }
 
-    /* MODIF 2026-05-05 : getter/setter coverage_rating. */
     public function getCoverageRating(): ?string
     {
         return $this->coverageRating;
@@ -1266,7 +1245,6 @@ class Mesures
         return $this;
     }
 
-    /* MODIF 2026-05-05 : getter/setter duplicated_lines_rating. */
     public function getDuplicatedLinesRating(): ?string
     {
         return $this->duplicatedLinesRating;
@@ -1542,10 +1520,6 @@ class Mesures
         return $this;
     }
 
-    /* MODIF 2026-05-05  : retrait des getters/setters
-     * codeSmellBlocker/Critical/Major/Minor/Info (5 paires) — colonnes supprimées du DDL. */
-
-    /* MODIF 2026-05-05 : type aligné sur DDL VARCHAR(255). */
     public function getMaintainabilityIssues(): ?string
     {
         return $this->maintainabilityIssues;
@@ -1667,9 +1641,6 @@ class Mesures
         return $this;
     }
 
-    /* MODIF 2026-05-05  : retrait getters/setters
-     * bugBlocker/Critical/Major/Minor/Info (5 paires). */
-
     public function getReliabilityIssues(): ?string
     {
         return $this->reliabilityIssues;
@@ -1746,9 +1717,6 @@ class Mesures
         $this->vulnerabilities = $v;
         return $this;
     }
-
-    /* MODIF 2026-05-05  : retrait getters/setters
-     * vulnerabilityBlocker/Critical/Major/Minor/Info (5 paires). */
 
     public function getSecurityIssues(): ?string
     {
@@ -1852,10 +1820,6 @@ class Mesures
         $this->securityHotspotsReviewed = $securityHotspotsReviewed;
         return $this;
     }
-
-    /* MODIF 2026-05-05  : retrait getters/setters
-     * menacePotentielleToReview{High/Medium/Low} + Reviewed{High/Medium/Low} + Totale
-     * (7 paires) — colonnes absentes du DDL et non utilisées dans le code. */
 
     public function getMaintainabilityIssueSeverity(): ?int
     {

@@ -18,10 +18,9 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description accessibilityRepository]
- * MODIF 26/10/2026 : repository pour l'indicateur Accessibilité (tag SonarQube
- * `accessibility`, css/web/javascript/typescript). Snapshot courant, sur le
- * modèle de EcoConceptionRepository/RciRepository.
+ * Repository pour l'indicateur Accessibilité (tag SonarQube `accessibility`,
+ * css/web/javascript/typescript). Snapshot courant, sur le modèle de
+ * EcoConceptionRepository/RciRepository.
  *
  * @extends ServiceEntityRepository<accessibility>
  */
@@ -37,7 +36,7 @@ class AccessibilityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -68,7 +67,6 @@ class AccessibilityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for deleteAccessibilityMavenKey]
      * Supprime l'Accessibilité du projet.
      *
      * @param array<int|string, mixed> $map
@@ -96,7 +94,6 @@ class AccessibilityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectAccessibility]
      * Retourne l'Accessibilité d'un projet.
      *
      * @param array<int|string, mixed> $map
@@ -125,7 +122,6 @@ class AccessibilityRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for insertAccessibility]
      * Insère l'Accessibilité d'un projet.
      *
      * @param array<int|string, mixed> $map

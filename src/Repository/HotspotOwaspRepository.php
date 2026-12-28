@@ -32,7 +32,7 @@ class HotspotOwaspRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -63,7 +63,6 @@ class HotspotOwaspRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countHotspotOwaspStatus]
    * On compte le nombre de hotspot REVIEWED
    * @param array<int|string, mixed> $map
    *
@@ -88,7 +87,6 @@ class HotspotOwaspRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countOwaspStatus]
    * On récupère le nombre de hotspot owasp par niveau de sévérité potentiel.
    *
    * @param array<int|string, mixed> $map
@@ -114,7 +112,6 @@ class HotspotOwaspRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countHotspotOwaspMenaces]
    * On récupère le nombre de hotspot au status TO_REVIEW
    * @param array<int|string, mixed> $map
    *
@@ -140,7 +137,6 @@ class HotspotOwaspRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for countHotspotOwaspMenaceByStatus]
    *  On compte le nombre de menace probable par type de status
    *
    * @param array<int|string, mixed> $map
@@ -180,7 +176,6 @@ class HotspotOwaspRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for deleteHotpotOwaspMavenKey]
    * Supprime les hotspots de type owasp pour la version courante (i.e. correspondant à la maven_key)
    *
    * @param array<int|string, mixed> $map
@@ -207,8 +202,7 @@ class HotspotOwaspRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertHotspotOwasp]
-   *
+   * Insère en masse les hotspots rattachés à une menace OWASP.
    *
    * @param array<int, array<string, mixed>> $map
    * @return array<int|string, mixed>

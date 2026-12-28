@@ -21,14 +21,11 @@ use App\Service\{ExtractName, ClientService, UrlBuilderService, GetSonarVersionS
 
 
 /**
- * [Description BatchCollecteCleanCodeController]
- *
- * MODIF 2026-05-17 : collecte des indicateurs
- * SonarQube 10+ via les facettes cleanCodeAttributeCategories,
- * impactSeverities, impactSoftwareQualities + 3 appels compliance
- * (OWASP Top 10 2021, SANS Top 25, CWE).
- * Appelé depuis ApiCollecteController::apiCollecteAnomalie() après
- * BatchCollecteAnomalieController — silencieux en cas d'échec (SQ < 10). */
+ * Collecte des indicateurs SonarQube 10+ via les facettes
+ * cleanCodeAttributeCategories, impactSeverities, impactSoftwareQualities + 3
+ * appels compliance (OWASP Top 10 2021, SANS Top 25, CWE). Appelé depuis
+ * ApiCollecteController::apiCollecteAnomalie() après BatchCollecteAnomalieController
+ * — silencieux en cas d'échec (SonarQube < 10). */
 class BatchCollecteCleanCodeController extends AbstractController
 {
     private static string $sonarUrl = "sonar.url";
@@ -44,7 +41,7 @@ class BatchCollecteCleanCodeController extends AbstractController
     ) {}
 
     /**
-     * [Description for makeRequest]
+     * Appelle /api/issues/search avec les paramètres donnés.
      *
      * @param array<int|string, mixed> $queryParams
      * @return array<int|string, mixed>
@@ -70,7 +67,6 @@ class BatchCollecteCleanCodeController extends AbstractController
     }
 
     /**
-     * [Description for extractFacetCounts]
      * Extrait les comptages depuis un tableau de facettes API SonarQube.
      *
      * @param array<mixed> $facets
@@ -96,7 +92,6 @@ class BatchCollecteCleanCodeController extends AbstractController
     }
 
     /**
-     * [Description for BatchCollecteCleanCode]
      * Collecte les indicateurs SonarQube 10+ pour un projet.
      * Silencieux si le serveur SonarQube ne supporte pas les facettes 10+.
      *
@@ -125,8 +120,8 @@ class BatchCollecteCleanCodeController extends AbstractController
         $date = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
         $app = $this->serviceExtractName->extractNameFromMavenKey($maven_key);
 
-        /* MODIF 2026-10-11 : componentKeys renommée components depuis SonarQube 10.2 ;
-         * statuses renommée issueStatuses depuis la 10.4 (cf. GetSonarVersionService). */
+        // componentKeys renommée components depuis SonarQube 10.2, statuses renommée
+        // issueStatuses depuis la 10.4 (cf. GetSonarVersionService).
         $componentKeyParam = $this->sonarVersion->componentKeyParam();
         $issueStatus = $this->sonarVersion->issueStatusParam();
 
@@ -242,7 +237,6 @@ class BatchCollecteCleanCodeController extends AbstractController
             'code' => 200,
             'info' => "Indicateurs clean code collectés ({$issueTotal} issues).",
             'data' => $map,
-            /* Données pour l'historique (colonnes à ajouter dans historique) */
             'historique' => [
                 'cc_consistent' => $map['cc_consistent'],
                 'cc_intentional' => $map['cc_intentional'],

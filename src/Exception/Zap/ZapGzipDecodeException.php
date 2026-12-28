@@ -16,9 +16,7 @@ declare(strict_types=1);
 namespace App\Exception\Zap;
 
 /**
- * [Description ZapGzipDecodeException]
- * MODIF 2026-10-13 : la décompression gzip du payload a échoué à
- * l'ingestion (format corrompu).
+ * La décompression gzip du payload a échoué à l'ingestion (format corrompu).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).

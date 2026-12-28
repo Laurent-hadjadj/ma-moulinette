@@ -16,9 +16,8 @@ namespace App\Service\Zap;
 use App\Entity\ZapProcessingQueue;
 
 /**
- * [Description ZapPayloadDecoder]
- * MODIF 2026-10-13 : decode et valide les payloads ZAP (rapport
- * `traditional-json`), sur le gabarit PayloadDecoder (Dependency-Check).
+ * Décode et valide les payloads ZAP (rapport `traditional-json`), sur le
+ * gabarit PayloadDecoder (Dependency-Check).
  *
  * Pipeline en 7 contrôles :
  *   1. Taille brute (max 10 MB par défaut)
@@ -44,7 +43,6 @@ class ZapPayloadDecoder
     ) {}
 
     /**
-     * [Description for decode]
      * Decode un payload depuis les bytes bruts recus.
      *
      * @param string $rawBody
@@ -116,7 +114,6 @@ class ZapPayloadDecoder
     }
 
     /**
-     * [Description for detectFormat]
      * Detection par magic bytes.
      *
      * @param string $body
@@ -147,22 +144,15 @@ class ZapPayloadDecoder
     }
 
     /**
-     * [Description for probeGzipForTar]
      * Probe rapide : tar inside gzip ?
      *
-     * MODIF 2026-11-22 : `gzdecode($body, 512)` paraissait limiter la sortie
-     * à 512 octets, mais ce 2ᵉ paramètre est en réalité une taille de buffer
-     * zlib - si la taille décompressée RÉELLE le dépasse (le cas de tout
-     * tar.gz non trivial : un en-tête tar seul fait déjà 512 octets, avant
-     * même le contenu), l'appel échoue purement (`false`), jamais une
-     * troncature. Toute archive TGZ réelle était donc mal classée en simple
-     * gzip (bug confirmé en conditions réelles, trouvé en comblant un trou
-     * de couverture resté à 0% sur ce chemin). Remplacé par l'API
-     * d'inflation incrémentale (`inflate_add`), qui alimente le flux
-     * compressé par petits blocs et s'arrête dès que 263 octets décompressés
-     * sont obtenus (assez pour lire le magic "ustar" à l'offset 257) - sûr
-     * face à un zip-bomb (travail borné par construction), correct quelle
-     * que soit la taille réelle de l'archive.
+     * `gzdecode($body, 512)` est volontairement évité : son 2ᵉ paramètre n'est pas une
+     * troncature de sortie mais une taille de buffer zlib, qui fait échouer l'appel
+     * (`false`) dès que la taille décompressée réelle le dépasse — le cas de tout
+     * tar.gz non trivial (un en-tête tar seul fait déjà 512 octets). On utilise plutôt
+     * l'API d'inflation incrémentale (`inflate_add`), qui s'arrête dès 263 octets
+     * décompressés (assez pour lire le magic "ustar" à l'offset 257) : sûr face à un
+     * zip-bomb (travail borné par construction), correct quelle que soit la taille réelle.
      *
      * @param string $body
      *
@@ -204,7 +194,6 @@ class ZapPayloadDecoder
     }
 
     /**
-     * [Description for assertFormatMatchesContentType]
      * Vérifie la coherence Content-Type vs format détecté. Tolerant : si
      * Content-Type est absent, on fait confiance aux magic bytes.
      *
@@ -237,8 +226,6 @@ class ZapPayloadDecoder
     }
 
     /**
-     * [Description for decodeGzip]
-     *
      * @param string $body
      *
      * @return string
@@ -256,8 +243,6 @@ class ZapPayloadDecoder
     }
 
     /**
-     * [Description for decodeZip]
-     *
      * @param string $body
      *
      * @return string
@@ -305,8 +290,6 @@ class ZapPayloadDecoder
     }
 
     /**
-     * [Description for decodeTgz]
-     *
      * @param string $body
      *
      * @return string
@@ -350,7 +333,6 @@ class ZapPayloadDecoder
     }
 
     /**
-     * [Description for readStreamWithLimit]
      * Lit un stream en abandonnant si la limite est dépassée (anti-zip-bomb).
      *
      * @param resource $stream
@@ -379,7 +361,6 @@ class ZapPayloadDecoder
     }
 
     /**
-     * [Description for assertZapReportSchema]
      * Validation du schema minimal d'un rapport ZAP (template `traditional-json`).
      *
      * Contrairement a PayloadDecoder (DC), ne retourne rien : aucune

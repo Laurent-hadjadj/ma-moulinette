@@ -18,7 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * MODIF 2026-05-08 : référentiel global des CVE.
+ * Référentiel global des CVE.
  *
  * @extends ServiceEntityRepository<DcCve>
  */
@@ -32,8 +32,7 @@ class DcCveRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
-     * Pattern partage par tous les repositories du projet.
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -61,7 +60,7 @@ class DcCveRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findByCveId]
+     * Retrouve une CVE par son identifiant (ex. "CVE-2024-1234").
      *
      * @param string $cveId
      *
@@ -75,8 +74,7 @@ class DcCveRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for countProjectsByCwe]
-     * Vue agrégée : combien de projets touches par chaque CWE, avec la liste des projets concernés. Tri par nb de projets desc puis cwe asc.
+     * Vue agrégée : combien de projets touchés par chaque CWE, avec la liste des projets concernés. Tri par nb de projets desc puis cwe asc.
      *
      * @param array<int, string>|null $allowedMavenKeys
      * @param array<int, int>|null    $allowedScanIds
@@ -87,12 +85,10 @@ class DcCveRepository extends ServiceEntityRepository
      */
     public function countProjectsByCwe(
         ?array $allowedMavenKeys = null,
-        /* MODIF 2026-05-14 : restreint
-         * l’agrégation aux scans latest selon mode prod/dev. */
+        // Restreint l'agrégation aux scans latest selon mode prod/dev.
         ?array $allowedScanIds = null
     ): array {
-        /* MODIF 2026-05-11 : filtre optionnel par
-         * maven_keys. null = org-wide, [] = retour vide, [keys] = WHERE IN. */
+        // Filtre optionnel par maven_keys : null = org-wide, [] = retour vide, [keys] = WHERE IN.
         if ($allowedMavenKeys !== null && empty($allowedMavenKeys)) {
             return ['code' => 200, 'liste' => [], 'erreur' => ''];
         }
@@ -148,7 +144,6 @@ class DcCveRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findCriticalCvesAcrossProjects]
      * CVE critiques touchant plusieurs projets.
      *
      * @param array<int, string>|null $allowedMavenKeys
@@ -161,12 +156,10 @@ class DcCveRepository extends ServiceEntityRepository
     public function findCriticalCvesAcrossProjects(
         int $minProjects = 2,
         ?array $allowedMavenKeys = null,
-        /* MODIF 2026-05-14 : restreint
-         * l’agrégation aux scans latest selon mode prod/dev. */
+        // Restreint l'agrégation aux scans latest selon mode prod/dev.
         ?array $allowedScanIds = null
     ): array {
-        /* MODIF 2026-05-11 : filtre optionnel par
-         * maven_keys. null = org-wide, [] = retour vide, [keys] = AND IN. */
+        // Filtre optionnel par maven_keys : null = org-wide, [] = retour vide, [keys] = AND IN.
         if ($allowedMavenKeys !== null && empty($allowedMavenKeys)) {
             return ['code' => 200, 'liste' => [], 'erreur' => ''];
         }
@@ -231,13 +224,10 @@ class DcCveRepository extends ServiceEntityRepository
     }
 
     /**
-     * MODIF 2026-05-11 : retourne les
-     * CVE de sévérité CRITICAL du périmètre, triées par CVSS v3 desc puis
-     * cve_id asc (stabilité). Diff avec findCriticalCvesAcrossProjects :
-     *   - aucun filtrage minProjects (toute CVE CRITICAL compte)
-     *   - sévérité stricte 'CRITICAL' (pas HIGH)
-     *   - LIMIT applique cote SQL
-     * Utilisée par le fragment "Mon périmètre" du dashboard.
+     * CVE de sévérité CRITICAL du périmètre, triées par CVSS v3 desc puis cve_id asc
+     * (stabilité). Contrairement à findCriticalCvesAcrossProjects : pas de filtrage
+     * minProjects, sévérité stricte 'CRITICAL' (pas HIGH). Utilisée par le fragment
+     * "Mon périmètre" du dashboard.
      *
      * @param array<int, string>|null $allowedMavenKeys
      * @param array<int, int>|null    $allowedScanIds
@@ -247,8 +237,7 @@ class DcCveRepository extends ServiceEntityRepository
     public function listTopCriticalCves(
         int $limit = 10,
         ?array $allowedMavenKeys = null,
-        /* MODIF 2026-05-14 : restreint
-         * l’agrégation aux scans latest selon mode prod/dev. */
+        // Restreint l'agrégation aux scans latest selon mode prod/dev.
         ?array $allowedScanIds = null
     ): array {
         if ($allowedMavenKeys !== null && empty($allowedMavenKeys)) {
@@ -316,27 +305,16 @@ class DcCveRepository extends ServiceEntityRepository
     }
 
     /**
-     * MODIF 2026-05-12 : findings CRITICAL "vraiment
-     * nouveaux" du périmètre = CVE présentes dans le dernier scan d'un projet
-     * mais absentes du scan immédiatement antérieur (même group/artifact/version).
+     * Findings CRITICAL "vraiment nouveaux" du périmètre = CVE présentes dans le dernier
+     * scan d'un projet mais absentes du scan immédiatement antérieur (même
+     * group/artifact/version). Remplace l'ancien fenêtrage 7 jours, qui pouvait masquer une
+     * CVE qui traîne (reste affichée) ou en faire disparaître une nouvelle (hors fenêtre).
      *
-     * Remplace l'ancien fenêtrage 7 jours (listRecentCriticalFindings) qui
-     * pouvait masquer une dérive (CVE qui traîne sur plusieurs scans
-     * consécutifs reste affichée) ou inversement faire disparaître une CVE
-     * nouvelle si le scan tombe au-delà de la fenêtre.
-     *
-     * Stratégie SQL (un seul aller-retour, pas de N+1) :
-     *  - CTE `latest_scans` : dernier scan par (group, artifact, version).
-     *  - CTE `previous_scan_per_project` : scan immédiatement antérieur
-     *    pour chaque latest (NULL si jamais scanné avant = premier scan).
-     *  - On garde toutes les findings CRITICAL du latest où la même CVE
-     *    n'existe pas dans le previous (NOT EXISTS), ou bien le previous
-     *    est NULL (cas premier scan = tout est nouveau).
-     *  - On expose un flag `is_first_scan` pour que le template puisse
-     *    afficher un badge "1ère analyse" distinct de "vraiment apparu".
-     *
-     * Retourne une ligne PAR finding (pas dédup par CVE), pour afficher
-     * la dépendance concernée. Tri scan_date desc puis cvss desc.
+     * Stratégie SQL en 1 aller-retour : CTE `latest_scans` (dernier scan par projet) +
+     * `previous_scan_per_project` (scan antérieur, NULL si premier scan) ; on garde les
+     * findings CRITICAL du latest absentes du previous (NOT EXISTS), avec un flag
+     * `is_first_scan` pour distinguer "1ère analyse" de "vraiment apparu". Une ligne par
+     * finding (pas dédup par CVE), triée scan_date desc puis cvss desc.
      *
      * @param array<int, string>|null $allowedMavenKeys
      *
@@ -394,12 +372,9 @@ class DcCveRepository extends ServiceEntityRepository
                 JOIN latest_scans ls               ON s.id = ls.id
                 LEFT JOIN previous_scan_per_project psp ON psp.latest_id = ls.id
             WHERE c.severity = 'CRITICAL'
-                /* MODIF 2026-05-12 : NOT EXISTS
-                 * enrichi sur (product, version, cve_id) au lieu de cve_id seul.
-                 * Cas couvert : si la même CVE était dans le previous sur une
-                 * dep différente (autre version du meme product, ou autre module),
-                 * la nouvelle apparition sur la dep courante doit être marquée
-                 * "nouvelle". Symétrique du fix du service computeScanDiff. */
+                -- NOT EXISTS sur (product, version, cve_id), pas cve_id seul : si la même CVE
+                -- était dans le previous sur une dep différente, la nouvelle apparition sur la
+                -- dep courante doit être marquée "nouvelle" (symétrique de computeScanDiff).
                 AND (
                     psp.previous_id IS NULL
                     OR NOT EXISTS (
@@ -448,16 +423,11 @@ class DcCveRepository extends ServiceEntityRepository
     }
 
     /**
-     * MODIF 2026-05-14 Point 2 : variante
-     * "agrégée par CVE" de listNewCriticalSinceLastScan. Retourne 1 ligne
-     * par cve_id avec un sous-tableau `impacted_apps` listant tous les
-     * scans ou cette CVE apparaît comme nouvelle (avec leur socle).
-     *
-    //  * Objectif : éviter le panneau "10 lignes pour la meme CVE qui touche
-     * socle-config 4.1.0, 4.1.1, 4.1.2..." qui saturait l'affichage. Le user
-     * voit 1 ligne par CVE distincte + un bouton qui ouvre une modale
-     * détaillée avec la liste des apps (et leur socle pour identifier
-     * l'origine de la vulnérabilité : socle vs jar embarque).
+     * Variante "agrégée par CVE" de listNewCriticalSinceLastScan : 1 ligne par cve_id avec un
+     * sous-tableau `impacted_apps` listant tous les scans où cette CVE apparaît comme
+     * nouvelle (avec leur socle). Évite le panneau "10 lignes pour la même CVE" qui saturait
+     * l'affichage — 1 ligne par CVE distincte + une modale détaillée listant les apps
+     * (et leur socle, pour identifier l'origine : socle vs jar embarqué).
      *
      * @param int                       $hardLimit         max CVE distinctes retournées
      * @param array<int, string>|null   $allowedMavenKeys  périmètre user
@@ -595,18 +565,7 @@ class DcCveRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for parsePgArray]
-     * Parse une representation textuelle PostgreSQL d'array (ex: {"a","b"}) vers PHP.
-     *
-     * @param string|null $raw
-     *
-     *@return array<int, string>
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
-    /**
-     * MODIF 2026-05-13 : retourne les CVE présentes dans ≥2 des scans donnés.
-     * Sert à la page comparer pour
+     * Retourne les CVE présentes dans ≥2 des scans donnés. Sert à la page comparer pour
      * identifier rapidement les CVE communes entre 2-4 apps sélectionnées.
      *
      * @param array<int, int> $scanIds liste d'IDs de scans à comparer
@@ -614,9 +573,7 @@ class DcCveRepository extends ServiceEntityRepository
      */
     public function findCommonCvesForScans(array $scanIds): array
     {
-        // MODIF 2026-05-15 : array_filter défensif retiré, le @param
-        // garantit array<int, int>. Reindex via array_values pour list strict.
-        $scanIds = array_values($scanIds);
+        $scanIds = array_values($scanIds); // reindex pour list strict
         if (count($scanIds) < 2) {
             return ['code' => 200, 'liste' => [], 'erreur' => ''];
         }
@@ -669,7 +626,7 @@ class DcCveRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for parsePgArray]
+     * Parse une représentation textuelle PostgreSQL d'array (ex: {"a","b"}) vers PHP.
      *
      * @param string|null $raw
      *

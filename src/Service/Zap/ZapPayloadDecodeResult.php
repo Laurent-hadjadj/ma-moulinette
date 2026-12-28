@@ -14,8 +14,7 @@
 namespace App\Service\Zap;
 
 /**
- * [Description ZapPayloadDecodeResult]
- * MODIF 2026-10-13 : DTO immuable résultat de ZapPayloadDecoder::decode().
+ * DTO immuable résultat de ZapPayloadDecoder::decode().
  *
  * Contrairement à PayloadDecodeResult (Dependency-Check), ne porte aucune
  * identification projet : le rapport ZAP lui-même n'en contient pas, elle

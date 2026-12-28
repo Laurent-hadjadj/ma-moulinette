@@ -1,0 +1,121 @@
+{% set title = 'Double authentification' %}
+{% set description = app_name ~ ' - Double authentification' %}
+{% set bottom = "footer-fixed" %}
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+
+    {# Chargement de la section HEAD #}
+    <head>
+        <title>{{ title }}</title>
+        {{ include('head.html.twig') }}
+        {% block importmap %}
+        {{ importmap('login') }}
+        {% endblock %}
+    </head>
+
+    <body>
+        {{ include('no-script.html.twig') }}
+        {{ include('header.html.twig') }}
+
+        <header class="grid-container margin-top-1">
+            <nav id="fil-ariane" aria-label="vous êtes ici :">
+                <ol class="claire-hand breadcrumbs">
+                    <li><a href="{{ path('accueil', {}) }}">Accueil</a></li>
+                    <li aria-current="page">Double authentification</li>
+                </ol>
+            </nav>
+        </header>
+
+        {{ include('_message.html.twig') }}
+
+        <main id="main-content" class="grid-container main-container">
+            <h2 class="h3 claire-hand"><span aria-hidden="true">🔐</span>Double authentification</h2>
+            <div class="grid-x">
+                <div class="show-for-medium medium-6 large-6 cell">
+                    <video id="video-dessin-anime-2fa" class="video-dessin-anime" preload="metadata" loop autoplay muted>
+                        <source src="{{ asset('video/dessin_anime_2.mp4') }}">
+                        <track label="Français" kind="captions" srclang="fr" default
+                            src="{{ asset('video/dessin_anime_2_2fa_subtitles_fr.vtt') }}">
+                        <track label="English" kind="captions" srclang="en"
+                            src="{{ asset('video/dessin_anime_2_2fa_subtitles_en.vtt') }}">
+                    </video>
+                    <span class="open-sans float-center text-center">
+                        {% set a="https://pixabay.com/fr/" %}
+                        {% set b="users/u_cakf541pns-41051938/" %}
+                        {% set c="?utm_source=link-attribution&amp;utm_medium=referral"%}
+                        {% set d="&amp;utm_campaign=video&amp;utm_content=192283" %}
+                        <a class="open-sans credit source-link" href="{{a}}{{b}}{{c}}{{d}}">u_cakf541pns</a>
+                        <span id="sur">sur</span>
+                        <a class="open-sans credit source-link" href="{{a}}{{c}}{{d}}">Pixabay</a>
+                    </span>
+                </div>
+                <div class="small-12 medium-6 large-6 cell">
+                    <form class="callout" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}"
+                        method="post" aria-labelledby="titre-formulaire-2fa" aria-describedby="desc-formulaire-2fa">
+                        <h2 id="titre-formulaire-2fa" class="h4 claire-hand text-center">
+                            <span aria-hidden="true">📱</span>Code de l'application d'authentification.</h2>
+                        <p id="desc-formulaire-2fa" class="show-for-sr">
+                            Saisissez le code à 6 chiffres affiché par votre application d'authentification.
+                        </p>
+
+                        {% if authenticationError %}
+                        <output class="label alert" role="alert">
+                            {{ authenticationError|trans(authenticationErrorData, 'SchebTwoFactorBundle') }}
+                        </output>
+                        {% endif %}
+
+                        <div>
+                            <label id="label-code-2fa" class="open-sans" for="code-2fa-1">
+                                <span aria-hidden="true">ℹ️</span> Saisissez votre code d'authentification</label>
+                            <optgroup id="code-2fa-otp" class="otp-group" role="group" aria-labelledby="label-code-2fa">
+                                <input id="code-2fa-1" type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                    autocomplete="one-time-code" required aria-required="true"
+                                    aria-label="1er chiffre du code">
+                                <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                    aria-label="2e chiffre du code">
+                                <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                    aria-label="3e chiffre du code">
+                                <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                    aria-label="4e chiffre du code">
+                                <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                    aria-label="5e chiffre du code">
+                                <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                    aria-label="6e chiffre du code">
+                            </optgroup>
+                            <input type="hidden" id="_auth_code" name="{{ authCodeParameterName }}">
+                        </div>
+
+                        <div class="grid-x grid-padding-x align-justify margin-top-2">
+                            <div class="cell shrink">
+                                <a id="bouton-annuler-2fa" class="button no-select focus-dark-light"
+                                    href="{{ logoutPath }}"><span aria-hidden="true">🚪</span> Déconnecter</a>
+                            </div>
+                            <div class="cell shrink grid-x grid-padding-x">
+                                <div class="cell shrink">
+                                    <button id="bouton-2fa-revoquer"
+                                        class="button no-select focus-dark-light"
+                                        type="submit" formaction="{{ path('mfa_2fa_revoquer') }}" formnovalidate
+                                        title="Téléphone perdu ou changé : révoque ce MFA, à réactiver ensuite sur le nouveau"
+                                    ><span aria-hidden="true">🗑️</span> Révoquer
+                                    </button>
+                                </div>
+                                <div class="cell shrink">
+                                    <input id="valider-formulaire-2fa" class="button no-select focus-dark-light"
+                                        type="submit" aria-label="Valider" value="✅ Valider">
+                                </div>
+                            </div>
+                        </div>
+
+                        <input type="hidden" name="_csrf_mfa_2fa_revoquer" value="{{ csrf_token('mfa_2fa_revoquer') }}">
+                        {% if isCsrfProtectionEnabled %}
+                        <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </main>
+
+        {{ include('footer.html.twig') }}
+    </body>
+
+</html>

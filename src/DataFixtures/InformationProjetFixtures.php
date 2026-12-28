@@ -20,14 +20,12 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création InformationProjetFixtures.
  * Contrat :
  *  - InformationProjetKernelTest : findOneBy mavenKey ma-moulinette + findBy même clé = 3.
  *  - InformationProjetRepositoryTest : selectInformationProjetIsValide /
  *    selectInformationProjetVersion / deleteInformationProjetMavenKey /
  *    insertInformationProjet — tous attendent simplement code 200 et erreur vide.
- * Trois lignes avec mavenKey identique mais analyseKey distincts ; date_analyse et
- * type_analyse sont les noms de colonnes après MODIF 2026-05-04.
+ * Trois lignes avec mavenKey identique mais analyseKey distincts.
  */
 
 class InformationProjetFixtures extends Fixture

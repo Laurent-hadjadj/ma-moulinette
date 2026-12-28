@@ -26,8 +26,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * [Description ZapPageController]
- * MODIF 2026-10-13 : page de restitution de l'indicateur ZAP (DAST).
+ * Page de restitution de l'indicateur ZAP (DAST).
  * Une seule page, centrée sur un projet : KPI, graphiques et
  * historique, scopé au projet du token.
  *
@@ -52,12 +51,6 @@ class ZapPageController extends AbstractController
     private string $version;
     private string $dateCopyright;
 
-    /**
-     * [Description for __construct]
-     *
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
     public function __construct(
         ParameterBagInterface $params,
         private EntityManagerInterface $em,
@@ -74,7 +67,7 @@ class ZapPageController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes à toutes les pages de ce contrôleur.
      *
      * @return array<string, mixed>
      *
@@ -95,7 +88,7 @@ class ZapPageController extends AbstractController
     }
 
     /**
-     * [Description for addFlashAndRender]
+     * Ajoute un flash et rend la page ZAP.
      *
      * @param string $type
      * @param string $message
@@ -113,7 +106,6 @@ class ZapPageController extends AbstractController
     }
 
     /**
-     * [Description for decodeToken]
      * Même format que OwaspController::decodeToken() (`salt|maven_key`,
      * ROT13 + Base64) — copie privée, cohérente avec la duplication déjà
      * existante entre Owasp/Suivi/CoSUI/CleanCode/Répartition.
@@ -144,14 +136,12 @@ class ZapPageController extends AbstractController
     }
 
     /**
-     * [Description for index]
      * Page web ZAP (DAST) — centrée sur un projet, mais un maven_key peut
      * recouvrir plusieurs cibles DAST réelles (ex. tier présentation + tier
      * métier d'une même application, suivis sous la même clé Maven côté
-     * SonarQube). MODIF 26/10/2026 : une "lane" (KPI + historique propres)
-     * par target_url distinct détecté pour ce maven_key, au lieu de
-     * mélanger leurs scans dans un historique unique — voir
-     * ZapScanRepository::listDistinctTargetUrlsByMavenKey().
+     * SonarQube) : une "lane" (KPI + historique propres) par target_url
+     * distinct détecté, au lieu de mélanger leurs scans dans un historique
+     * unique — voir ZapScanRepository::listDistinctTargetUrlsByMavenKey().
      *
      * @param Request $request
      *
@@ -234,7 +224,6 @@ class ZapPageController extends AbstractController
     }
 
     /**
-     * [Description for buildCategoryChartData]
      * Un jeu de données par référentiel présent, pour le bar chart « Alertes
      * par catégorie » (dernier scan uniquement).
      *
@@ -265,7 +254,6 @@ class ZapPageController extends AbstractController
     }
 
     /**
-     * [Description for buildHistoryChartData]
      * Un point par scan, en ordre chronologique croissant (contrairement à
      * $history qui reste décroissant pour le tableau Historique), pour le
      * line chart « Évolution du risque ».
@@ -290,7 +278,6 @@ class ZapPageController extends AbstractController
     }
 
     /**
-     * [Description for categoryLabels]
      * Libellés des catégories OWASP par référentiel — copie des libellés
      * 2017/2021 de OwaspController::owaspLabels(). 2025 omis : ZAP ne tague pas
      * ce référentiel (cf. exploration-owasp-api-security.md).
@@ -331,7 +318,6 @@ class ZapPageController extends AbstractController
     }
 
     /**
-     * [Description for extractProjectName]
      * Même logique que OwaspController::extractProjectName() — dernier
      * segment après ':' de la clé Maven, fallback = clé entière si absent.
      *
@@ -349,7 +335,6 @@ class ZapPageController extends AbstractController
     }
 
     /**
-     * [Description for rapportPdf]
      * Export PDF du dernier scan ZAP : synthèse par risque, catégories
      * OWASP 2017/2021, évolution du risque (historique) et liste détaillée
      * des alertes. Même mécanisme de token/périmètre que index().
@@ -380,11 +365,9 @@ class ZapPageController extends AbstractController
             throw $this->createNotFoundException($perimetre['message'] ?? 'Projet hors périmètre.');
         }
 
-        /**
-         * MODIF 26/10/2026 : un maven_key peut recouvrir plusieurs cibles DAST
-         * (voir index() ci-dessus) — target_url précise la lane à exporter ;
-         * sans ce paramètre (lien historique, ou lien externe), on prend la
-         * cible la plus récemment scannée toutes cibles confondues.*/
+        // Un maven_key peut recouvrir plusieurs cibles DAST (voir index()) — target_url
+        // précise la lane à exporter ; sans ce paramètre (lien historique ou externe),
+        // on prend la cible la plus récemment scannée toutes cibles confondues.
         $scanRepository = $this->em->getRepository(ZapScan::class);
         $targetUrl = $request->query->get('target_url');
         if ($targetUrl === null) {

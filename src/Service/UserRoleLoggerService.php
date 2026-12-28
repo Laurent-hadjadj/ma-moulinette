@@ -20,15 +20,13 @@ use App\Entity\Utilisateur;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * [Description UserRoleLogger]
+ * Journalise les changements de rôles utilisateurs dans le journal des rôles.
  */
 class UserRoleLoggerService
 {
     public function __construct(private EntityManagerInterface $em) {}
 
     /**
-     * [Description for log]
-     *
      * @param Utilisateur $user
      * @param Utilisateur $editor
      * @param array<int, string> $oldRoles

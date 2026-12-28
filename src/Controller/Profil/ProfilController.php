@@ -24,7 +24,7 @@ use App\Entity\Profiles;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description ProfilController]
+ * Page /profil : liste des profils SonarQube.
  */
 class ProfilController extends AbstractController
 {
@@ -39,12 +39,6 @@ class ProfilController extends AbstractController
     private string $version;
     private string $dateCopyright;
 
-    /**
-     * [Description for __construct]
-     *
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
-     */
     public function __construct(
         private EntityManagerInterface $em,
         ParameterBagInterface $params,
@@ -60,7 +54,7 @@ class ProfilController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Variables de rendu communes (gabarit, logo, version).
      *
      * @return array<int|string, mixed>
      *
@@ -81,7 +75,7 @@ class ProfilController extends AbstractController
     }
 
     /**
-     * [Description for profil]
+     * Page /profil.
      *
      * @return Response
      *
@@ -97,14 +91,12 @@ class ProfilController extends AbstractController
             'env' => $this->environnement
         ]);
 
-        /** On instancie l'EntityRepository */
         $profilesRepos = $this->em->getRepository(Profiles::class);
 
         $render = $this->genericRender();
         $render['liste'] = [];
 
         try {
-            /** On récupère la liste des profiles; */
             $r = $profilesRepos->selectProfiles();
 
             if ($r['code'] !== 200) {
@@ -146,7 +138,6 @@ class ProfilController extends AbstractController
             return $this->render(self::$page, $render);
         }
 
-        // Tout va bien.
         $render['liste'] = $r['liste'];
         return $this->render(self::$page, $render);
     }

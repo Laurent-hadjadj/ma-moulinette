@@ -18,9 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * [Description ZapScanRepository]
- * MODIF 2026-10-13 : 1 scan = 1 rapport ZAP pour (maven_key, project_version,
- * target_url, generated_at).
+ * 1 scan = 1 rapport ZAP pour (maven_key, project_version, target_url, generated_at).
  *
  * @extends ServiceEntityRepository<ZapScan>
  */
@@ -34,7 +32,7 @@ class ZapScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -62,7 +60,6 @@ class ZapScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findByUniqueKey]
      * Idempotence : un même rapport ré-ingéré (même clé) retourne le scan
      * existant sans rien refaire.
      *
@@ -90,7 +87,6 @@ class ZapScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listDistinctTargetUrlsByMavenKey]
      * Liste les target_url distincts connus pour un maven_key, le plus
      * récemment scanné en tête.
      *
@@ -125,7 +121,6 @@ class ZapScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for findLatestByMavenKey]
      * Dernier scan connu pour un projet, **pour une cible (target_url)
      * donnée** — scopé depuis le 26/10/2026 (voir
      * listDistinctTargetUrlsByMavenKey() ci-dessus : un maven_key peut
@@ -167,7 +162,6 @@ class ZapScanRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for listHistoryByMavenKey]
      * Historique des scans d'un projet (plus récent en premier), **pour une
      * cible (target_url) donnée** — scopé depuis le 26/10/2026, même
      * raison et même convention `$targetUrl` que findLatestByMavenKey()

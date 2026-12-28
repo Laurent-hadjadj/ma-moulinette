@@ -20,10 +20,8 @@ use App\Entity\Accessibility;
 use App\Service\{ClientService, DateTools, LanguageDistributionService, UrlBuilderService, GetSonarVersionService};
 
 /**
- * [Description BatchCollecteAccessibilityController]
- *
- * MODIF 26/10/2026 : Accessibilité — basée sur le tag SonarQube
- * `accessibility` (css/web/javascript/typescript).
+ * Accessibilité — basée sur le tag SonarQube `accessibility`
+ * (css/web/javascript/typescript).
  *
  * Pas de facette officielle dédiée (confirmé en direct : `/api/issues/search
  * ?facets=wcag` renvoie 400 et liste exhaustivement les facettes
@@ -41,7 +39,6 @@ use App\Service\{ClientService, DateTools, LanguageDistributionService, UrlBuild
  */
 class BatchCollecteAccessibilityController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = "sonar.url";
     private static string $accessibilityTag = "accessibility";
     private static string $europeParis = "Europe/Paris";
@@ -65,8 +62,7 @@ class BatchCollecteAccessibilityController extends AbstractController
     ];
 
     /**
-     * [Description for __construct]
-     * On ajoute un constructeur pour éviter à chaque fois d'injecter la même class
+     * Injection des dépendances.
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -82,7 +78,6 @@ class BatchCollecteAccessibilityController extends AbstractController
     ) {}
 
     /**
-     * [Description for makeRequest]
      * Fonction générique pour exécuter une requête SonarQube et retourner le JSON décodé.
      *
      * @param array<int|string, mixed> $queryParams
@@ -120,7 +115,6 @@ class BatchCollecteAccessibilityController extends AbstractController
     }
 
     /**
-     * [Description for getAccessibilityRating]
      * Note A-E dérivée du ratio dette/ncloc, mêmes seuils SQALE que le RCI
      * et l'Empreinte Écologique : 5/10/20/50%.
      *
@@ -156,7 +150,6 @@ class BatchCollecteAccessibilityController extends AbstractController
     }
 
     /**
-     * [Description for BatchCollecteAccessibility]
      * Calcule l'Accessibilité (nombre d'anomalies, dette estimée et note A-E,
      * globale et par langage) à partir du tag SonarQube `accessibility`.
      *
@@ -205,8 +198,8 @@ class BatchCollecteAccessibilityController extends AbstractController
             }
         }
 
-        /* MODIF 26/10/2026 : componentKeys renommée components depuis SonarQube 10.2 ;
-         * statuses renommée issueStatuses depuis la 10.4 (cf. GetSonarVersionService). */
+        // componentKeys renommée components depuis SonarQube 10.2, statuses renommée
+        // issueStatuses depuis la 10.4 (cf. GetSonarVersionService).
         $issueStatus = $this->sonarVersion->issueStatusParam();
 
         /** 2 - Un appel /api/issues/search par langage (total + effortTotal exacts, pas de facette) */
@@ -256,7 +249,7 @@ class BatchCollecteAccessibilityController extends AbstractController
 
         $accessibilityRating = $this->getAccessibilityRating($accessibilityDetteMinuteTotal, $ncloc);
 
-        /** Suppression de l'ancien enregistrement puis insertion du nouveau (snapshot courant) */
+        // Snapshot courant : suppression de l'ancien enregistrement puis insertion du nouveau.
         $map = ['maven_key' => $maven_key];
         $delete = $accessibilityRepos->deleteAccessibilityMavenKey($map);
         if ($delete['code'] !== 200) {

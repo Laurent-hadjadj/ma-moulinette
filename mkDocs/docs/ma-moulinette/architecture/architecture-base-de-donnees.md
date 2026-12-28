@@ -12,18 +12,18 @@ Décompte réel des objets déclarés dans `migrations/POSTGRESQL/` (un fichier 
 
 | Type d'objet | Nombre | Source |
 | --- | :---: | --- |
-| Tables | 63 (62 *logged* + 1 *UNLOGGED*, voir ci-dessous) | `20_tables/*.sql` |
+| Tables | 64 (63 *logged* + 1 *UNLOGGED*, voir ci-dessous) | `20_tables/*.sql` |
 | Vues | 5 | `30_views/*.sql` |
 | Index | 178 | `40_indexes/indexes.sql` |
 | Fonctions PL/pgSQL | 2 (`purge_batch_profiling`, `get_pg_stat_activity`) | `50_functions/*.sql` |
-| Commentaires (`COMMENT ON`) | 1005 | `60_comments/comments.sql` |
-| Contraintes (`ADD CONSTRAINT`, dont clés étrangères) | 64 | `70_constraints/constraints.sql` |
+| Commentaires (`COMMENT ON`) | 1012 | `60_comments/comments.sql` |
+| Contraintes (`ADD CONSTRAINT`, dont clés étrangères) | 65 | `70_constraints/constraints.sql` |
 | Séquences explicites | 0 (colonnes `GENERATED ... AS IDENTITY`, séquences implicites) | — |
 | Triggers | 0 | — |
 
-!!! note "🔄 Relevé du 13/12/2026"
+!!! note "🔄 Relevé du 14/12/2026"
 
-[Tables par domaine](#5️⃣--tables-par-domaine) : 63 tables, dont 5 pour DependencyCheck, 4 (+ `owasp_dast`) pour ZAP, 5 pour npm audit et 3 pour Semgrep (les 4 scanners de sécurité du parc), 1 pour la supervision des traitements planifiés (`cron_supervision`), le reste pour la collecte SonarQube et les fonctionnalités applicatives (activité, batch, back-office…). Le schéma PostgreSQL est volontairement **non relationnel** : la plupart des relations sont gérées par l'application via des clés naturelles (`maven_key`, `groupe_id`, tags JSON) et non par des contraintes SQL `FOREIGN KEY`.\
+[Tables par domaine](#5️⃣--tables-par-domaine) : 64 tables, dont 5 pour DependencyCheck, 4 (+ `owasp_dast`) pour ZAP, 5 pour npm audit et 3 pour Semgrep (les 4 scanners de sécurité du parc), 1 pour la supervision des traitements planifiés (`cron_supervision`), 1 pour les codes applicatifs (`code_application`, tag métier `app:sonar:update-tags`), le reste pour la collecte SonarQube et les fonctionnalités applicatives (activité, batch, back-office…). Le schéma PostgreSQL est volontairement **non relationnel** : la plupart des relations sont gérées par l'application via des clés naturelles (`maven_key`, `groupe_id`, tags JSON) et non par des contraintes SQL `FOREIGN KEY`.\
 
 > Pourquoi ⁉️ c'est un biais noSQL et une organisation déjà implémenté par SonarQube, que j'assume entièrement.
 
@@ -35,7 +35,7 @@ Le schéma est défini par des scripts SQL bruts dans `migrations/POSTGRESQL/`, 
 | --- | --- | :---: |
 | `00_init/` | Drop/création rôle, base, extensions (`pg_stat_statements`), search path | 1 |
 | `10_schema/` | Création du schéma `ma_moulinette` | 2 |
-| `20_tables/` | 63 tables (un fichier par table) | 3 |
+| `20_tables/` | 64 tables (un fichier par table) | 3 |
 | `30_views/` | 5 vues (statistiques `batch_profiling`) | 4 |
 | `40_indexes/` | Les indexes | 5 |
 | `50_functions/` | Fonctions PL/pgSQL (ex. purge `batch_profiling`) | 6 |
@@ -339,6 +339,12 @@ erDiagram
 | Table | Rôle |
 | --- | --- |
 | `cron_supervision` | État actif/inactif des 12 commandes planifiées via Supercronic (`docker/etc/cron/ma-moulinette`) — une ligne par commande, absence de ligne = actif par défaut. Voir [Supervision Cron](../back-office/supervision-cron.md). |
+
+### 🏷️ Codes applicatifs
+
+| Table | Rôle |
+| --- | --- |
+| `code_application` | Code applicatif (« code APP ») par projet, saisi depuis `/admin/codes-applicatifs` et poussé comme tag métier par `app:sonar:update-tags` — une ligne par projet ayant un code renseigné, pas de FK vers `liste_projet` (vidée/réinsérée à chaque rafraîchissement SonarQube). Voir [Codes applicatifs](../back-office/codes-applicatifs.md). |
 
 ### 🛡️ DependencyCheck (OWASP)
 

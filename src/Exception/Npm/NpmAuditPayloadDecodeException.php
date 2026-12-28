@@ -14,7 +14,6 @@
 namespace App\Exception\Npm;
 
 /**
- * [Description NpmAuditPayloadDecodeException]
  * Exception portant un statut HTTP traduisible directement par le
  * contrôleur en JsonResponse — même pattern que PayloadDecodeException (DC).
  */

@@ -28,9 +28,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 /**
- * [Description ZapIngester]
- * MODIF 2026-10-13 : ingestion metier d'un rapport ZAP (DAST), sur le
- * gabarit DependencyCheckIngester.
+ * Ingestion métier d'un rapport ZAP (DAST), sur le gabarit DependencyCheckIngester.
  *
  * Pipeline :
  *   1. décompresse le payload_gz de la queue
@@ -75,7 +73,6 @@ class ZapIngester
     ) {}
 
     /**
-     * [Description for ingest]
      * Ingère le payload d'une row de la queue. Retourne le ZapScan crée (ou existant).
      *
      * @param ZapProcessingQueue $queue
@@ -191,8 +188,6 @@ class ZapIngester
     }
 
     /**
-     * [Description for extractJson]
-     *
      * @param ZapProcessingQueue $queue
      *
      * @return string
@@ -233,7 +228,6 @@ class ZapIngester
     }
 
     /**
-     * [Description for extractSite]
      * Défense en profondeur : ZapPayloadDecoder a déjà validé ce schema a
      * l'upload, mais l'ingestion peut survenir longtemps après (queue), donc
      * on re-vérifie ici plutôt que de faire confiance a un payload déja en base.
@@ -263,7 +257,6 @@ class ZapIngester
     }
 
     /**
-     * [Description for parseGeneratedAt]
      * Parse la date de génération du rapport ZAP.
      * Format observé : "Mon, 13 Oct 2026 12:00:00" (RFC 2822-like, format
      * natif du champ @generated du rapport ZAP).
@@ -289,11 +282,9 @@ class ZapIngester
     }
 
     /**
-     * [Description for findOrCreateRule]
-     * MODIF 2026-10-15 : dédupliquée par alert_ref, pas pluginid — un même
-     * pluginid peut regrouper plusieurs alertes réellement différentes (ex.
-     * "90004-2"/"90004-3", cf. ZapRule). alertRef absent (anciens rapports
-     * ZAP ?) retombe sur pluginid, qui reste alors la clé de fait.
+     * Dédupliquée par alert_ref, pas pluginid : un même pluginid peut regrouper
+     * plusieurs alertes réellement différentes (ex. "90004-2"/"90004-3", cf. ZapRule).
+     * alertRef absent (anciens rapports ZAP) retombe sur pluginid comme clé de fait.
      *
      * @param array<string, mixed> $alertRaw
      *
@@ -341,7 +332,6 @@ class ZapIngester
     }
 
     /**
-     * [Description for toSmallInt]
      * Lecture défensive de riskcode/confidence (0-3 attendu, tout le reste
      * retombe sur 0 plutôt que de lever une exception sur une valeur
      * inattendue d'une future version de ZAP).
@@ -360,7 +350,6 @@ class ZapIngester
     }
 
     /**
-     * [Description for accumulateOwaspTags]
      * Extrait les tags OWASP_<année>_AXX d'une alerte et incrémente
      * l'accumulateur en mémoire (pas d'accès BDD ici, juste un tableau PHP —
      * les entités OwaspDast sont créées une seule fois en fin d'ingestion).
@@ -396,7 +385,6 @@ class ZapIngester
     }
 
     /**
-     * [Description for persistOwaspDast]
      * Transforme l'accumulateur en mémoire en entités OwaspDast (une par
      * référentiel réellement observé dans les tags du rapport — pas de ligne
      * créée si aucun tag OWASP_<année>_AXX n'a été rencontré).

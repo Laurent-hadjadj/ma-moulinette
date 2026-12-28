@@ -21,7 +21,6 @@ class DateTools
     }
 
     /**
-     * [Description for date_to_minute]
      * Fonction pour convertir une date au format xxd aah xxmin en minutes
      *
      * @param string $str
@@ -68,7 +67,6 @@ class DateTools
     }
 
     /**
-     * [Description for minutesTo]
      * Converti les minutes en jours, heures et minutes
      *
      * @param int $minutes
@@ -78,9 +76,6 @@ class DateTools
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
-    /* MODIF 2026-05-04 : signature `string $minutes` → `int $minutes`.
-     * Tous les callers passent un int (effortTotal typé int dans Owasp.php),
-     * et la fonction faisait des opérations arithmétiques (/, -, %) sur le paramètre. */
     public function minutesTo(int $minutes): string
     {
         $j = (int)($minutes / 1440);
@@ -97,8 +92,6 @@ class DateTools
     }
 
     /**
-     * [Description for minutesToString]
-     *
      * @param int $minutes
      *
      * @return string

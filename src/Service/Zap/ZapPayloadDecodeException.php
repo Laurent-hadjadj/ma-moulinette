@@ -14,8 +14,7 @@
 namespace App\Service\Zap;
 
 /**
- * [Description ZapPayloadDecodeException]
- * MODIF 2026-10-13 : exception portant un statut HTTP traduisible
+ * exception portant un statut HTTP traduisible
  * directement par le controller en JsonResponse, sur le gabarit
  * PayloadDecodeException (Dependency-Check).
  *

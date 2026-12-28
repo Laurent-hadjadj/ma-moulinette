@@ -20,9 +20,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * [Description DcLatestVersionUpdater]
- *
- * MODIF 2026-05-14 : service de maintenance des flags `is_latest_overall` / `is_latest_release` sur `dc_scan`.
+ * Service de maintenance des flags `is_latest_overall` / `is_latest_release` sur `dc_scan`.
  *
  * Appel :
  *   - après chaque ingestion réussie d'un scan (hook dans DependencyCheckIngester)
@@ -42,8 +40,6 @@ class DcLatestVersionUpdater
     ) {}
 
     /**
-     * [Description for recomputeFor]
-     *
      * Recalcule les flags pour tous les scans de (group, artifact).
      *
      * @param string $group
@@ -61,15 +57,11 @@ class DcLatestVersionUpdater
 
         $conn->beginTransaction();
         try {
-            /**
-             * MODIF 2026-11-27 : BUG CORRIGÉ — sans "ORDER BY scan_date DESC" ci-dessous, quand la MÊME
-             * version est scannée plusieurs fois (ex. un SNAPSHOT re-scanné sans changer de version),
-             * l'ordre de retour des lignes n'est pas garanti par PostgreSQL : la "1ère occurrence" gardée
-             * pour cette version (cf. boucle ci-dessous) pouvait donc être un scan ANCIEN plutôt que le plus
-             * récent, contrairement à DcScanRepository::findLatestForProject() (page détail), qui trie déjà
-             * explicitement par scan_date DESC.
-             * Les deux pages pouvaient alors afficher des compteurs CVE différents pour "la même version" -
-             * trouvé suite à un signalement utilisateur (liste et détail affichant des totaux différents). */
+            // "ORDER BY scan_date DESC" est indispensable : quand la même version est
+            // scannée plusieurs fois (ex. un SNAPSHOT re-scanné), l'ordre de retour des
+            // lignes n'est pas garanti par PostgreSQL. Sans ce tri, la "1ère occurrence"
+            // gardée par version (boucle ci-dessous) pourrait être un scan ancien plutôt
+            // que le plus récent, contrairement à DcScanRepository::findLatestForProject().
             $rows = $conn->fetchAllAssociative(
                 'SELECT id, project_version
                     FROM ma_moulinette.dc_scan
@@ -138,8 +130,6 @@ class DcLatestVersionUpdater
     }
 
     /**
-     * [Description for recomputeAll]
-     *
      * Recalcule les flags pour TOUS les couples (project_group, project_artifact)
      * distincts presents dans `dc_scan`. Utilise par la commande backfill.
      *

@@ -23,7 +23,8 @@ use App\Controller\Batch\BatchCollecteRepartitionController;
 use App\Entity\{Repartition, RepartitionTemp};
 
 /**
- * [Description ApiRepartitionController]
+ * API de répartition front/back/autre des anomalies SonarQube par module
+ * (collecte, analyse, historique, mise à jour).
  */
 class ApiRepartitionController extends AbstractController
 {
@@ -32,12 +33,6 @@ class ApiRepartitionController extends AbstractController
     private static string $loggerE403 = "[Répartition-Module] 🚫 Accès refusé pour l'utilisateur (pas le rôle ROLE_COLLECTE).";
     private static string $noData = 'Pas de données';
 
-    /**
-     * [Description for __construct]
-     *
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function __construct(
         private EntityManagerInterface $em,
         private BatchCollecteRepartitionController $batchCollecteRepartition,
@@ -46,8 +41,7 @@ class ApiRepartitionController extends AbstractController
     ) {}
 
     /**
-     * [Description for projetRepartitionCollecte]
-     * Calcul la répartition entre front, back et autre pour tout les type et les sévérités.
+     * Calcule la répartition front/back/autre pour un type et une sévérité donnés.
      *
      * @param Request $request
      *
@@ -63,10 +57,8 @@ class ApiRepartitionController extends AbstractController
 
         $user = $this->security->getUser();
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (
             $data === null
             || !property_exists($data, 'maven_key') || !is_string($data->maven_key)
@@ -85,7 +77,6 @@ class ApiRepartitionController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->error(self::$loggerE403, ['user' => $user]);
 
@@ -127,7 +118,7 @@ class ApiRepartitionController extends AbstractController
     }
 
     /**
-     * [Description for projetRepartitionAnalyse]
+     * Lance l'analyse (répartition front/back/autre) pour un setup déjà collecté.
      *
      * @param Request $request
      *
@@ -143,13 +134,10 @@ class ApiRepartitionController extends AbstractController
 
         $user = $this->security->getUser();
 
-        // Instanciation des repositories
         $repartitionTempRepos = $this->em->getRepository(RepartitionTemp::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (
             $data === null
             || !property_exists($data, 'maven_key') || !is_string($data->maven_key)
@@ -168,7 +156,6 @@ class ApiRepartitionController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->error(self::$loggerE403, ['user' => $user]);
 
@@ -179,7 +166,6 @@ class ApiRepartitionController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie qu'une collecte a été lancé pour ce setup */
         $checkIfExistSetup = $repartitionTempRepos->findOneBy(['setup' => $data->setup]);
 
         if (is_null($checkIfExistSetup)) {
@@ -195,21 +181,18 @@ class ApiRepartitionController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** on retourne un code 202 pour lancer l'analyse */
         if ($data->category === 'CHECK') {
             $this->logger->info("[Répartition-Analyse] 📌 Il existe des données collectées pour ce setup.", [
                 'maven_key' => $data->maven_key,
                 'setup' => $data->setup
             ]);
 
-            /** On lance l'analyse par catégorie */
             return new JsonResponse([
                 'code' => 202,
                 'category' => 'CHECK'
             ], Response::HTTP_OK);
         }
 
-        //BUG BLOCKER "1754316568042" "fr.ma-moulinette:ma-moulinette"
         try {
             $repartitionAnalyse = $this->batchCollecteRepartition->batchCollecteRepartitionAnalyse(
                 $data->maven_key,
@@ -261,7 +244,7 @@ class ApiRepartitionController extends AbstractController
     }
 
     /**
-     * [Description for apiRepartitionHistorique]
+     * Dernière répartition historisée pour un projet.
      *
      * @param Request $request
      *
@@ -277,13 +260,10 @@ class ApiRepartitionController extends AbstractController
 
         $user = $this->security->getUser();
 
-        // Instanciation des repositories
         $repartitionRepos = $this->em->getRepository(Repartition::class);
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (
             $data === null
             || !property_exists($data, 'maven_key') || !is_string($data->maven_key)
@@ -299,7 +279,6 @@ class ApiRepartitionController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->error(self::$loggerE403, ['user' => $user]);
 
@@ -310,7 +289,6 @@ class ApiRepartitionController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On récupère la dernière analyse complète disponible pour le projet */
         $checkIfExistHistorique = $repartitionRepos->findLatestMavenKeyWithControl($data->maven_key);
 
         if ($checkIfExistHistorique['code'] != 200) {
@@ -328,7 +306,6 @@ class ApiRepartitionController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** Si on à une result avec un résultat, alors on a des données alors on affiche les résultats déjà présent dans la table répartition. */
         if (isset($checkIfExistHistorique['result']) && $checkIfExistHistorique['result'] === []) {
             $message = "Il n'y a pas de données historisées disponibles. Vous devez lancer une nouvelle collecte et lancer une analyse (Erreur 404).";
 
@@ -339,7 +316,6 @@ class ApiRepartitionController extends AbstractController
             ],  Response::HTTP_OK);
         }
 
-        /** On a des données à envoyer */
         $data = $checkIfExistHistorique['result'][0];
         $date = (new \DateTime($data['date_enregistrement']))->format('Y-m-d H:i');
         $message = "Récupération des données de répartition pour le setup <strong>{$data['setup']}</strong> en date du <strong>{$date}</strong>";
@@ -355,7 +331,7 @@ class ApiRepartitionController extends AbstractController
     }
 
     /**
-     * [Description for apiRepartitionAnalyseMaj]
+     * Met à jour manuellement la répartition front/back/autre d'une catégorie/sévérité.
      *
      * @param Request $request
      *
@@ -369,10 +345,8 @@ class ApiRepartitionController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/repartition/analyse/mise-a-jour");
 
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si la clé est valide */
         if (
             $data === null
             || !property_exists($data, 'maven_key') || !is_string($data->maven_key)
@@ -390,7 +364,6 @@ class ApiRepartitionController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On vérifie si l'utilisateur à un rôle Collecte ? */
         if (!$this->isGranted('ROLE_COLLECTE')) {
             $this->logger->warning(self::$loggerE403);
 

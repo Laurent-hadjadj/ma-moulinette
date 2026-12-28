@@ -13,8 +13,6 @@
 
 namespace App\Controller\Auth;
 
-/** Symfony Core */
-
 use App\Controller\Traits\AppUserAware;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -30,13 +28,13 @@ use App\Form\ResetPasswordFormType;
 use App\Service\UserAgent\UserAgentTrackingFacade;
 
 /**
- * [Description ResetPasswordController]
+ * Changement de mot de passe de l'utilisateur connecté (formulaire + verrouillage
+ * après 5 tentatives) et statut "mot de passe à réinitialiser".
  */
 class ResetPasswordController extends AbstractController
 {
     use AppUserAware;
 
-    /** Définition des constantes */
     private static string $europeParis = "Europe/Paris";
     private static string $erreur400 = "La requête est incorrecte (Erreur 400).";
     private static string $noData = 'Pas de données';
@@ -64,7 +62,7 @@ class ResetPasswordController extends AbstractController
     }
 
     /**
-     * [Description for genericRender]
+     * Valeurs par défaut communes à tous les rendus de cette page.
      *
      * @return array<int|string, mixed>
      *
@@ -85,8 +83,8 @@ class ResetPasswordController extends AbstractController
     }
 
     /**
-     * [Description for resetMotDePasse]
-     * Validation et lancement du formulaire de réinitialisation du mot de passe
+     * Formulaire de changement de mot de passe : verrouille le compte après 5 échecs
+     * de saisie de l'ancien mot de passe.
      *
      * @param Request $request
      * @param TokenInterface $token
@@ -108,35 +106,24 @@ class ResetPasswordController extends AbstractController
             throw new  UserNotFoundException('$user doit être une instance de User.');
         }
 
-        /** On récupère le login de l'utilisateur connecté */
         $courriel = $utilisateur->getCourriel();
-        /**  On récupère les valeurs pour resetPassword */
         $resetPasswordCount = $utilisateur->getResetPasswordCount();
-
-        /** On créé un objet DateTime */
         $date = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
 
-        /**
-         * Le mot de passe actuel de l'utilisateur est valide,
-         * on l'autorise à changer son mot de passe.
-         */
         $form = $this->createForm(ResetPasswordFormType::class);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            /** on récupère l'ancien mot de passe et on le vérifie */
             $ancienMotDePasse = $form->get('ancienMotDePasse')->getData();
             $isValidPassword = $this->passwordHasher->isPasswordValid($utilisateur, $ancienMotDePasse);
 
-            /** Si l'ancien mot de passe est incorrecte */
             if ($isValidPassword === false) {
-                /** On verrouille après 5 tentatives */
+                // Verrouillage après 5 tentatives infructueuses.
                 if ($resetPasswordCount >= 5) {
                     return $this->redirectToRoute('logout');
                 }
                 $this->logger->warning("[Reset-Password] ⚠️ Mot de passe incorrect pour $courriel (tentative n°$resetPasswordCount).");
 
-                /** On prepare un message flash */
                 $r = 5 - $resetPasswordCount;
                 $s = ($r === 1) ? '' : 's';
                 $message = "Votre mot de passe est incorrect (" . $r . " tentative" . $s . " restante" . $s . ").";
@@ -145,7 +132,6 @@ class ResetPasswordController extends AbstractController
                     'message' => $message
                 ]);
 
-                /** On incrémente le nombre de tentative */
                 $utilisateur->setResetPasswordCount($resetPasswordCount + 1);
                 $utilisateur->setDateModification($date);
                 $utilisateur->setActif(false);
@@ -155,18 +141,15 @@ class ResetPasswordController extends AbstractController
                 return $this->redirectToRoute('reset_mot_de_passe');
             }
 
-            // Encode(hash) le mot de passe en clair.
             $plainPassword = \Normalizer::normalize($form->get('plainPassword')->getData(), \Normalizer::FORM_C);
             $encodedPassword = $this->passwordHasher->hashPassword($utilisateur, $plainPassword);
 
-            // Mises à jour supplémentaires
             $utilisateur->setResetpassword(false);
             $utilisateur->setResetpasswordCount(1);
             $utilisateur->setPassword($encodedPassword);
             $utilisateur->setDateModification($date);
             $this->em->flush();
 
-            /** On prepare un message flash */
             $message = "📌 Votre mot de passe a été changé avec succès.";
             $this->addFlash('notice', [
                 'type' => 'success',
@@ -182,7 +165,7 @@ class ResetPasswordController extends AbstractController
     }
 
     /**
-     * [Description for apiResetMotDePasse]
+     * Met à jour le statut "mot de passe à réinitialiser" de l'utilisateur connecté.
      *
      * @param Request $request
      *
@@ -194,13 +177,9 @@ class ResetPasswordController extends AbstractController
     #[Route('/api/secure/mot-de-passe/mise-a-jour', name: 'api_reset_mot_de_passe', methods: 'POST')]
     public function apiResetMotDePasse(Request $request): Response
     {
-        /** On instancie l'EntityRepository */
         $userEntity = $this->em->getRepository(Utilisateur::class);
-
-        /** On décode le body */
         $data = json_decode($request->getContent());
 
-        /** On teste si le body est correcte */
         if ($data === null || !property_exists($data, 'reset_password')) {
             $this->logger->error('[API Reset-Password] ❌ Body invalide dans la requête.', [
                 'payload' => $data ?? self::$noData
@@ -213,13 +192,9 @@ class ResetPasswordController extends AbstractController
         }
 
         $reset_password = $data->reset_password ?? false;
-
-        /** On créé un objet DateTime */
         $date_modification = new \DateTime('now', new \DateTimeZone(self::$europeParis));
-        /** on récupère l'adresse mél de l'utilisateur qui fait la demande */
         $courriel = $this->appUser()->getCourriel();
 
-        /** On met à jour la table propriétés */
         $map = [
             'reset_password' => $reset_password,
             'date_modification' => $date_modification,

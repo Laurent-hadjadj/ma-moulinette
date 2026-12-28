@@ -14,8 +14,7 @@
 namespace App\Service\DependencyCheck;
 
 /**
- * [Description PayloadDecodeResult]
- * MODIF 2026-05-08 : DTO immuable résultat de PayloadDecoder::decode().
+ * DTO immuable résultat de PayloadDecoder::decode().
  */
 final readonly class PayloadDecodeResult
 {

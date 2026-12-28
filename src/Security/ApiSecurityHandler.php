@@ -21,7 +21,11 @@ use Symfony\Component\Security\Http\Authorization\AccessDeniedHandlerInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
- * [Description ApiSecurityHandler]
+ * Point d'entrée des erreurs d'authentification/autorisation des routes API :
+ * 401 si non authentifié, 403 si rôle insuffisant. Répond HTTP 200 avec un
+ * champ `code` au lieu du vrai code HTTP quand l'appelant front envoie l'en-tête
+ * X-Api-Custom-401/403 (interface qui affiche l'erreur dans son bandeau plutôt
+ * que de la traiter comme un échec réseau).
  */
 class ApiSecurityHandler implements AuthenticationEntryPointInterface, AccessDeniedHandlerInterface
 {
@@ -32,8 +36,7 @@ class ApiSecurityHandler implements AuthenticationEntryPointInterface, AccessDen
     ) {}
 
     /**
-     * [Description for start]
-     * 🔹 Gestion des non-authentifiés (401)
+     * Gestion des non-authentifiés (401).
      *
      * @param Request $request
      * @param AuthenticationException|null $authException
@@ -51,7 +54,6 @@ class ApiSecurityHandler implements AuthenticationEntryPointInterface, AccessDen
             'message' => $authException?->getMessage(),
         ]);
 
-        // Vérifie un header spécifique pour décider si on renvoie HTTP 200 ou 403
         $useHttp200 = (bool) $request->headers->get('x-api-custom-401');
 
         $web_message = 'Votre session a expiré. Vous allez être redirigé dans quelques secondes sur la page de connexion (Erreur 401).';
@@ -67,8 +69,7 @@ class ApiSecurityHandler implements AuthenticationEntryPointInterface, AccessDen
     }
 
     /**
-     * [Description for handle]
-     * 🔹 Gestion des utilisateurs authentifiés mais sans rôle suffisant (403)
+     * Gestion des utilisateurs authentifiés mais sans rôle suffisant (403).
      *
      * @param Request $request
      * @param AccessDeniedException $accessDeniedException
@@ -83,10 +84,9 @@ class ApiSecurityHandler implements AuthenticationEntryPointInterface, AccessDen
         $token = $this->tokenStorage->getToken();
         $user = $token?->getUser();
 
-        // Si pas de token ou pas d'utilisateur -> session expirée -> 401
-        // (Symfony 6+ : plus de marqueur 'anon.', un user absent suffit)
+        // Pas de token/user : session expirée plutôt que rôle insuffisant.
         if (!$token || !$user) {
-            return $this->start($request, null); // renvoie 401
+            return $this->start($request, null);
         }
 
         $this->logger->error('[API-Credential] 👻 Accès refusé à une ressource API', [
@@ -96,7 +96,6 @@ class ApiSecurityHandler implements AuthenticationEntryPointInterface, AccessDen
             'message' => $accessDeniedException->getMessage(),
         ]);
 
-        // Récupère le rôle requis depuis l'attribut de la route
         $requiredRole = $request->attributes->get('role');
 
         $web_message = $requiredRole
@@ -104,7 +103,6 @@ class ApiSecurityHandler implements AuthenticationEntryPointInterface, AccessDen
             : "Vous n’avez pas les droits pour accéder à cette ressource.";
         $api_message = '[API-Credential] Vous n’avez pas les droits pour accéder à cette ressource.';
 
-        // Vérifie un header spécifique pour décider si on renvoie HTTP 200 ou 403
         $useHttp200 = (bool) $request->headers->get('X-Api-Custom-403');
 
         return new JsonResponse([

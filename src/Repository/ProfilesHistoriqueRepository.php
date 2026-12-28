@@ -33,7 +33,7 @@ class ProfilesHistoriqueRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -64,7 +64,6 @@ class ProfilesHistoriqueRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for insertProfilesHistorique]
    * Mise à jour des changements sur les règles.
    *
    * @param array<int|string, mixed> $map
@@ -107,7 +106,6 @@ class ProfilesHistoriqueRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectProfilesHistoriqueAction]
    * Nombre de règles activé/désactivé/mise à jour
    *
    * @param array<int|string, mixed> $map
@@ -133,7 +131,6 @@ class ProfilesHistoriqueRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectProfilesHistoriqueDateTri]
    * Remonte les n premieres dates triees en ordre croissant ou decroissant.
    *
    * @param array<int|string, mixed> $map  ['language' => string, 'tri' => 'ASC'|'DESC', 'limit' => int]
@@ -167,7 +164,6 @@ class ProfilesHistoriqueRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectProfilesHistoriqueDateCourteGroupeBy]
    * Retourne la liste groupé et trié par date courte
    *
    * @param array<int|string, mixed> $map
@@ -194,7 +190,6 @@ class ProfilesHistoriqueRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectProfilesHistoriqueLangageDateCourte]
    * Retourne la liste par langage et par date courte
    *
    * @param array<int|string, mixed> $map

@@ -31,7 +31,7 @@ class OwaspRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for handleDatabaseException]
+     * Convertit une exception DBAL en réponse {code, erreur} homogène.
      *
      * @param \Throwable $e
      *
@@ -62,7 +62,6 @@ class OwaspRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for selectOwaspOrderByDateEnregistrement]
      * On récupère les infos de la dernière analyse.
      *
      * @param array<int|string, mixed> $map
@@ -91,7 +90,6 @@ class OwaspRepository extends ServiceEntityRepository
 
 
     /**
-     * [Description for selectOwaspVersion]
      * Récupère l'application (maven_key) et la version de la dernière
      * analyse OWASP pour alimenter le breadcrumb de la page OWASP.
      *
@@ -124,7 +122,6 @@ class OwaspRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for deleteOwaspMavenKey]
      * Supprime les données de la version courante (i.e. correspondant à la maven_key)
      *
      * @param array<string, mixed> $map
@@ -153,7 +150,6 @@ class OwaspRepository extends ServiceEntityRepository
     }
 
     /**
-     * [Description for InsertOwasp]
      * Ajoute les signalements et les issues OWASP pour le projet
      *
      * @param array<int|string, mixed> $owaspDataList
@@ -179,11 +175,9 @@ class OwaspRepository extends ServiceEntityRepository
         try {
             $this->getEntityManager()->getConnection()->beginTransaction();
             $stmt = $this->getEntityManager()->getConnection()->prepare(preg_replace(self::$removeReturnLine, " ", $sql));
-            /* MODIF 2026-07-18 : executeStatement() était hors de la boucle — une
-    * seule exécution après avoir lié TOUTES les lignes sur la même
-    * requête préparée n'insérait que la dernière ligne (les liaisons se
-    * réécrivent, elles ne s'accumulent pas). Avec 2 référentiels (2017 +
-    * 2021), seul le dernier de la liste était réellement persisté. */
+            // executeStatement() doit être appelé dans la boucle : sur une même requête
+            // préparée, bindValue() réécrit les liaisons au lieu de les accumuler — une seule
+            // exécution après avoir lié toutes les lignes n'insère que la dernière.
             foreach ($owaspDataList as $map) {
                 foreach ($map as $key => $value) {
                     if ($value instanceof \DateTimeImmutable) {

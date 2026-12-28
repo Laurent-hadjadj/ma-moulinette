@@ -17,7 +17,6 @@ use Psr\Log\LoggerInterface;
 use App\Exception\{ActuatorCipherException, CipherEncryptionFailedException, InvalidCipherKeyException};
 
 /**
- * [Description ActuatorCredentialCipher]
  * Chiffrement réversible (AES-256-GCM) du mot de passe d'accès Actuator.
  *
  * Ce n'est pas un mot de passe de compte Ma-Moulinette : c'est un identifiant
@@ -44,7 +43,6 @@ class ActuatorCredentialCipher
     }
 
     /**
-     * [Description for encrypt]
      * Chiffre une valeur. Retourne null si l'entrée est null/vide (mot de passe optionnel).
      *
      * @param string|null $plaintext
@@ -75,7 +73,6 @@ class ActuatorCredentialCipher
     }
 
     /**
-     * [Description for decrypt]
      * Déchiffre une valeur stockée. Les valeurs historiques enregistrées en clair
      * (avant l'introduction du chiffrement) sont reconnues par l'absence du préfixe
      * et renvoyées telles quelles, pour ne pas casser les fiches existantes.

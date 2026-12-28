@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : création ListeProjetFixtures.
  * Contrat :
  *  - ListeProjetKernelTest : findOneBy mavenKey = fr.ma-moulinette:ma-moulinette (1 ligne).
  *  - ListeProjetRepositoryTest : countListeProjet, countListeProjetVisibility(private),

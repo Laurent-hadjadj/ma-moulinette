@@ -16,8 +16,6 @@ namespace App\Exception;
 use RuntimeException;
 
 /**
- * [Description LogArchiveException]
- *
  * Exception de base de l'archivage des journaux (App\Service\LogArchive\LogArchiveService).
  * Permet à l'appelant d'intercepter d'un seul bloc toutes les erreurs du service.
  *

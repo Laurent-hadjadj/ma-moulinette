@@ -84,7 +84,6 @@ class DemoPreparerCommand extends Command
     }
 
     /**
-     * [Description for baseAutorisee]
      * La connexion pointe-t-elle vers la pile de préparation (hôte local et port dédié) ?
      *
      * @param array<string, mixed> $params paramètres de connexion DBAL (host, port)
@@ -103,7 +102,6 @@ class DemoPreparerCommand extends Command
     }
 
     /**
-     * [Description for retenirProjets]
      * Garde les projets demandés (tous si aucune clé n'est donnée) et signale les clés introuvables.
      *
      * @param array<int, array{id: string, text?: string}> $liste projets de la liste (clé Maven dans « id »)
@@ -131,8 +129,6 @@ class DemoPreparerCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -148,8 +144,6 @@ class DemoPreparerCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *
@@ -275,7 +269,6 @@ class DemoPreparerCommand extends Command
 
 
     /**
-     * [Description for rafraichirProfils]
      * Les profils exigent ROLE_GESTIONNAIRE (contrôle interne du contrôleur) : jeton temporaire, restauré ensuite.
      *
      * @return bool
@@ -300,8 +293,6 @@ class DemoPreparerCommand extends Command
     }
 
     /**
-     * [Description for collecter]
-     *
      * @param string $cle
      *
      * @return string|null « OK » (collecté), « À JOUR » (code 202 : l'analyse locale est déjà celle de SonarQube, la
@@ -332,8 +323,6 @@ class DemoPreparerCommand extends Command
     }
 
     /**
-     * [Description for collecterCleanCode]
-     *
      * @param string $cle
      *
      * @return string « OK », « NON SUPPORTÉ » (serveur SonarQube sans facettes 10+ : silencieux dans l'application, ce
@@ -360,8 +349,6 @@ class DemoPreparerCommand extends Command
     }
 
     /**
-     * [Description for ajouterMessage]
-     *
      * @param string $cle
      * @param string $message
      *
@@ -376,8 +363,6 @@ class DemoPreparerCommand extends Command
     }
 
     /**
-     * [Description for reconstruireHistorique]
-     *
      * @param string $cle
      *
      * @return bool
@@ -412,8 +397,6 @@ class DemoPreparerCommand extends Command
     }
 
     /**
-     * [Description for compterHistorique]
-     *
      * @param string $cle
      *
      * @return int
@@ -431,8 +414,6 @@ class DemoPreparerCommand extends Command
 
 
     /**
-     * [Description for decoder]
-     *
      * @param JsonResponse $reponse
      *
      * @return array<string, mixed>

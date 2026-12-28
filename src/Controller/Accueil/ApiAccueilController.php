@@ -20,21 +20,23 @@ use \Symfony\Component\Routing\Attribute\Route;
 use Psr\Log\LoggerInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\{ListeProjet, Properties};
-use App\Service\{ClientService, UrlBuilderService};
+use App\Repository\CodeApplicationRepository;
+use App\Service\{ClientService, CodeApplicationJsonExporter, UrlBuilderService};
 
 /**
- * [Description ApiAccueilController]
+ * Endpoints API appelés par le bouton "Mise à jour du référentiel" de la page
+ * d'accueil : rafraîchit la liste des projets et leurs tags depuis SonarQube.
  */
 class ApiAccueilController extends AbstractController
 {
-    /** Définition des constantes */
     private static string $sonarUrl = "sonar.url";
     private static string $europeParis = "Europe/Paris";
     private static string $erreur404 = "Je n'ai pas trouvé de projets sur le serveur SonarQube (Erreur 404).";
     private static string $noData = 'Pas de données disponibles pour le moment.';
 
     /**
-     * [Description for __construct]
+     * Injection des dépendances du contrôleur.
+     *
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
@@ -43,12 +45,12 @@ class ApiAccueilController extends AbstractController
         private LoggerInterface $logger,
         private EntityManagerInterface $em,
         private UrlBuilderService $urlBuilder,
+        private CodeApplicationRepository $codeApplicationRepository,
+        private CodeApplicationJsonExporter $codeApplicationJsonExporter,
     ) {}
 
     /**
-     * [Description for sonarStatus]
-     * Vérifie si le serveur SonarQube est UP
-     * http://{url}}/api/status
+     * Vérifie si le serveur SonarQube est joignable (GET /api/system/status).
      *
      * @return JsonResponse
      *
@@ -60,13 +62,10 @@ class ApiAccueilController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/status");
 
-        /** Sécurisation de l'URL */
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/system/status'
         );
-
-        /** On appel le client http */
         $result = $this->client->httpSonarQube($url);
 
         if ($result['code'] !== 200) {
@@ -92,10 +91,8 @@ class ApiAccueilController extends AbstractController
     }
 
     /**
-     * [Description for accueilProjetListe]
-     * Récupération de la liste des projets.
-     * Demandé (#bouton-mise-a-jour-referential).
-     * http://{url}/api/components/search_projects?ps=500
+     * Rafraîchit `liste_projet` depuis SonarQube (GET /api/components/search_projects)
+     * et synchronise les codes applicatifs. Appelé par #bouton-mise-a-jour-referential.
      *
      * @return JsonResponse
      *
@@ -108,18 +105,15 @@ class ApiAccueilController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/accueil/projet");
 
-        /** On instancie l'EntityRepository */
         $listeProjetRepos = $this->em->getRepository(ListeProjet::class);
         $propertiesRepos = $this->em->getRepository(Properties::class);
 
-        /** Sécurisation de l'URL */
         $url = $this->urlBuilder->build(
             $this->getParameter(self::$sonarUrl),
             '/api/components/search_projects',
             ['ps' => 500]
         );
 
-        /** On appel le client http */
         $this->logger->info('[Accueil-projet] ℹ️ Récupération des projets SonarQube', ['url' => $url]);
         $result = $this->client->httpSonarQube($url);
 
@@ -138,13 +132,9 @@ class ApiAccueilController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On créé un objet DateTimeImmutable */
         $date = new \DateTimeImmutable('now', new \DateTimeZone(self::$europeParis));
-
-        /** On, initialiser les variables  */
         $public = $private = $emptyTags = $nombre = 0;
 
-        /** On vérifie que SonarQube a au moins 1 projet */
         if (array_key_exists('json', $result) && empty($result['json']['components'])) {
             $this->logger->warning('[Accueil-projet] ⚠️ Aucun projet Sonar trouvé.');
 
@@ -156,7 +146,7 @@ class ApiAccueilController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /** On supprime les données de la table avant d'importer les données. */
+        // Table entièrement vidée puis réinsérée à chaque rafraîchissement (pas d'upsert).
         $delete = $listeProjetRepos->deleteListeProjet();
         if ($delete['code'] !== 200) {
             $this->logger->error('[Accueil-projet] ❌ Échec de la requête deleteListeProjet.', [
@@ -172,15 +162,8 @@ class ApiAccueilController extends AbstractController
             ], Response::HTTP_OK);
         }
 
-        /**
-         * Si la table est vide on insert les résultats et
-         * On revoie les résultats.
-         */
         foreach ($result['json']['components'] as $projet) {
-            /**
-             *  On exclue les projets archivés avec la particule "-SVN".
-             *  "project": "fr.domaine:mon-application-SVN"
-             */
+            // Projets archivés, identifiables par le suffixe -SVN sur la clé (ex. "fr.domaine:mon-application-SVN").
             if (strpos($projet['key'], '-SVN') !== false) {
                 $this->logger->debug('🛠️ [Accueil-projet] Projet ignoré (SVN)', ['key' => $projet['key']]);
                 continue;
@@ -202,10 +185,8 @@ class ApiAccueilController extends AbstractController
             }
         }
 
-        /** On flush les enregistrements */
         $this->em->flush();
 
-        /** On met à jour la table propriétés */
         $map = [
             'projet_bd' => $nombre,
             'projet_sonar' => $nombre,
@@ -236,6 +217,33 @@ class ApiAccueilController extends AbstractController
             'sans_tags' => $emptyTags
         ]);
 
+        /**
+         * Aligne les codes applicatifs jamais édités depuis /admin/codes-applicatifs
+         * sur le 2e tag SonarQube courant (SonarQube reste leur source de vérité tant
+         * qu'un utilisateur ne les a pas repris en main). Best-effort : un échec ici
+         * ne doit jamais faire échouer le rafraîchissement principal.
+         */
+        $sync = $this->codeApplicationRepository->syncFromListeProjetTags();
+        if ($sync['code'] !== 200) {
+            $this->logger->warning('[Accueil-projet] ⚠️ Échec de la synchronisation des codes applicatifs.', [
+                'code' => $sync['code'],
+                'erreur' => $sync['erreur'],
+            ]);
+        } elseif ($sync['nb_modifies'] > 0) {
+            $this->logger->info('[Accueil-projet] ℹ️ Codes applicatifs alignés depuis SonarQube.', [
+                'nb_modifies' => $sync['nb_modifies'],
+            ]);
+
+            /** Fichier régénéré seulement si la synchronisation a réellement changé une ligne. */
+            $export = $this->codeApplicationJsonExporter->export();
+            if ($export['code'] !== 200) {
+                $this->logger->warning('[Accueil-projet] ⚠️ Échec de la régénération du fichier de tags métier.', [
+                    'code' => $export['code'],
+                    'erreur' => $export['erreur'],
+                ]);
+            }
+        }
+
         return new JsonResponse([
             'code' => 200,
             'type' => 'success',
@@ -248,9 +256,7 @@ class ApiAccueilController extends AbstractController
     }
 
     /**
-     * [Description for accueilProjetTags]
-     * Récupération du nombre de tags des projets.
-     * Demandé (#bouton-mise-a-jour-referential).
+     * Nombre de tags de projets, pour la page d'accueil.
      *
      * @return JsonResponse
      *
@@ -263,7 +269,6 @@ class ApiAccueilController extends AbstractController
     {
         $this->logger->info("[API] 📥 Requête reçue sur /api/accueil/tags");
 
-        /** On instancie l'EntityRepository */
         $listeProjetRepos = $this->em->getRepository(ListeProjet::class);
 
         $this->logger->info('[Accueil] ℹ️ Comptage des tags des projets.');

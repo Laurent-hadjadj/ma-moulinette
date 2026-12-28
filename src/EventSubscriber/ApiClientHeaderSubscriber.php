@@ -19,7 +19,9 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Psr\Log\LoggerInterface;
 
 /**
- * [Description ApiClientHeaderSubscriber]
+ * Restreint les routes /api/secure/* (hors endpoints bearer dédiés CI) à l'Origin/Referer
+ * autorisé portant le header interne attendu (X-Internal-Front) — filtre l'appel direct
+ * d'un navigateur externe ou d'un script, pas une authentification.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -52,8 +54,6 @@ class ApiClientHeaderSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * [Description for getSubscribedEvents]
-     *
      * @return array<int|string, mixed>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -67,8 +67,6 @@ class ApiClientHeaderSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * [Description for onKernelRequest]
-     *
      * @param RequestEvent $event
      *
      * @return void
@@ -85,26 +83,13 @@ class ApiClientHeaderSubscriber implements EventSubscriberInterface
             return;
         }
 
-        /**
-         * Exclusion des routes /api/secure/dependency-check/.
-         * ces endpoints sont appelés par la CI GitLab (machine-to-machine)
-         * et non par le front Symfony. Ils sont proteges par un subscriber dédié
-         * qui valide un token bearer plutôt que la combinaison Origin + X-Internal-Front.
-         */
+        // Endpoints CI machine-to-machine, protégés par leur propre subscriber à token bearer.
         if (str_starts_with($request->getPathInfo(), '/api/secure/dependency-check/')) {
             return;
         }
-
-        /**
-         * MODIF 2026-10-13 : même exclusion pour /api/secure/zap/ (CI,
-         * machine-to-machine, protégé par ZapIngestTokenSubscriber). */
         if (str_starts_with($request->getPathInfo(), '/api/secure/zap/')) {
             return;
         }
-
-        /**
-         * MODIF 2026-11-20 : même exclusion pour /api/secure/npm-audit/ (CI,
-         * machine-to-machine, protégé par NpmAuditTokenSubscriber). */
         if (str_starts_with($request->getPathInfo(), '/api/secure/npm-audit/')) {
             return;
         }
@@ -149,14 +134,10 @@ class ApiClientHeaderSubscriber implements EventSubscriberInterface
     }
 
     /**
-     * [Description for isAllowedOrigin]
-     *
      * Vérifie que le host extrait de l'URL (Origin ou Referer) appartient
-     * à la liste des origines autorisées.
-     *
-     * Why: l'ancienne version retombait sur $request->getHost() quand l'URL
-     * était vide, ce qui validait la requête via le host du serveur lui-même
-     * (toujours dans allowedOrigins) et neutralisait le contrôle Origin/Referer.
+     * à la liste des origines autorisées. Un $url vide est rejeté explicitement
+     * (ne pas retomber sur $request->getHost(), qui validerait via le host du
+     * serveur lui-même et neutraliserait le contrôle Origin/Referer).
      *
      * @param string $url
      *

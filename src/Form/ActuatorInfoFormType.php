@@ -25,8 +25,6 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 class ActuatorInfoFormType extends AbstractType
 {
     /**
-     * [Description for buildForm]
-     *
      * @param FormBuilderInterface<ActuatorInfo|null> $builder
      * @param array<string, mixed> $options
      *
@@ -92,8 +90,6 @@ class ActuatorInfoFormType extends AbstractType
     }
 
     /**
-     * [Description for configureOptions]
-     *
      * @param OptionsResolver $resolver
      *
      * @return void

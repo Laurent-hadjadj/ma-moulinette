@@ -21,12 +21,18 @@ use App\Security\SuspiciousActivityDetector;
 use App\Service\{RoleManagerService, UserRoleLoggerService};
 use Doctrine\DBAL\{Connection, Result, Statement};
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use EasyCorp\Bundle\EasyAdminBundle\Config\{Crud, Filters};
+use EasyCorp\Bundle\EasyAdminBundle\Context\{AdminContext, CrudContext, DashboardContext, I18nContext, RequestContext};
+use EasyCorp\Bundle\EasyAdminBundle\Contracts\Registry\AdminControllerRegistryInterface;
+use EasyCorp\Bundle\EasyAdminBundle\Dto\{AssetsDto, DashboardDto, EntityDto, I18nDto};
+use EasyCorp\Bundle\EasyAdminBundle\Registry\TemplateRegistry;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Flash\FlashBag;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -388,5 +394,42 @@ class UtilisateurCrudControllerTest extends TestCase
         $this->em->expects($this->once())->method('flush');
 
         $this->controller->deleteEntity($this->em, $entityInstance);
+    }
+
+    public function testDesactiverMfaRevoqueEtExigeReenrolement(): void
+    {
+        $this->enableFlashSupport();
+
+        $admin = new Utilisateur();
+        $admin->setCourriel('laurent.hadjadj@ma-moulinette.fr');
+        $this->tokenStorage->method('getToken')->willReturn(new UsernamePasswordToken($admin, 'main', ['ROLE_INTERNAL']));
+
+        $utilisateur = new Utilisateur();
+        $utilisateur->setCourriel('bloque@ma-moulinette.fr');
+        $utilisateur->setTotpSecret('SECRET123')->setTotpEnabled(true);
+
+        // AdminContext/EntityDto sont des classes final génériques (@template)
+        // que PHPUnit/PHPStan ne savent pas mocker proprement
+        // (method.unresolvableReturnType) : on construit les vraies instances,
+        // peu coûteux puisque leurs dépendances (metadata, registre d'actions...)
+        // ne sont jamais sollicitées par desactiverMfa().
+        /** @var EntityDto<Utilisateur> $entityDto */
+        $entityDto = new EntityDto(Utilisateur::class, $this->createMock(ClassMetadata::class), null, $utilisateur);
+        $requestContext = new RequestContext(
+            Request::create('/admin', 'GET', [], [], [], ['HTTP_REFERER' => '/admin?crudAction=index']),
+            null
+        );
+        $crudContext = new CrudContext(null, $entityDto, null, $this->createMock(AdminControllerRegistryInterface::class));
+        $dashboardContext = new DashboardContext(new DashboardDto(), UtilisateurCrudController::class, new AssetsDto());
+        $i18nContext = new I18nContext(new I18nDto('fr', 'ltr', 'messages', []), TemplateRegistry::new());
+        $context = new AdminContext($requestContext, $crudContext, $dashboardContext, $i18nContext);
+
+        $this->em->expects($this->once())->method('flush');
+
+        $this->controller->desactiverMfa($context);
+
+        $this->assertFalse($utilisateur->isTotpEnabled());
+        $this->assertNull($utilisateur->getTotpSecret());
+        $this->assertTrue($utilisateur->isMfaReenrollmentRequired());
     }
 }

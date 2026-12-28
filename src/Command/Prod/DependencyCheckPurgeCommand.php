@@ -11,8 +11,6 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
-/* MODIF 2026-05-21 : déplacé dans App\Command\Prod. */
-
 namespace App\Command\Prod;
 
 use App\Repository\DcProcessingQueueRepository;
@@ -26,10 +24,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * [Description DependencyCheckPurgeCommand]
- *
- * MODIF 2026-05-08 : purge des rows terminées (done|failed) de la
- * queue OWASP DependencyCheck.
+ * Purge des rows terminées (done|failed) de la queue OWASP DependencyCheck.
  *
  * Pas de purge des status queued/processing :
  *  - queued ancien = anomalie à investiguer (worker en panne ?)
@@ -52,9 +47,7 @@ class DependencyCheckPurgeCommand extends Command
 {
     public function __construct(
         private readonly DcProcessingQueueRepository $queueRepository,
-        /**
-         * MODIF 2026-10-15 : log dédié aux commandes de la crontab Docker
-         * (cf. config/packages/monolog.yaml, channel "cron"). */
+        // Log dédié aux commandes de la crontab Docker (channel "cron").
         #[Autowire(service: 'monolog.logger.cron')]
         private readonly LoggerInterface $logger,
         private readonly CronSupervisionGuard $cronGuard,
@@ -63,8 +56,6 @@ class DependencyCheckPurgeCommand extends Command
     }
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -89,8 +80,6 @@ class DependencyCheckPurgeCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     *
      * @param InputInterface $input
      * @param OutputInterface $output
      *

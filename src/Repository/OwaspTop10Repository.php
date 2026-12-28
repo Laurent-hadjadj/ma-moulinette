@@ -31,7 +31,7 @@ class OwaspTop10Repository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -62,7 +62,7 @@ class OwaspTop10Repository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectTop10OwaspReferential]
+   * Référentiel OWASP Top 10 complet pour une version donnée.
    *
    * @param array<string, mixed> $map  attend `referential_version`
    *
@@ -87,7 +87,7 @@ class OwaspTop10Repository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectOwaspTop10Details]
+   * Détail d'une menace OWASP Top 10 par son identifiant.
    *
    * @param array<string, mixed> $map  attend `menace`
    *

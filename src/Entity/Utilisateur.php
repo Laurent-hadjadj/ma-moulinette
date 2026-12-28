@@ -20,9 +20,12 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Scheb\TwoFactorBundle\Model\Totp\TotpConfiguration;
+use Scheb\TwoFactorBundle\Model\Totp\TotpConfigurationInterface;
+use Scheb\TwoFactorBundle\Model\Totp\TwoFactorInterface;
 
 /**
- * [Description Utilisateur]
+ * Compte utilisateur de l'application (authentification, rôles, préférences).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -30,7 +33,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 #[ORM\Entity(repositoryClass: UtilisateurRepository::class)]
 #[ORM\Table(name: "utilisateur", schema: "ma_moulinette")]
 #[UniqueEntity(fields: ['courriel'], message: "La création de votre compte n'a pas aboutie.")]
-class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
+class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, TwoFactorInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -157,6 +160,31 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     private ?int $resetPasswordCount = 1;
 
     #[ORM\Column(
+        name: 'totp_secret',
+        type: Types::STRING,
+        length: 255,
+        nullable: true,
+        options: ['comment' => "Secret TOTP (base32), présent seulement si le MFA est activé par l'utilisateur."]
+    )]
+    private ?string $totpSecret = null;
+
+    #[ORM\Column(
+        name: 'totp_enabled',
+        type: Types::BOOLEAN,
+        nullable: false,
+        options: ['default' => false, 'comment' => "MFA (TOTP) activé par l'utilisateur - non obligatoire."]
+    )]
+    private bool $totpEnabled = false;
+
+    #[ORM\Column(
+        name: 'mfa_reenrollment_required',
+        type: Types::BOOLEAN,
+        nullable: false,
+        options: ['default' => false, 'comment' => "Un gestionnaire a révoqué le MFA (téléphone perdu) : ré-enrôlement obligatoire à la prochaine connexion."]
+    )]
+    private bool $mfaReenrollmentRequired = false;
+
+    #[ORM\Column(
         name: 'last_activity_at',
         type: Types::DATETIME_IMMUTABLE,
         nullable: true
@@ -201,27 +229,11 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * [Description for getCourriel]
-     *
-     * @return string|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getCourriel(): ?string
     {
         return $this->courriel;
     }
 
-    /**
-     * [Description for setCourriel]
-     *
-     * @param string $courriel
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setCourriel(string $courriel): \App\Entity\Utilisateur
     {
         $this->courriel = $courriel;
@@ -229,17 +241,16 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * [Description for getUserIdentifier]
-     * The public representation of the user (e.g. a username, an email address, etc.)
-     *
-     * @return string
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
+    // Représentation publique de l'utilisateur (UserInterface) : son adresse courriel.
+    // courriel est NOT NULL en base (migrations/POSTGRESQL/20_tables/utilisateur.sql) : un
+    // utilisateur authentifié en a toujours un, l'absence signale un bug ailleurs.
     public function getUserIdentifier(): string
     {
-        return (string) $this->courriel;
+        if ($this->courriel === null || $this->courriel === '') {
+            throw new \LogicException('Utilisateur sans courriel : impossible de déterminer son identifiant.');
+        }
+
+        return $this->courriel;
     }
 
     // on ne veut pas que l'utilisateur ait un rôle par défaut.
@@ -249,13 +260,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * [Description for setRoles]
-     *
      * @param array<int, string> $roles
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function setRoles(array $roles): \App\Entity\Utilisateur
     {
@@ -264,27 +269,11 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * [Description for getPassword]
-     *
-     * @return string|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getPassword(): ?string
     {
         return $this->password;
     }
 
-    /**
-     * [Description for setPassword]
-     *
-     * @param string $password
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setPassword(string $password): \App\Entity\Utilisateur
     {
         $this->password = $password;
@@ -292,15 +281,6 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * [Description for setActif]
-     *
-     * @param bool $actif
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setActif(bool $actif): \App\Entity\Utilisateur
     {
         $this->actif = $actif;
@@ -343,27 +323,11 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * [Description for getDateModification]
-     *
-     * @return \DateTimeInterface|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getDateModification(): ?\DateTimeInterface
     {
         return $this->dateModification;
     }
 
-    /**
-     * [Description for setDateModification]
-     *
-     * @param \DateTimeInterface $dateModification
-     *
-     * @return \App\Entity\Utilisateur
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setDateModification(\DateTimeInterface $dateModification): \App\Entity\Utilisateur
     {
         if ($dateModification instanceof \DateTimeImmutable) {
@@ -374,27 +338,11 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * [Description for getDateEnregistrement]
-     *
-     * @return \DateTimeInterface|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getDateEnregistrement(): ?\DateTimeInterface
     {
         return $this->dateEnregistrement;
     }
 
-    /**
-     * [Description for setDateEnregistrement]
-     *
-     * @param \DateTimeImmutable $dateEnregistrement
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setDateEnregistrement(\DateTimeImmutable $dateEnregistrement): \App\Entity\Utilisateur
     {
         $this->dateEnregistrement = $dateEnregistrement;
@@ -423,39 +371,16 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         // $this->plainPassword = null;
     }
 
-    /**
-     * [Description for isActif]
-     *
-     * @return bool|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function isActif(): ?bool
     {
         return $this->actif;
     }
 
-    /**
-     * [Description for getPrenom]
-     *
-     * @return string|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getPrenom(): ?string
     {
         return $this->prenom;
     }
 
-    /**
-     * [Description for setPrenom]
-     *
-     * @param string $prenom
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setPrenom(string $prenom): \App\Entity\Utilisateur
     {
         $this->prenom = $prenom;
@@ -463,27 +388,11 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * [Description for getNom]
-     *
-     * @return string|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getNom(): ?string
     {
         return $this->nom;
     }
 
-    /**
-     * [Description for setNom]
-     *
-     * @param string $nom
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setNom(string $nom): \App\Entity\Utilisateur
     {
         $this->nom = $nom;
@@ -491,39 +400,16 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * [Description for getPersonne]
-     *
-     * @return string|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getPersonne(): ?string
     {
         return trim("$this->nom $this->prenom");
     }
 
-    /**
-     * [Description for getAvatar]
-     *
-     * @return string|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getAvatar(): ?string
     {
         return $this->avatar;
     }
 
-    /**
-     * [Description for setAvatar]
-     *
-     * @param string|null $avatar
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function setAvatar(?string $avatar): \App\Entity\Utilisateur
     {
         $this->avatar = $avatar;
@@ -531,13 +417,6 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    /**
-     * [Description for getAvatarUrl]
-     *
-     * @return string|null
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
-     */
     public function getAvatarUrl(): ?string
     {
         if (!$this->avatar) {
@@ -566,11 +445,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * [Description for getPreference]
-     *
      * @return array<int|string, mixed>
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function getPreference(): array
     {
@@ -578,13 +453,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * [Description for setPreference]
-     *
      * @param array<int|string, mixed> $preference
-     *
-     * @return self
-     * @author     Laurent HADJADJ <laurent_h@me.com>
-     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
     public function setPreference(array $preference): \App\Entity\Utilisateur
     {
@@ -615,5 +484,66 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         $this->resetPasswordCount = $resetPasswordCount;
 
         return $this;
+    }
+
+    public function getTotpSecret(): ?string
+    {
+        return $this->totpSecret;
+    }
+
+    public function setTotpSecret(?string $totpSecret): static
+    {
+        $this->totpSecret = $totpSecret;
+
+        return $this;
+    }
+
+    public function isTotpEnabled(): bool
+    {
+        return $this->totpEnabled;
+    }
+
+    public function setTotpEnabled(bool $totpEnabled): static
+    {
+        $this->totpEnabled = $totpEnabled;
+
+        return $this;
+    }
+
+    public function isTotpAuthenticationEnabled(): bool
+    {
+        return $this->totpEnabled && $this->totpSecret !== null;
+    }
+
+    public function isMfaReenrollmentRequired(): bool
+    {
+        return $this->mfaReenrollmentRequired;
+    }
+
+    public function setMfaReenrollmentRequired(bool $mfaReenrollmentRequired): static
+    {
+        $this->mfaReenrollmentRequired = $mfaReenrollmentRequired;
+
+        return $this;
+    }
+
+    // Pas le courriel : l'appli d'authentification affiche "nom de
+    // l'application:environnement"
+    // (configuré dans scheb_2fa.yaml), pas besoin d'identifier l'utilisateur
+    // dans le libellé.
+    public function getTotpAuthenticationUsername(): ?string
+    {
+        return null;
+    }
+
+    // Google Authenticator/Authy : SHA1, 6 chiffres, période 30s (RFC 6238,
+    // valeurs par défaut standards).
+    public function getTotpAuthenticationConfiguration(): ?TotpConfigurationInterface
+    {
+        if ($this->totpSecret === null) {
+            return null;
+        }
+
+        return new TotpConfiguration($this->totpSecret, TotpConfiguration::ALGORITHM_SHA1, 30, 6);
     }
 }

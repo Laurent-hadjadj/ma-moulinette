@@ -21,7 +21,7 @@ use App\Entity\Repartition;
 use App\Entity\Historique;
 
 /**
- * [Description ProjetCosuiService]
+ * Construit les données d'affichage Clean Code de la page CoSUI pour un projet.
  */
 class ProjetCosuiService
 {
@@ -49,7 +49,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for generateRender]
      * Génère le tableau final de rendu COSUI pour un projet donné.
      *
      * @param string   $maven_key        Clé du projet
@@ -157,15 +156,10 @@ class ProjetCosuiService
             : null;
 
         // 4. Traitement des anomalies
-        /**
-         * MODIF 2026-07-28 : le préfixe 'bug' sert à construire le nom de
-         * propriété Doctrine (frontendBugBlocker, cf. traitement()), mais la
-         * clé de rendu attendue par le template (et par
-         * initializeEvolutionRender(), qui utilise déjà 'reliability') est
-         * nombre_metier_reliability_* / nombre_presentation_reliability_* —
-         * sans cette table de correspondance, la colonne "Fiabilité" du
-         * tableau Répartition affichait toujours 0 quelle que soit la
-         * donnée réelle en base (bug trouvé en écrivant le spec e2e 14). */
+        // Le préfixe 'bug' sert à construire le nom de propriété Doctrine
+        // (frontendBugBlocker, cf. traitement()), mais la clé de rendu attendue par le
+        // template est nombre_metier_reliability_* / nombre_presentation_reliability_* —
+        // d'où cette table de correspondance.
         $prefixLabels = ['bug' => 'reliability', 'vulnerability' => 'vulnerability', 'code_smell' => 'code_smell'];
         try {
             foreach (['frontend', 'backend'] as $module) {
@@ -211,8 +205,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for initialRender]
-     *
      * @return array<int|string, mixed>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -232,7 +224,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for genericRender]
      * Retourne les paramètres génériques de rendu (logo, marque, version, etc.).
      *
      * @return array<int|string, mixed>
@@ -266,8 +257,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for chartDataRender]
-     *
      * @return array<int|string, mixed>
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -284,7 +273,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for initializeNotesRender]
      * Initialise le tableau de rendu des notes avec des valeurs par défaut.
      *
      * @return array<int|string, mixed>
@@ -343,7 +331,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for initializeReferenceRender]
      * Initialise les données de référence avec des valeurs par défaut.
      *
      * @return array<int|string, mixed>
@@ -394,7 +381,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for initializeEvolutionRender]
      * Initialise les valeurs d’évolution entre deux versions (référence vs actuelle).
      *
      * @return array<string, int>
@@ -424,7 +410,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for initializeChartRender]
      * Initialise les données de rendu d’un graphique avec deux jeux de données vides.
      *
      * @return array<string, string>
@@ -446,8 +431,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for injectNotesActuelles]
-     *
      * @param array<int|string, mixed> $render
      * @param array<int|string, mixed> $n
      *
@@ -484,8 +467,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for injectNotesReference]
-     *
      * @param array<int|string, mixed> $render
      * @param array<int|string, mixed> $nn
      *
@@ -517,8 +498,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for injectRepartition]
-     *
      * @param array<int|string, mixed> $render
      * @param array<int|string, mixed> $map
      *
@@ -536,8 +515,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for calculerEvolutions]
-     *
      * @param array<int|string, mixed> $render
      *
      * @return void
@@ -559,8 +536,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for construireRadarChart]
-     *
      * @param array<int|string, mixed> $render
      *
      * @return void
@@ -591,7 +566,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for setup]
      * Récupère la version du dernier setup pour un projet donné via son mavenKey.
      *
      * @param string $maven_key
@@ -639,7 +613,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for controlToPercent]
      * Convertit le champ `control` de la table `repartition` en pourcentage de complétude.
      *
      * @param string|null $control
@@ -661,8 +634,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for note2point]
-     *
      * Convertit une note lettre (A à F) en points sur 100.
      *
      * @param string $note
@@ -695,7 +666,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for controlToPercent]
      * Détermine la tendance d'évolution d'une métrique (ex : anomalies) entre deux versions.
      * Une baisse est positive → "up", une hausse est négative → "down".
      *
@@ -734,7 +704,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for notes]
      * Récupère les indicateurs qualité du dernier historique pour un projet donné.
      *
      * @param string $maven_key
@@ -810,7 +779,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for reference]
      * Récupère les indicateurs du projet de référence à partir de l’historique.
      *
      * @param string $maven_key
@@ -876,8 +844,6 @@ class ProjetCosuiService
     }
 
     /**
-     * [Description for traitement]
-     *
      * @param string $maven_key
      * @param string $setup
      * @param string $severity

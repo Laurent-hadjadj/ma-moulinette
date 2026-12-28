@@ -1,19 +1,19 @@
 # 🧪 Tests unitaires et d'intégration
 
-## 1️⃣ 📈 État des suites (relevé du 19/11/2026)
+## 1️⃣ 📈 État des suites (relevé du 28/12/2026)
 
 | Suite | Tests | Assertions | Nature |
 | --- | ---: | ---: | --- |
-| `unit` (`tests/Unit`) | 3 978 | 10 259 | Unitaires purs (mocks, aucune base réelle) |
-| `integration` (`tests/Integration`) | 714 | 1 799 | `KernelTestCase`/`WebTestCase` sur PostgreSQL de test |
-| **Total** | **4 692** | **12 058** | |
-| `e2e` (`tests/e2e`) | 22 suites | — | Playwright, hors PHPUnit — voir [Tests End-to-End](test-e2e.md) |
+| `unit` (`tests/Unit`) | 4 395 | 11 337 | Unitaires purs (mocks, aucune base réelle) |
+| `integration` (`tests/Integration`) | 864 | 2 425 | `KernelTestCase`/`WebTestCase` sur PostgreSQL de test |
+| **Total** | **5 259** | **13 758** | |
+| `e2e` (`tests/e2e`) | 23 suites | — | Playwright, hors PHPUnit — voir [Tests End-to-End](test-e2e.md) |
 
 **Couverture de code** (suites `unit` + `integration` cumulées, via pcov) :
 
 | Granularité | Couverture |
 | --- | --- |
-| Lignes | **81,28 %** |
+| Lignes | **82,83 %** |
 
 [Analyse statique](#8️⃣--analyse-statique-phpstan) (PHPStan niveau 7, toutes suites cumulées) :
 

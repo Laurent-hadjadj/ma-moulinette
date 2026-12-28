@@ -19,7 +19,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * [Description InformationProjet]
+ * Métadonnées de la dernière analyse SonarQube d'un projet (clé d'analyse, date, type, version du serveur).
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -66,10 +66,6 @@ class InformationProjet
     )]
     private string $analyseKey;
 
-    /**
-     * MODIF 2026-05-04 : alignement entité avec la DB. Colonnes `date` et `type` renommées en
-     * `date_analyse` et `type_analyse` côté DB le 2026-04-26 (cf. comments.sql:17, indexes.sql:15).
-     * Renommage propriétés : $date → $dateAnalyse, $type → $typeAnalyse + name: explicite. */
     #[ORM\Column(
         name: 'date_analyse',
         type: Types::DATETIMETZ_IMMUTABLE,

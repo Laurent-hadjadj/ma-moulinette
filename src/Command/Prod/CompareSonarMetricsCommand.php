@@ -24,7 +24,9 @@ use App\Exception\FileNotFoundException;
 use App\Exception\UnexpectedExecutionPathException;
 
 /**
- * [Description CompareSonarMetricsCommand]
+ * Compare les metrics exposées par l'API SonarQube entre 2 versions/fichiers
+ * JSON, pour détecter les métriques ajoutées/retirées/modifiées entre deux
+ * mises à jour du serveur (`app:sonar:compare-metrics`).
  */
 #[AsCommand(
     name: 'app:sonar:compare-metrics',
@@ -34,8 +36,6 @@ class CompareSonarMetricsCommand extends Command
 {
 
     /**
-     * [Description for configure]
-     *
      * @return void
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -43,11 +43,6 @@ class CompareSonarMetricsCommand extends Command
      */
     protected function configure(): void
     {
-        /* MODIF 2026-07-21 : setName()/setDescription() étaient en
-             * conflit avec l'attribut #[AsCommand] ci-dessus (nom
-             * "-v1" jamais utilisé nulle part ailleurs dans le dépôt,
-             * ni dans les exemples de ce fichier) — supprimés pour que
-             * l'attribut fasse foi, seul nom réellement documenté. */
         $this
             ->addArgument('source', InputArgument::REQUIRED, 'Fichier JSON ou version source (ex: metrics_8.9.json).')
             ->addArgument('target', InputArgument::REQUIRED, 'Fichier JSON ou version cible (ex: metrics_9.8.json).')
@@ -61,24 +56,13 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for execute]
-     * Dossier racine
-     * console app:sonar:compare-metrics metrics_8.9.9.json metrics_9.9.8.json
-     *
-     * Dossier spécifique
-     * app:sonar:compare-metrics metrics_8.9.9.json metrics_9.9.8.json --dir=./bin/metrics/
-     *
-     * Sans les ID
-     * app:sonar:compare-metrics metrics_8.9.json metrics_9.8.json --ignore-id
-     *
-     * JSON (CI, API)
-     * console app:sonar:compare-metrics metrics_8.9.9.json metrics_9.9.8.json --summary-only --format=json
-     *
-     * HTML (dashboard)
-     * console app:sonar:compare-metrics metrics_8.9.9.json metrics_9.9.8.json --summary-only --format=html > report.html
-     *
-     * Markdown (PR)
-     * console app:sonar:compare-metrics metrics_8.9.9.json metrics_9.9.8.json --summary-only --format=md
+     * Exemples :
+     *   console app:sonar:compare-metrics metrics_8.9.9.json metrics_9.9.8.json
+     *   console app:sonar:compare-metrics metrics_8.9.9.json metrics_9.9.8.json --dir=./bin/metrics/
+     *   console app:sonar:compare-metrics metrics_8.9.json metrics_9.8.json --ignore-id
+     *   console app:sonar:compare-metrics metrics_8.9.9.json metrics_9.9.8.json --summary-only --format=json
+     *   console app:sonar:compare-metrics metrics_8.9.9.json metrics_9.9.8.json --summary-only --format=html > report.html
+     *   console app:sonar:compare-metrics metrics_8.9.9.json metrics_9.9.8.json --summary-only --format=md
      *
      * @param InputInterface $input
      * @param OutputInterface $output
@@ -222,8 +206,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for resolveFiles]
-     *
      * @param string $input
      * @param string $dir
      *
@@ -250,8 +232,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for loadMetrics]
-     *
      * @param string $file
      *
      * @return array<string, array<string, mixed>>
@@ -277,8 +257,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for computeStats]
-     *
      * @param array<string, array<string, mixed>> $metrics
      *
      * @return array{total: int, public: int, hidden: int}
@@ -308,8 +286,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for formatValue]
-     *
      * @param mixed $value
      *
      * @return string
@@ -329,8 +305,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for compareMetric]
-     *
      * @param array<string, mixed> $m1
      * @param array<string, mixed> $m2
      * @param bool $ignoreId
@@ -373,8 +347,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for computeImpact]
-     *
      * @param string $metricKey
      * @param array<string, array{v1: mixed, v2: mixed}> $diff
      *
@@ -417,8 +389,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for impactLevel]
-     *
      * @param int $score
      *
      * @return string
@@ -437,8 +407,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for metricWeight]
-     *
      * @param string $key
      *
      * @return float
@@ -470,8 +438,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for printLegacyMapping]
-     *
      * @param array<int, string> $removed
      * @param OutputInterface $output
      *
@@ -506,8 +472,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for computeDiff]
-     *
      * @param array<string, array<string, mixed>> $v1
      * @param array<string, array<string, mixed>> $v2
      * @param bool $ignoreId
@@ -573,8 +537,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for filterAndSort]
-     *
      * @param array<string, array{diff: array<string, array{v1: mixed, v2: mixed}>, impact: int}> $modified
      * @param int $minImpact
      *
@@ -607,8 +569,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for printContext]
-     *
      * @param SymfonyStyle $io
      * @param string $dir
      * @param string $src
@@ -629,8 +589,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for printSummary]
-     *
      * @param SymfonyStyle $io
      * @param array{added: array<int, string>, removed: array<int, string>, modified: array<string, array{diff: array<string, array{v1: mixed, v2: mixed}>, impact: int}>, impactScore: int} $result
      *
@@ -653,8 +611,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for printAdded]
-     *
      * @param SymfonyStyle $io
      * @param array<int, string> $added
      * @param array<string, array<string, mixed>> $metricsV2
@@ -685,8 +641,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for printRemoved]
-     *
      * @param SymfonyStyle $io
      * @param array<int, string> $removed
      *
@@ -706,8 +660,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for printModified]
-     *
      * @param SymfonyStyle $io
      * @param array<string, array{diff: array<string, array{v1: mixed, v2: mixed}>, impact: int}> $modified
      *
@@ -758,8 +710,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for colorImpact]
-     *
      * @param int $impact
      *
      * @return string
@@ -778,8 +728,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for printGlobalImpact]
-     *
      * @param SymfonyStyle $io
      * @param int $score
      *
@@ -799,8 +747,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for formatDelta]
-     *
      * @param int $value
      *
      * @return string
@@ -814,8 +760,6 @@ class CompareSonarMetricsCommand extends Command
     }
 
     /**
-     * [Description for renderStaticSummary]
-     *
      * @param array{source: string, target: string, stats1: array{total: int, public: int, hidden: int}, stats2: array{total: int, public: int, hidden: int}, added: int, removed: int, modified: int, impactScore: int} $data
      *
      * @return string
@@ -875,8 +819,6 @@ MD;
     }
 
     /**
-     * [Description for renderJsonSummary]
-     *
      * @param array{source: string, target: string, stats1: array{total: int, public: int, hidden: int}, stats2: array{total: int, public: int, hidden: int}, added: int, removed: int, modified: int, impactScore: int} $data
      *
      * @return string
@@ -936,8 +878,6 @@ MD;
     }
 
     /**
-     * [Description for cssLevel]
-     *
      * @param string $level
      *
      * @return string
@@ -957,8 +897,6 @@ MD;
     }
 
     /**
-     * [Description for renderHtmlSummary]
-     *
      * @param array{source: string, target: string, stats1: array{total: int, public: int, hidden: int}, stats2: array{total: int, public: int, hidden: int}, added: int, removed: int, modified: int, impactScore: int} $data
      *
      * @return string
@@ -1045,8 +983,6 @@ HTML;
     }
 
     /**
-     * [Description for printApiQueries]
-     *
      * @param SymfonyStyle $io
      * @param array<string, array<int, string>> $domains
      * @param mixed $sonarProjectKey
@@ -1074,8 +1010,6 @@ HTML;
     }
 
     /**
-     * [Description for printMetricsByDomain]
-     *
      * @param SymfonyStyle $io
      * @param array<string, array<int, string>> $domains
      *
@@ -1101,8 +1035,6 @@ HTML;
     }
 
     /**
-     * [Description for extractPublicMetricsByDomain]
-     *
      * @param array<string, mixed> $metrics Valeurs potentiellement non-array : JSON externe non garanti
      *
      * @return array<string, array<int, string>>

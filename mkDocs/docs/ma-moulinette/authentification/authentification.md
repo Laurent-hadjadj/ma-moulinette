@@ -195,8 +195,8 @@ selon qu'il est précis ou volontairement vague (colonne « Canal ») :
     - compte local actif existant → message imprécis habituel, jamais de mention de l'annuaire ;
     - aucun compte local → nouveau message honnête reconnaissant qu'on n'a pas pu vérifier (plutôt que d'affirmer à tort « aucun compte » alors que le serveur n'a simplement pas répondu).
 
-!!! info "🔮 Évolution prévue — authentification à deux facteurs (MFA) optionnelle"
-    Une MFA optionnelle est envisagée sur ce firewall.
+!!! note "🔐 Double authentification (MFA), optionnelle"
+    Chaque utilisateur peut activer lui-même une double authentification (TOTP) sur ce firewall, sans que ce soit imposé — voir [Double authentification (MFA)](mfa.md).
 
 ## 4️⃣ 🔒 Protection contre le brute-force
 

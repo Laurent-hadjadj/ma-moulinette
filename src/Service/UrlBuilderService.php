@@ -16,7 +16,7 @@ namespace App\Service;
 use Psr\Log\LoggerInterface;
 
 /**
- * [Description UrlBuilderService]
+ * Construit des URLs en combinant une base, un chemin et des paramètres de requête.
  */
 class UrlBuilderService
 {
@@ -26,8 +26,6 @@ class UrlBuilderService
     ) {}
 
     /**
-     * [Description for build]
-     *
      * @param mixed $baseUrl Issu d'un paramètre de configuration (getParameter()), type non garanti à la source.
      * @param string $path
      * @param array<int|string, mixed> $queryParams

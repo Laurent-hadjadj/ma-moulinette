@@ -1,0 +1,54 @@
+<dialog id="modal-code-application" data-reveal class="reveal" data-close-on-click="false"
+    data-animation-in="fade-in" data-animation-out="fade-out" aria-modal="true"
+    aria-labelledby="titre-modal-code-application" aria-describedby="desc-modal-code-application">
+
+    <div class="show-for-sr">Appuyez sur la touche Échap pour fermer cette fenêtre.</div>
+
+    <header class="grid-x align-justify align-middle margin-bottom-1">
+        <div class="cell auto">
+            <h2 id="titre-modal-code-application" class="h4 claire-hand">
+                <span aria-hidden="true">🏷️</span> Code applicatif
+            </h2>
+            <div id="desc-modal-code-application" class="show-for-sr">
+                Modifier le code applicatif, utilisé comme tag métier SonarQube, de ce projet.
+            </div>
+        </div>
+    </header>
+
+    <p id="code-application-modal-cible" class="open-sans font-weight-600"></p>
+
+    <p class="open-sans font-size-085 margin-bottom-01">
+        <strong>Code applicatif actuel :</strong> <span id="code-application-modal-actuel"></span>
+    </p>
+
+    <div class="cell margin-bottom-0">
+        <label for="code-application-modal-saisie">Nouveau code applicatif</label>
+        <input type="text" id="code-application-modal-saisie"
+                class="open-sans margin-bottom-01" maxlength="12"
+                placeholder="ex. Gestion RH" autocomplete="off">
+        <p class="open-sans font-size-075 margin-bottom-01"><span aria-hidden="true">ℹ️</span> 12 caractères maximum, lettres/espaces/tirets uniquement — laisser vide pour effacer le code.</p>
+    </div>
+
+    <p class="open-sans font-size-085">
+        <strong>Rendu SonarQube :</strong>
+        <code id="code-application-modal-apercu">—</code>
+    </p>
+
+    <p id="code-application-modal-erreur" class="color-rouge open-sans font-size-085 hide" role="alert">
+        <span aria-hidden="true">❌</span> Caractères non autorisés ou code trop long (12 caractères maximum).
+    </p>
+
+    <footer class="grid-x grid-margin-x align-right margin-top-2">
+        <div class="cell shrink">
+            <button id="bouton-annuler-code-application" class="button secondary open-sans focus-dark-light"
+                type="button">
+                <span aria-hidden="true">❌</span> Annuler
+            </button>
+        </div>
+        <div class="cell shrink">
+            <button id="bouton-confirmer-code-application" class="button open-sans focus-dark-light" type="button">
+                <span aria-hidden="true">💾</span> Enregistrer
+            </button>
+        </div>
+    </footer>
+</dialog>

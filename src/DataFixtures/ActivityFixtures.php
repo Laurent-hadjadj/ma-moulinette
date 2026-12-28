@@ -20,7 +20,6 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * MODIF 2026-05-08 : creation ActivityFixtures.
  * Contrat : 2 lignes Activity sur la maven_key fr.ma-moulinette:ma-moulinette
  * pour satisfaire ActivityKernelTest::testActivityCount (assertCount(2) sur findBy maven_key)
  * et ActivityKernelTest::testActivityFindOneBy. Les dates sont positionnées sur 2024 pour

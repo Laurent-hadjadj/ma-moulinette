@@ -32,7 +32,7 @@ class PortefeuilleRepository extends ServiceEntityRepository
 
 
   /**
-   * [Description for handleDatabaseException]
+   * Convertit une exception DBAL en réponse {code, erreur} homogène.
    *
    * @param \Throwable $e
    *
@@ -63,7 +63,6 @@ class PortefeuilleRepository extends ServiceEntityRepository
   }
 
   /**
-   * [Description for selectPortefeuille]
    * Retourne la liste des projets d'un portefeuille
    *
    * @param array<int|string, mixed> $map
@@ -74,7 +73,6 @@ class PortefeuilleRepository extends ServiceEntityRepository
    */
   public function selectPortefeuille(array $map): array
   {
-    // MODIF 2026-06-10 — groupe_fonctionnel est la clé naturelle depuis la refonte CRUD
     $sql = "SELECT liste
             FROM ma_moulinette.portefeuille
             WHERE groupe_fonctionnel = :groupe_fonctionnel";

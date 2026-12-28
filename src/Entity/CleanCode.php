@@ -20,9 +20,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 
 /**
- * [Description CleanCode]
- *
- * MODIF 2026-05-15 : entité pour les indicateursSonarQube 10+ collectés via facettes
+ * Indicateurs SonarQube 10+ (clean code taxonomy) collectés via les facettes
  * cleanCodeAttributeCategories, impactSeverities, impactSoftwareQualities + standards OWASP/SANS/CWE.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>

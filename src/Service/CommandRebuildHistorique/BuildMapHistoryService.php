@@ -16,7 +16,8 @@ namespace App\Service\CommandRebuildHistorique;
 use App\Service\ExtractName;
 
 /**
- * [Description BuildMapHistoryService]
+ * Construit la map de colonnes `historique` (métriques, ratings, ratios) à partir
+ * des mesures SonarQube d'une version de projet.
  */
 class BuildMapHistoryService
 {
@@ -185,17 +186,13 @@ class BuildMapHistoryService
     ];
 
     /**
-     * MODIF 2026-10-11 : métriques "Issue Severity on Overall Code" apparues entre
-     * SonarQube 26.3.0 et 26.9.0 — pas encore documentées par SonarSource (la doc
-     * publique s'arrête à la LTS 2026.5.0), donc pas de seuil de version fiable à
-     * leur associer. Volontairement EXCLUES de metricsKey()/CORE-10-2024 : une seule
-     * clé de métrique inconnue fait échouer tout l'appel /api/measures/component
-     * (HTTP 404, vérifié en live), donc il est hors de question de les mélanger à la
-     * liste principale sur la base d'un seuil deviné. Elles sont demandées dans un
-     * appel /api/measures/component séparé (cf. BatchCollecteMesureController), qui
-     * échoue de façon isolée (404 → valeurs null) sans jamais impacter la collecte
-     * des autres mesures. À basculer dans le mécanisme _CORE/_10/_2024 une fois
-     * qu'elles seront intégrées à une LTS officielle. */
+     * Métriques "Issue Severity on Overall Code" apparues entre SonarQube 26.3.0 et
+     * 26.9.0, non encore documentées par SonarSource (pas de seuil de version fiable).
+     * Volontairement EXCLUES de metricsKey() : une seule clé inconnue fait échouer
+     * tout l'appel /api/measures/component (HTTP 404). Demandées dans un appel séparé
+     * (cf. BatchCollecteMesureController) qui échoue isolément sans impacter le reste.
+     * À basculer dans le mécanisme _CORE/_10/_2024 une fois intégrées à une LTS officielle.
+     */
     private const MAINTAINABILITY_OPTIONAL = [
         'maintainability_issue_severity',
     ];
@@ -209,8 +206,6 @@ class BuildMapHistoryService
     ];
 
     /**
-     * [Description for fetchMetrics]
-     *
      * @return string
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -271,10 +266,9 @@ class BuildMapHistoryService
     }
 
     /**
-     * [Description for optionalMetricsKey]
      * Liste CSV des métriques "pas encore LTS" à demander dans un appel
-     * `/api/measures/component` séparé de `metricsKey()`, cf. MODIF 2026-10-11
-     * ci-dessus (MAINTAINABILITY_OPTIONAL/RELIABILITY_OPTIONAL/SECURITY_OPTIONAL).
+     * `/api/measures/component` séparé de `metricsKey()` (MAINTAINABILITY_OPTIONAL/
+     * RELIABILITY_OPTIONAL/SECURITY_OPTIONAL, voir leurs docblocks).
      *
      * @return string
      *
@@ -291,8 +285,6 @@ class BuildMapHistoryService
     }
 
     /**
-     * [Description for getCommentDensityRating]
-     *
      * @param float $ratio
      *
      * @return string
@@ -326,7 +318,6 @@ class BuildMapHistoryService
     }
 
     /**
-     * [Description for normalizeLanguageDistribution]
      * SonarQube peut renvoyer une clé "<null>" dans ncloc_language_distribution
      * quand il ne parvient pas à déterminer le langage d'une partie du code
      * (ex. "<null>=71;css=79;java=1948;..." — sa propre page affiche "UNKNOWN"
@@ -348,8 +339,6 @@ class BuildMapHistoryService
     }
 
     /**
-     * [Description for getComplexityRating]
-     *
      * @param float $ratio
      *
      * @return string
@@ -359,10 +348,8 @@ class BuildMapHistoryService
      */
     private function getComplexityRating(float|null $ratio): string
     {
-        // MODIF 2026-07-15 : le ratio est ncloc/complexité (lignes de code par point de
-        // complexité) — un ratio FAIBLE signifie une complexité DENSE (mauvais signe),
-        // un ratio ÉLEVÉ signifie du code plus simple (bon signe). Les lettres étaient
-        // inversées (un ratio faible obtenait 'A', le meilleur) ; corrigé ici.
+        // Ratio = ncloc/complexité : FAIBLE = complexité DENSE (mauvais signe),
+        // ÉLEVÉ = code plus simple (bon signe).
         if ($ratio === null) {
             return '--';
         }
@@ -381,8 +368,6 @@ class BuildMapHistoryService
     }
 
     /**
-     * [Description for ratingToLetter]
-     *
      * @param string $value
      *
      * @return string
@@ -403,8 +388,6 @@ class BuildMapHistoryService
     }
 
     /**
-     * [Description for getCoverageRating]
-     *
      * @param float|null $coverage
      *
      * @return string|null
@@ -434,8 +417,6 @@ class BuildMapHistoryService
     }
 
     /**
-     * [Description for getDuplicationRating]
-     *
      * @param float|null $density
      *
      * @return string|null
@@ -465,7 +446,6 @@ class BuildMapHistoryService
     }
 
     /**
-     * [Description for generateKeys]
      * Générateur générique
      *
      * @param array<int, string> $prefixes
@@ -488,8 +468,6 @@ class BuildMapHistoryService
     }
 
     /**
-     * [Description for metricsRebuild]
-     *
      * @param array<string, string|int> $measures
      * @param array<string, mixed> $analysis
      *
@@ -710,10 +688,9 @@ class BuildMapHistoryService
             'alert_status' => isset($measures['alert_status']) ? $measures['alert_status'] : 'UNKNOWN',
         ];
 
-        /**
-         * MODIF 2026-10-11 : métriques "optionnelles" (cf. MAINTAINABILITY_OPTIONAL/
-         * RELIABILITY_OPTIONAL/SECURITY_OPTIONAL) — valeur brute, pas de conversion
-         * en note A-E (sémantique de l'indice pas encore documentée par SonarSource). */
+        // Métriques optionnelles (MAINTAINABILITY_OPTIONAL/RELIABILITY_OPTIONAL/
+        // SECURITY_OPTIONAL) : valeur brute, pas de conversion en note A-E (sémantique
+        // de l'indice pas encore documentée par SonarSource).
         $severity_optional = [
             'maintainability_issue_severity' => isset($measures['maintainability_issue_severity']) ? (int) $measures['maintainability_issue_severity'] : null,
             'reliability_issue_severity' => isset($measures['reliability_issue_severity']) ? (int) $measures['reliability_issue_severity'] : null,
