@@ -9,7 +9,11 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-C=(docker compose -f docker-compose.demo.yml)
+# shellcheck disable=SC1091
+. ./commun-demo.sh
+# Même liste de fichiers que le déploiement (base + publication si DEMO_HOTE est défini) : sinon « start » ci-dessous
+# ne verrait pas les réseaux du reverse proxy et de SonarQube, et « run » créerait un conteneur sans eux.
+mapfile -t C < <(demo_compose_args "$PWD")
 DONNEES="${1:-donnees/demo.sql.gz}"
 
 echo "[demo] arrêt de l'application (la base reste lancée)"

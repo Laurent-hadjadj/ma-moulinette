@@ -13,13 +13,18 @@
 #   SRV         dossier de travail (défaut /opt/DOCKER/ma-moulinette-demo) : depot/, app/, sauvegardes/
 #   DEPOT_URL   dépôt à cloner (défaut : dépôt public)
 #   DEMO_SONAR_URL, DEMO_SONAR_TOKEN   adresse et jeton SonarQube, pris en compte au premier déploiement seulement
+#   DEMO_HOTE, DEMO_RESEAU_PROXY, DEMO_RESEAU_SONAR   publication par le reverse proxy (voir docker-compose.publication.yml),
+#               pris en compte au premier déploiement seulement
 #
 # Secrets de .env, à chaque déploiement :
 #   régénérés : DEMO_POSTGRES_PASSWORD, DEMO_DB_USER_PASSWORD (appliqués à la base existante par ALTER ROLE),
 #               DEMO_APP_SECRET (base64 de 32 octets : il sert aussi de clé Actuator)
 #   conservés : DEMO_USER_PASSWORD (communiqué aux visiteurs : le changer casserait le compte de démonstration),
-#               DEMO_SONAR_URL, DEMO_SONAR_TOKEN (valeurs externes)
-#   Une copie de l'ancien .env est rangée dans sauvegardes/ (droits 600).
+#               DEMO_SONAR_URL, DEMO_SONAR_TOKEN (valeurs externes), et toute AUTRE variable DEMO_* (nom public, réseaux,
+#               pile de préparation des données)
+#   Une copie de l'ancien .env est rangée dans sauvegardes/ (droits 600) ; le .env est toujours remis en 600.
+#
+# Contrôles avant d'agir : commandes requises, dépôt sans modification locale, réseaux Docker de la publication présents.
 set -euo pipefail
 
 main() {
@@ -45,6 +50,11 @@ main() {
     git clone --quiet "$DEPOT_URL" "$DEPOT"
   fi
   git -C "$DEPOT" rev-parse -q --verify "refs/tags/$TAG" >/dev/null || { echo "[demo] tag introuvable : $TAG" >&2; return 1; }
+  # Le dépôt du serveur est un simple clone de lecture : toute modification locale bloquerait (ou fausserait) le changement de version.
+  if [ -n "$(git -C "$DEPOT" status --short --untracked-files=no)" ]; then
+    echo "[demo] le dépôt $DEPOT a des modifications locales : les examiner (git -C $DEPOT status) puis les annuler avant de déployer" >&2
+    return 1
+  fi
   git -C "$DEPOT" checkout --quiet "$TAG"
   echo "[demo] version $TAG"
   if [ -z "${DEPLOIEMENT_RELANCE:-}" ] && [ -f "$DEMO/deployer-demo.sh" ] && ! cmp -s "$COPIE" "$DEMO/deployer-demo.sh"; then
@@ -58,7 +68,12 @@ main() {
   docker volume inspect ma-moulinette-demo-pgdata >/dev/null 2>&1 && VOLUME=1
   [ -f "$DEMO/donnees/demo.sql.gz" ] || echo "[demo] ATTENTION : donnees/demo.sql.gz absent : la démo n'aura que le schéma (copier le fichier puis relancer)" >&2
 
-  local C=(docker compose -f "$DEMO/docker-compose.demo.yml")
+  # Fonctions communes (livrées avec le tag, donc lues après le checkout) : fichiers compose, réseaux, droits du .env.
+  # shellcheck disable=SC1091
+  . "$DEMO/commun-demo.sh"
+  demo_droits_env "$ENVF"
+  local C
+  mapfile -t C < <(demo_compose_args "$DEMO")
 
   if [ "$MODE" != "--env-seulement" ]; then
     # --- 2. Image PHP (la même que la production, sans code). Variables factices : le compose exige les secrets, pas la construction.
@@ -114,9 +129,26 @@ main() {
       echo "DEMO_USER_PASSWORD=$MDP_UTILISATEUR"
       echo "DEMO_SONAR_URL=$SONAR_URL"
       echo "DEMO_SONAR_TOKEN=$SONAR_TOKEN"
+      # Autres variables DEMO_* (nom public, réseaux, pile de préparation des données…) : conservées telles quelles, sinon
+      # chaque déploiement les effacerait (et la publication, comme la préparation des données, cesserait de fonctionner).
+      if [ -f "$ENVF" ]; then
+        grep -E '^DEMO_[A-Z0-9_]+=' "$ENVF" \
+          | grep -v -E '^(DEMO_POSTGRES_PASSWORD|DEMO_DB_USER_PASSWORD|DEMO_APP_SECRET|DEMO_USER_PASSWORD|DEMO_SONAR_URL|DEMO_SONAR_TOKEN)=' || true
+      fi
+      # Premier déploiement : publication demandée par l'environnement (DEMO_HOTE=... bash deployer-demo.sh <tag>).
+      local v
+      for v in DEMO_HOTE DEMO_RESEAU_PROXY DEMO_RESEAU_SONAR; do
+        if ! grep -q "^$v=" "$ENVF" 2>/dev/null && [ -n "${!v:-}" ]; then echo "$v=${!v}"; fi
+      done
     } > "$ENVF.neuf"
   )
   mv "$ENVF.neuf" "$ENVF"
+  chmod 600 "$ENVF"
+  mapfile -t C < <(demo_compose_args "$DEMO")   # DEMO_HOTE a pu apparaître ou changer : on reconstruit la liste de fichiers
+  [ -n "$SONAR_URL" ] || echo "[demo] ATTENTION : DEMO_SONAR_URL est vide : la démo n'affichera aucune mesure (voir .env.exemple)" >&2
+  if [ -n "$SONAR_URL" ] && [ -z "$SONAR_TOKEN" ]; then
+    echo "[demo] ATTENTION : DEMO_SONAR_URL est défini mais DEMO_SONAR_TOKEN est vide : les appels à SonarQube seront refusés" >&2
+  fi
   if [ "$PREMIERE" -eq 1 ]; then
     echo "[demo] .env créé"
   else
@@ -130,6 +162,9 @@ main() {
     fi
     return 0
   fi
+
+  # Publication active (DEMO_HOTE défini) : les réseaux externes doivent exister avant tout démarrage (message clair sinon).
+  demo_reseaux_publication "$DEMO" || return 1
 
   # --- 5. Mots de passe PostgreSQL : la base existante garde l'ancien jusqu'à un ALTER ROLE (par le socket du conteneur, sans mot de passe)
   if [ "$VOLUME" -eq 1 ]; then
@@ -171,6 +206,12 @@ SQL
   echo "[demo] OK : version $TAG en ligne sur http://127.0.0.1:8081/"
   if [ "$PREMIERE" -eq 1 ]; then
     echo "[demo] Compte de démonstration : demo@ma-moulinette.fr / $MDP_UTILISATEUR  (premier déploiement : à communiquer aux visiteurs, conservé ensuite)"
+  fi
+  if [ -z "$(demo_valeur DEMO_HOTE "$ENVF")" ]; then
+    echo "[demo] Publication non configurée : pour joindre la démo depuis le reverse proxy, voir DEMO_HOTE dans .env.exemple."
+  fi
+  if [ ! -f /etc/cron.d/ma-moulinette-demo-restauration ]; then
+    echo "[demo] Restauration nocturne non planifiée : bash $DEMO/planifier-restauration.sh (en root). Indispensable si la démo est publique."
   fi
 }
 
