@@ -28,6 +28,14 @@ import '../common/foundation.js';
 
 import browserUpdate from 'browser-update';
 
+/** Saisie du code à 6 chiffres (cases OTP) - pages /2fa et /mfa/reenrolement. */
+import { otpValeur, cablerGroupeOtp } from './otp.js';
+
+/** Appels AJAX de la page de ré-enrôlement MFA obligatoire (/mfa/reenrolement). */
+import { http_200, http_400, http_422, http_500, content_type } from '../common/constante.js';
+import { serveur } from '../common/properties.js';
+import { showMessage, prepareTechnicalDetails } from '../common/messageHelper.js';
+
 /* Vérification du navigateur */
 const configurationOptions = {
   required: { i: 11, e: -3, c: -3, f: -3, o: -3, s: -3 },
@@ -57,15 +65,18 @@ $(function () {
 
 const input = document.getElementById('login');
 
-input.addEventListener('input', () => {
-    if (input.value.includes('@')) {
-        input.setCustomValidity('');
-    } else if (input.value.match(/^[a-zA-Z0-9._-]+$/)) {
-        input.setCustomValidity('');
-    } else {
-        input.setCustomValidity('Identifiant invalide');
-    }
-});
+// #login n'existe pas sur /2fa (page de challenge MFA), qui charge ce même bundle JS.
+if (input) {
+  input.addEventListener('input', () => {
+      if (input.value.includes('@')) {
+          input.setCustomValidity('');
+      } else if (input.value.match(/^[a-zA-Z0-9._-]+$/)) {
+          input.setCustomValidity('');
+      } else {
+          input.setCustomValidity('Identifiant invalide');
+      }
+  });
+}
 
 /*
   Switch actions
@@ -84,3 +95,74 @@ $('.afficher-masquer').on('click', function () {
 
   return false;
 });
+
+/** Code de la page de challenge /2fa : 6 cases visuelles, synchronisées dans le
+ * champ réel au moment de la soumission (le serveur ne connaît que ce champ). */
+const groupeOtp2fa = '#code-2fa-otp';
+if (document.querySelector(groupeOtp2fa)) {
+  cablerGroupeOtp(groupeOtp2fa);
+  $(groupeOtp2fa).closest('form').on('submit', function () {
+    document.getElementById('_auth_code').value = otpValeur(groupeOtp2fa);
+  });
+}
+
+/** Page de ré-enrôlement MFA obligatoire (/mfa/reenrolement) : démarre
+ * automatiquement l'enrôlement (pas de bouton "Activer", aucune échappatoire),
+ * puis redirige vers l'accueil une fois le nouveau code confirmé. */
+const groupeOtpReenrolement = '#reenrolement-code-otp';
+if (document.querySelector(groupeOtpReenrolement)) {
+  cablerGroupeOtp(groupeOtpReenrolement);
+
+  (async function demarrerReenrolement() {
+    const options = {
+      url: serveur() + `/api/secure/mfa/demarrer`,
+      method: 'POST',
+      dataType: 'json',
+      contentType: content_type,
+      headers: {
+        'X-API-Custom-403': 'true',
+        'X-Internal-Front': 'front-app'
+      }
+    };
+
+    try {
+      const t = await $.ajax(options);
+      if (Number(t.code) !== http_200) {
+        $('#reenrolement-message').html(t.message);
+        return;
+      }
+      $('#reenrolement-qr-code').html(t.qr_svg);
+      $('#reenrolement-cle-manuelle').text(t.secret);
+    } catch (error) {
+      const trace = prepareTechnicalDetails(error);
+      showMessage('critical', "Une erreur critique inconnue est survenue (Erreur 500).", trace);
+    }
+  })();
+
+  $('#bouton-reenrolement-confirmer').on('click', async function () {
+    const code = otpValeur(groupeOtpReenrolement);
+    const options = {
+      url: serveur() + `/api/secure/mfa/confirmer`,
+      method: 'POST',
+      dataType: 'json',
+      data: JSON.stringify({ code }),
+      contentType: content_type,
+      headers: {
+        'X-API-Custom-403': 'true',
+        'X-Internal-Front': 'front-app'
+      }
+    };
+
+    try {
+      const t = await $.ajax(options);
+      if (Number(t.code) === http_400 || Number(t.code) === http_422 || Number(t.code) === http_500) {
+        $('#reenrolement-message').html(t.message);
+        return;
+      }
+      window.location.href = serveur() + '/accueil';
+    } catch (error) {
+      const trace = prepareTechnicalDetails(error);
+      showMessage('critical', "Une erreur critique inconnue est survenue (Erreur 500).", trace);
+    }
+  });
+}

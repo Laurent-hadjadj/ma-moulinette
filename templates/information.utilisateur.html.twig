@@ -75,6 +75,15 @@
         </div>
       </div>
 
+      <div class="margin-top-2">
+        <button
+          id="bouton-ouvrir-mfa"
+          type="button"
+          class="button open-sans focus-dark-light"
+        ><span aria-hidden="true">🔐</span> Double authentification{{ app.user.totpEnabled ? ' (activée)' : '' }}
+        </button>
+      </div>
+
       {% if is_granted('ROLE_INTERNAL') %}
         <div class="margin-top-2">
           <a href="{{ path('admin_logs_index') }}" title="Consulter les Logs" rel="link">

@@ -125,6 +125,10 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                             <li class="timeline-content-link marqueur-circle">
                                 <a href="{{ path('admin', {}) }}"><span aria-hidden="true">🎛️</span> Configuration.</a>
                             </li>
+                            <li class="timeline-content-link marqueur-square"><span aria-hidden="true">🚀</span> Ouvrir la
+                                modale Informations personnelles (icône ⚙️).</li>
+                            <li class="timeline-content-link marqueur-square"><span aria-hidden="true">🚀</span> Activer ou
+                                désactiver la double authentification (MFA, optionnelle).</li>
                             <li class="timeline-content-link marqueur-circle">
                                 <a href="{{ path('logout', {}) }}"><span aria-hidden="true">⬅️</span> Se déconnecter.</a>
                             </li>
@@ -689,13 +693,15 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                             </li>
                             <li class="timeline-content-link marqueur-square"><span aria-hidden="true">🚀</span> Créer,
                                 modifier ou supprimer un utilisateur.</li>
+                            <li class="timeline-content-link marqueur-square"><span aria-hidden="true">🚀</span> Révoquer
+                                le MFA d'un utilisateur ayant perdu son téléphone (visible seulement si activé) - un
+                                ré-enrôlement (nouveau QR code) sera exigé à sa prochaine connexion.</li>
                             <li class="timeline-content-link marqueur-circle">
                                 <a href="{{ path('admin_groupe_utilisateur_index', {}) }}"><span
                                         aria-hidden="true">👥</span> Groupes utilisateur (<span aria-hidden="true">🚦</span>
                                     habilitation nécessaire).</a>
                             </li>
-                            <li class="timeline-content-link marqueur-square"><span aria-hidden="true">🚀</span> Créer ou
-                                supprimer un groupe utilisateur.</li>
+                            <li class="timeline-content-link marqueur-square"><span aria-hidden="true">🚀</span> Créer ou supprimer un groupe utilisateur.</li>
                             <li class="timeline-content-link marqueur-circle">
                                 <a href="{{ path('admin_groupe_fonctionnel_index', {}) }}"><span
                                         aria-hidden="true">🏷️</span> Groupes fonctionnels (<span

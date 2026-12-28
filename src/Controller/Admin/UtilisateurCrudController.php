@@ -22,9 +22,11 @@ use Symfony\Component\Asset\Packages;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
-use EasyCorp\Bundle\EasyAdminBundle\Config\{Crud, Filters};
+use EasyCorp\Bundle\EasyAdminBundle\Config\{Action, Actions, Crud, Filters};
+use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Field\{FormField, TextField, EmailField, AvatarField, ChoiceField, BooleanField, DateTimeField};
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 /**
  * CRUD EasyAdmin de gestion des utilisateurs : rôles assignables selon le rôle de
@@ -102,6 +104,25 @@ class UtilisateurCrudController extends AbstractCrudController
             ->setPageTitle(Crud::PAGE_NEW, 'Créer un utilisateur')
             ->setPageTitle(Crud::PAGE_EDIT, 'Modifier un utilisateur')
             ->setPageTitle(Crud::PAGE_DETAIL, "Détails de l'utilisateur");
+    }
+
+    /**
+     * Action de secours "Révoquer le MFA" - seule voie de récupération si
+     * l'utilisateur a perdu son téléphone (pas de codes de secours, décision
+     * assumée pour ce périmètre). Visible seulement si le MFA est actif.
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    public function configureActions(Actions $actions): Actions
+    {
+        $desactiverMfa = Action::new('desactiverMfa', 'Révoquer le MFA', 'fa fa-shield-alt')
+            ->linkToCrudAction('desactiverMfa')
+            ->displayIf(static fn (Utilisateur $utilisateur): bool => $utilisateur->isTotpAuthenticationEnabled());
+
+        return $actions
+            ->add(Crud::PAGE_INDEX, $desactiverMfa)
+            ->add(Crud::PAGE_DETAIL, $desactiverMfa);
     }
 
     /**
@@ -299,6 +320,14 @@ class UtilisateurCrudController extends AbstractCrudController
             ->setHelp($helper_role);
 
         yield BooleanField::new('actif')->renderAsSwitch(false);
+
+        // Lecture seule : l'activation/désactivation se fait en self-service par
+        // l'utilisateur (modale "Mes informations"), sauf révocation de secours
+        // ici (action "Révoquer le MFA") si l'utilisateur a perdu son téléphone.
+        yield BooleanField::new('totpEnabled')
+            ->setLabel('MFA (TOTP)')
+            ->renderAsSwitch(false)
+            ->setFormTypeOption('disabled', true);
 
         $sql = "SELECT groupe_utilisateur, description FROM ma_moulinette.groupe_utilisateur ORDER BY groupe_utilisateur ASC";
         $l = $this->emm->getConnection()->prepare($sql)->executeQuery();
@@ -534,5 +563,39 @@ class UtilisateurCrudController extends AbstractCrudController
         }
 
         parent::deleteEntity($em, $entityInstance);
+    }
+
+    /**
+     * Révoque le MFA d'un utilisateur bloqué (téléphone perdu) - action de
+     * secours. Marque le compte pour un ré-enrôlement obligatoire (nouveau QR
+     * code) à la prochaine connexion, cf. MfaReenrollmentRequiredSubscriber.
+     *
+     * @param AdminContext<Utilisateur> $context
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
+     */
+    public function desactiverMfa(AdminContext $context): RedirectResponse
+    {
+        $utilisateur = $context->getEntity()->getInstance();
+        if (!$utilisateur instanceof Utilisateur) {
+            throw $this->createNotFoundException();
+        }
+
+        $utilisateur->setTotpSecret(null)->setTotpEnabled(false)->setMfaReenrollmentRequired(true);
+        $this->emm->flush();
+
+        $this->logger->warning('[Admin][Utilisateur] ⚠️ MFA désactivé par un administrateur (récupération).', [
+            'utilisateur' => $utilisateur->getCourriel(),
+            'admin' => $this->appUser()->getCourriel(),
+        ]);
+
+        $this->addFlash('success', "✅ MFA révoqué pour {$utilisateur->getCourriel()} - un ré-enrôlement (nouveau QR code) sera exigé à sa prochaine connexion.");
+
+        $referer = $context->getRequest()->headers->get('referer');
+
+        return $referer !== null
+            ? $this->redirect($referer)
+            : $this->redirectToRoute('admin', ['crudControllerFqcn' => self::class, 'crudAction' => Crud::PAGE_INDEX]);
     }
 }

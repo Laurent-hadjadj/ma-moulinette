@@ -20,6 +20,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Scheb\TwoFactorBundle\Model\Totp\TotpConfiguration;
+use Scheb\TwoFactorBundle\Model\Totp\TotpConfigurationInterface;
+use Scheb\TwoFactorBundle\Model\Totp\TwoFactorInterface;
 
 /**
  * Compte utilisateur de l'application (authentification, rôles, préférences).
@@ -30,7 +33,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 #[ORM\Entity(repositoryClass: UtilisateurRepository::class)]
 #[ORM\Table(name: "utilisateur", schema: "ma_moulinette")]
 #[UniqueEntity(fields: ['courriel'], message: "La création de votre compte n'a pas aboutie.")]
-class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
+class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, TwoFactorInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -155,6 +158,31 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         options: ['default' => 1, 'comment' => 'Nombre de tentative de changement du mot de passe.']
     )]
     private ?int $resetPasswordCount = 1;
+
+    #[ORM\Column(
+        name: 'totp_secret',
+        type: Types::STRING,
+        length: 255,
+        nullable: true,
+        options: ['comment' => "Secret TOTP (base32), présent seulement si le MFA est activé par l'utilisateur."]
+    )]
+    private ?string $totpSecret = null;
+
+    #[ORM\Column(
+        name: 'totp_enabled',
+        type: Types::BOOLEAN,
+        nullable: false,
+        options: ['default' => false, 'comment' => "MFA (TOTP) activé par l'utilisateur - non obligatoire."]
+    )]
+    private bool $totpEnabled = false;
+
+    #[ORM\Column(
+        name: 'mfa_reenrollment_required',
+        type: Types::BOOLEAN,
+        nullable: false,
+        options: ['default' => false, 'comment' => "Un gestionnaire a révoqué le MFA (téléphone perdu) : ré-enrôlement obligatoire à la prochaine connexion."]
+    )]
+    private bool $mfaReenrollmentRequired = false;
 
     #[ORM\Column(
         name: 'last_activity_at',
@@ -456,5 +484,66 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         $this->resetPasswordCount = $resetPasswordCount;
 
         return $this;
+    }
+
+    public function getTotpSecret(): ?string
+    {
+        return $this->totpSecret;
+    }
+
+    public function setTotpSecret(?string $totpSecret): static
+    {
+        $this->totpSecret = $totpSecret;
+
+        return $this;
+    }
+
+    public function isTotpEnabled(): bool
+    {
+        return $this->totpEnabled;
+    }
+
+    public function setTotpEnabled(bool $totpEnabled): static
+    {
+        $this->totpEnabled = $totpEnabled;
+
+        return $this;
+    }
+
+    public function isTotpAuthenticationEnabled(): bool
+    {
+        return $this->totpEnabled && $this->totpSecret !== null;
+    }
+
+    public function isMfaReenrollmentRequired(): bool
+    {
+        return $this->mfaReenrollmentRequired;
+    }
+
+    public function setMfaReenrollmentRequired(bool $mfaReenrollmentRequired): static
+    {
+        $this->mfaReenrollmentRequired = $mfaReenrollmentRequired;
+
+        return $this;
+    }
+
+    // Pas le courriel : l'appli d'authentification affiche "nom de
+    // l'application:environnement"
+    // (configuré dans scheb_2fa.yaml), pas besoin d'identifier l'utilisateur
+    // dans le libellé.
+    public function getTotpAuthenticationUsername(): ?string
+    {
+        return null;
+    }
+
+    // Google Authenticator/Authy : SHA1, 6 chiffres, période 30s (RFC 6238,
+    // valeurs par défaut standards).
+    public function getTotpAuthenticationConfiguration(): ?TotpConfigurationInterface
+    {
+        if ($this->totpSecret === null) {
+            return null;
+        }
+
+        return new TotpConfiguration($this->totpSecret, TotpConfiguration::ALGORITHM_SHA1, 30, 6);
     }
 }

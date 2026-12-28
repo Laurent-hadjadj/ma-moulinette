@@ -58,6 +58,7 @@ nav:
         - L'authentification :
           - Connexion: ma-moulinette/authentification/authentification.md
           - Changer son mot de passe: ma-moulinette/authentification/mise_a_jour_du_mot_de_passe.md
+          - Double authentification (MFA): ma-moulinette/authentification/mfa.md
         - L'application:
           - Accueil: ma-moulinette/application/accueil.md
           - Profil: ma-moulinette/application/profil.md

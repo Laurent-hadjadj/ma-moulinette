@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##           Create COMMENTS                      ##
-##           V3.10.0 - 20/12/2026                 ##
+##           V3.11.0 - 22/12/2026                 ##
 ##                                                ##
 ####################################################*/
 
@@ -35,7 +35,7 @@
 --- 2026-11-24 : Ajout de la table cron_supervision.
 --- 2026-12-13 : Ajout des commentaires pour la table semgrep_rule, semgrep_scan, semgrep_finding.
 --- 2026-12-20 : Ajout des commentaires pour la table code_application.
-
+--- 2026-12-22 : Ajout des colonnes totp_secret, totp_enabled.
 
 -- ⚠️ Le script doit être lancé avec l'utilisateur propriétaire du schema
 \c ma_moulinette postgres;
@@ -1078,6 +1078,9 @@ COMMENT ON COLUMN ma_moulinette.utilisateur.liste_groupe_fonctionnel IS 'Liste d
 COMMENT ON COLUMN ma_moulinette.utilisateur.preference IS 'Préférences de l’utilisateur';
 COMMENT ON COLUMN ma_moulinette.utilisateur.reset_password IS 'Indicateur de réinitialisation du mot de passe';
 COMMENT ON COLUMN ma_moulinette.utilisateur.reset_password_count IS 'Nombre de tentative avant blocage';
+COMMENT ON COLUMN ma_moulinette.utilisateur.totp_secret IS 'Secret TOTP (base32), présent seulement si le MFA est activé par l’utilisateur.';
+COMMENT ON COLUMN ma_moulinette.utilisateur.totp_enabled IS 'MFA (TOTP) activé par l’utilisateur - non obligatoire.';
+COMMENT ON COLUMN ma_moulinette.utilisateur.mfa_reenrollment_required IS 'Un gestionnaire a révoqué le MFA (téléphone perdu) : ré-enrôlement (nouveau QR code) obligatoire à la prochaine connexion.';
 COMMENT ON COLUMN ma_moulinette.utilisateur.last_activity_at IS 'Dernière connexion.';
 COMMENT ON COLUMN ma_moulinette.utilisateur.date_modification IS 'Date de modification';
 COMMENT ON COLUMN ma_moulinette.utilisateur.date_enregistrement IS 'Date de création';
@@ -1122,7 +1125,6 @@ COMMENT ON COLUMN ma_moulinette.dc_processing_queue.ulid IS 'Identifiant public 
 COMMENT ON COLUMN ma_moulinette.dc_processing_queue.payload_gz IS 'JSON DependencyCheck compresse (gzip niveau 6) - TOAST gere par PG.';
 COMMENT ON COLUMN ma_moulinette.dc_processing_queue.payload_sha256 IS 'sha256 du JSON décompressé - cle d''idempotence.';
 COMMENT ON COLUMN ma_moulinette.dc_processing_queue.status IS 'queued | processing | done | failed';
-
 
 -- ===============================================
 -- Table dc_scan

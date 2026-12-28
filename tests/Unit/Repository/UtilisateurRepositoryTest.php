@@ -151,6 +151,60 @@ class UtilisateurRepositoryTest extends TestCase
         $this->assertSame('db fail', $response['erreur']);
     }
 
+    /* ============ enableTotp / disableTotp ============ */
+
+    public function testEnableTotpSucceeds(): void
+    {
+        $this->connection->expects($this->once())->method('beginTransaction');
+        $this->connection->expects($this->once())->method('prepare')
+            ->with($this->stringContains('mfa_reenrollment_required'))
+            ->willReturn($this->statement);
+        $this->statement->method('executeStatement')->willReturn(1);
+        $this->connection->expects($this->once())->method('commit');
+
+        $response = $this->repo->enableTotp('u@x', 'SECRET123');
+
+        $this->assertSame(200, $response['code']);
+    }
+
+    public function testEnableTotpRollsBackOnException(): void
+    {
+        $this->connection->method('beginTransaction');
+        $this->connection->method('prepare')->willThrowException(new \RuntimeException('db fail'));
+        $this->connection->expects($this->once())->method('rollBack');
+
+        $response = $this->repo->enableTotp('u@x', 'SECRET123');
+
+        $this->assertSame(500, $response['code']);
+        $this->assertSame('db fail', $response['erreur']);
+    }
+
+    public function testDisableTotpSucceeds(): void
+    {
+        $this->connection->expects($this->once())->method('beginTransaction');
+        $this->connection->expects($this->once())->method('prepare')
+            ->with($this->stringContains('mfa_reenrollment_required'))
+            ->willReturn($this->statement);
+        $this->statement->method('executeStatement')->willReturn(1);
+        $this->connection->expects($this->once())->method('commit');
+
+        $response = $this->repo->disableTotp('u@x');
+
+        $this->assertSame(200, $response['code']);
+    }
+
+    public function testDisableTotpRollsBackOnException(): void
+    {
+        $this->connection->method('beginTransaction');
+        $this->connection->method('prepare')->willThrowException(new \RuntimeException('db fail'));
+        $this->connection->expects($this->once())->method('rollBack');
+
+        $response = $this->repo->disableTotp('u@x');
+
+        $this->assertSame(500, $response['code']);
+        $this->assertSame('db fail', $response['erreur']);
+    }
+
     /* ============ updateUtilisateurFavoriProjet ============ */
 
     public function testUpdateUtilisateurFavoriProjetReturns400OnInvalidPreferenceStructure(): void

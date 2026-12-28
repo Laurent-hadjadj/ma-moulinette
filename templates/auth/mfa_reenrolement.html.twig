@@ -1,0 +1,111 @@
+{% set title = 'Ré-enrôlement MFA obligatoire' %}
+{% set description = app_name ~ ' - Ré-enrôlement MFA obligatoire' %}
+{% set bottom = "footer-fixed" %}
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+
+    {# Chargement de la section HEAD #}
+    <head>
+        <title>{{ title }}</title>
+        {{ include('head.html.twig') }}
+        {% block importmap %}
+        {{ importmap('login') }}
+        {% endblock %}
+    </head>
+
+    <body>
+        {{ include('no-script.html.twig') }}
+        {{ include('header.html.twig') }}
+
+        <header class="grid-container margin-top-1">
+            <nav id="fil-ariane" aria-label="vous êtes ici :">
+                <ol class="claire-hand breadcrumbs">
+                    <li aria-current="page">Ré-enrôlement MFA</li>
+                </ol>
+            </nav>
+        </header>
+
+        {{ include('_message.html.twig') }}
+
+        <main id="main-content" class="grid-container main-container">
+            <h2 class="h3 claire-hand"><span aria-hidden="true">🔐</span>Ré-enrôlement MFA obligatoire</h2>
+            <div class="grid-x">
+                <div class="show-for-medium medium-6 large-6 cell">
+                    <video id="video-dessin-anime-reenrolement" class="video-dessin-anime" preload="metadata" loop autoplay muted>
+                        <source src="{{ asset('video/dessin_anime_2.mp4') }}">
+                        <track label="Français" kind="captions" srclang="fr" default
+                            src="{{ asset('video/dessin_anime_2_2fa_subtitles_fr.vtt') }}">
+                        <track label="English" kind="captions" srclang="en"
+                            src="{{ asset('video/dessin_anime_2_2fa_subtitles_en.vtt') }}">
+                    </video>
+                    <span class="open-sans float-center text-center">
+                        {% set a="https://pixabay.com/fr/" %}
+                        {% set b="users/u_cakf541pns-41051938/" %}
+                        {% set c="?utm_source=link-attribution&amp;utm_medium=referral"%}
+                        {% set d="&amp;utm_campaign=video&amp;utm_content=192283" %}
+                        <a class="open-sans credit source-link" href="{{a}}{{b}}{{c}}{{d}}">u_cakf541pns</a>
+                        <span id="sur">sur</span>
+                        <a class="open-sans credit source-link" href="{{a}}{{c}}{{d}}">Pixabay</a>
+                    </span>
+                </div>
+                <div class="small-12 medium-6 large-6 cell">
+                    <div class="callout alert">
+                        <h2 id="titre-reenrolement" class="h4 claire-hand text-center">
+                            <span aria-hidden="true">⚠️</span>Le MFA de ce compte a été révoqué</h2>
+                        <p id="desc-reenrolement" class="open-sans">
+                            Un gestionnaire a révoqué la double authentification de ce compte (téléphone perdu).
+                            Vous devez en reconfigurer une nouvelle avant de continuer — aucune autre page n'est accessible tant que ce n'est pas fait.
+                        </p>
+
+                        <div id="reenrolement-enrolement">
+                            <p class="open-sans">
+                                Scannez ce QR code avec votre application d'authentification, ou saisissez la clé
+                                manuellement&nbsp;:
+                            </p>
+                            <div id="reenrolement-qr-code"></div>
+                            <p class="open-sans">
+                                <strong>Clé manuelle&nbsp;:</strong> <code id="reenrolement-cle-manuelle" class="color-noir"></code>
+                            </p>
+                            <div>
+                                <fieldset id="reenrolement-code-otp" class="otp-group">
+                                    <legend id="label-reenrolement-code" class="open-sans">
+                                        <span aria-hidden="true">ℹ️</span> Saisissez votre code d'authentification
+                                    </legend>
+                                    <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                        autocomplete="one-time-code" aria-label="1er chiffre du code">
+                                    <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                        aria-label="2e chiffre du code">
+                                    <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                        aria-label="3e chiffre du code">
+                                    <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                        aria-label="4e chiffre du code">
+                                    <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                        aria-label="5e chiffre du code">
+                                    <input type="text" class="otp-digit" inputmode="numeric" pattern="[0-9]*" maxlength="1"
+                                        aria-label="6e chiffre du code">
+                                </fieldset>
+                            </div>
+                            <div class="grid-x grid-padding-x align-right margin-top-2">
+                                <div class="cell shrink">
+                                    <button id="bouton-reenrolement-confirmer" class="button no-select focus-dark-light"
+                                        type="button"><span aria-hidden="true">✅</span> Confirmer
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <output id="reenrolement-message" class="open-sans text-justify"></output>
+                    </div>
+
+                    <p class="text-center margin-top-1">
+                        <a id="bouton-annuler-reenrolement" class="button no-select focus-dark-light"
+                            href="{{ path('logout') }}"><span aria-hidden="true">🚪</span> Déconnecter</a>
+                    </p>
+                </div>
+            </div>
+        </main>
+
+        {{ include('footer.html.twig') }}
+    </body>
+
+</html>

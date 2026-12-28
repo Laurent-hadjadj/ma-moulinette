@@ -16,7 +16,7 @@ Décompte réel des objets déclarés dans `migrations/POSTGRESQL/` (un fichier 
 | Vues | 5 | `30_views/*.sql` |
 | Index | 178 | `40_indexes/indexes.sql` |
 | Fonctions PL/pgSQL | 2 (`purge_batch_profiling`, `get_pg_stat_activity`) | `50_functions/*.sql` |
-| Commentaires (`COMMENT ON`) | 1009 | `60_comments/comments.sql` |
+| Commentaires (`COMMENT ON`) | 1012 | `60_comments/comments.sql` |
 | Contraintes (`ADD CONSTRAINT`, dont clés étrangères) | 65 | `70_constraints/constraints.sql` |
 | Séquences explicites | 0 (colonnes `GENERATED ... AS IDENTITY`, séquences implicites) | — |
 | Triggers | 0 | — |

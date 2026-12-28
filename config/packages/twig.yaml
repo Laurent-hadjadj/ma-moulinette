@@ -8,10 +8,19 @@ twig:
     default_path: '%kernel.project_dir%/templates'
     date:
         timezone: Europe/Paris
-    # MODIF 27/10/2026 : nom affiché de l'application (title/description/meta/alt), disponible dans tous les templates sans injection contrôleur par contrôleur —
-    # voir config/services.yaml (app.name, MA_MOULINETTE_NAME).
+    # Identité de l'app/entreprise disponible dans tout template sans injection
+    # contrôleur par contrôleur (nécessaire aux pages rendues hors de nos
+    # contrôleurs, ex. le challenge /2fa de scheb/2fa-bundle) - voir
+    # config/services.yaml pour la source de chaque paramètre.
+    # Une valeur passée explicitement par un contrôleur (convention historique)
+    # prend le pas sur le global du même nom.
     globals:
         app_name: '%app.name%'
+        env: '%environnement%'
+        logo_entreprise: '%logo.entreprise%'
+        version: '%version%'
+        marque_entreprise_short: '%marque.entreprise.short%'
+        marque_entreprise_long: '%marque.entreprise.long%'
 
 when@test:
     twig:

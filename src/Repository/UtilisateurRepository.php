@@ -486,4 +486,61 @@ class UtilisateurRepository extends ServiceEntityRepository
     }
     return ['code' => 200, 'erreur' => ''];
   }
+
+  /**
+   * Active le MFA (TOTP) de l'utilisateur - persiste le secret confirmé.
+   *
+   * @return array<int|string, mixed>
+   */
+  public function enableTotp(string $courriel, string $secret): array
+  {
+    $sql = "UPDATE ma_moulinette.utilisateur
+            SET totp_secret = :totp_secret,
+                totp_enabled = TRUE,
+                mfa_reenrollment_required = FALSE,
+                date_modification = :date_modification
+            WHERE courriel=:courriel";
+
+    try {
+      $this->getEntityManager()->getConnection()->beginTransaction();
+      $stmt = $this->getEntityManager()->getConnection()->prepare(preg_replace(self::$removeReturnLine, " ", $sql));
+      $stmt->bindValue(':totp_secret', $secret);
+      $stmt->bindValue(self::$courriel, $courriel);
+      $stmt->bindValue(':date_modification', (new \DateTime('now'))->format(self::$dateFormatted));
+      $stmt->executeStatement();
+      $this->getEntityManager()->getConnection()->commit();
+    } catch (\Throwable $e) {
+      $this->getEntityManager()->getConnection()->rollBack();
+      return $this->handleDatabaseException($e);
+    }
+    return ['code' => 200, 'erreur' => ''];
+  }
+
+  /**
+   * Désactive le MFA (TOTP) de l'utilisateur - efface le secret.
+   *
+   * @return array<int|string, mixed>
+   */
+  public function disableTotp(string $courriel): array
+  {
+    $sql = "UPDATE ma_moulinette.utilisateur
+            SET totp_secret = NULL,
+                totp_enabled = FALSE,
+                mfa_reenrollment_required = FALSE,
+                date_modification = :date_modification
+            WHERE courriel=:courriel";
+
+    try {
+      $this->getEntityManager()->getConnection()->beginTransaction();
+      $stmt = $this->getEntityManager()->getConnection()->prepare(preg_replace(self::$removeReturnLine, " ", $sql));
+      $stmt->bindValue(self::$courriel, $courriel);
+      $stmt->bindValue(':date_modification', (new \DateTime('now'))->format(self::$dateFormatted));
+      $stmt->executeStatement();
+      $this->getEntityManager()->getConnection()->commit();
+    } catch (\Throwable $e) {
+      $this->getEntityManager()->getConnection()->rollBack();
+      return $this->handleDatabaseException($e);
+    }
+    return ['code' => 200, 'erreur' => ''];
+  }
 }
