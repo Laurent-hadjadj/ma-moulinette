@@ -2,7 +2,7 @@
 ####################################################
 ##                                                ##
 ##           Create TABLES                        ##
-##           V2.6.0 - 20/12/2026                  ##
+##           V2.8.0 - 27/12/2026                  ##
 ##                                                ##
 ####################################################*/
 
@@ -16,7 +16,7 @@
 --- 2026-11-24 : Ajout de la table cron_supervision.
 --- 2026-12-13 : Ajout des indexes pour la table semgrep_rule etsemgrep_finding.
 --- 2026-12-20 : Ajout de la contrainte d'unicité pour la table code_application.
-
+--- 2027-12-27 : Ajout d'un contrôle sur la contrainte uq_cron_supervision_command_name déjà présente dans la table.
 
 -- ⚠️ Le script doit être lancé avec l'utilisateur propriétaire du schema
 \c ma_moulinette postgres;
@@ -283,8 +283,16 @@ ALTER TABLE ma_moulinette.owasp_dast
 
 -- cron_supervision (ajouté 24/11/2026) :
 -- 1 ligne par commande planifiée via Supercronic - command_name unique.
-ALTER TABLE ma_moulinette.cron_supervision
-  ADD CONSTRAINT uq_cron_supervision_command_name UNIQUE (command_name);
+-- La contrainte est déjà déclarée en ligne dans 20_tables/cron_supervision.sql :
+-- sans garde, l'ajout échouait (« relation already exists ») sur une installation
+--  neuve. Idempotent, comme updates/26_create_cron_supervision_table.sql.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_cron_supervision_command_name') THEN
+        ALTER TABLE ma_moulinette.cron_supervision
+            ADD CONSTRAINT uq_cron_supervision_command_name UNIQUE (command_name);
+    END IF;
+END $$;
 
 -- semgrep_rule (ajouté 13/12/2026) : clé naturelle rule_reference unique.
 ALTER TABLE ma_moulinette.semgrep_rule
