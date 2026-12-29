@@ -264,8 +264,12 @@ class RunMoulinetteCollecteCommand extends Command
             $headers[] = 'Content-Type: application/json';
             curl_setopt($ch, CURLOPT_POSTFIELDS, $payload === false ? '' : $payload);
             curl_setopt($ch, CURLOPT_POST, true);
-        } elseif ($method === 'GET' && !empty($params)) {
-            $url .= '?' . http_build_query($params);
+        } elseif ($method === 'GET') {
+            if (!empty($params)) {
+                $url .= '?' . http_build_query($params);
+            }
+        } else {
+            $this->logger->warning('[RunMoulinetteCollecte] ⚠️ Méthode HTTP inattendue.', ['method' => $method]);
         }
 
         curl_setopt_array($ch, [

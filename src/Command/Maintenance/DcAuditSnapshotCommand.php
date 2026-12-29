@@ -303,6 +303,8 @@ class DcAuditSnapshotCommand extends Command
                 $matchLabel = $artifactKey;
             } elseif (isset($bomNames[$groupArtifactKey])) {
                 $matchLabel = $groupArtifactKey;
+            } else {
+                // Aucune correspondance : traité juste en dessous (continue).
             }
             if ($matchLabel === null) {
                 continue; // pas un BOM-like

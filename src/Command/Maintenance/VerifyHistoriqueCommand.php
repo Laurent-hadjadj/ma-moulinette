@@ -158,8 +158,9 @@ class VerifyHistoriqueCommand extends Command
                 $isZero = ((float) $val) === 0.0;
             } elseif (str_contains($type, 'char') || $type === 'text') {
                 $isZero = $val === '' || $val === '0';
+            } else {
+                // Pour boolean / jsonb / timestamp, on ne signale pas le "zero".
             }
-            // Pour boolean / jsonb / timestamp, on ne signale pas le "zero".
 
             if ($isZero) {
                 $zeroCols[] = $col;

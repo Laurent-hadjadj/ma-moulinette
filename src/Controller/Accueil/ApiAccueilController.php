@@ -242,6 +242,8 @@ class ApiAccueilController extends AbstractController
                     'erreur' => $export['erreur'],
                 ]);
             }
+        } else {
+            $this->logger->debug('[Accueil-projet] Codes applicatifs déjà alignés, aucune modification.');
         }
 
         return new JsonResponse([
