@@ -1,6 +1,6 @@
 # 🧩 Ma-Moulinette
 
-[![Version](https://img.shields.io/badge/version-2.14.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.14.1-blue)](CHANGELOG.md)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.5.12-777BB4?logo=php&logoColor=white)](https://www.php.net/)
 [![Symfony](https://img.shields.io/badge/Symfony-8.2.2-000000?logo=symfony&logoColor=white)](https://symfony.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
@@ -15,7 +15,7 @@
 ┃┃┃┃┃┃━━┃┃━━┃┗━┛┃\
 ┃┗┛┗┛┃━━┃┃━━┃┏━━┛\
 ┗┓┏┓┏┛━┏┫┣┓━┃┃\
-━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.14.0 Release on December 2026 !
+━┗┛┗┛━━┗━━┛━┗┛  NeXt 2.14.1 Release on December 2026 !
 
 **Ma-Moulinette** est une application web open-source dont l’objectif est de **simplifier la consultation et le suivi des indicateurs de qualité logicielle** collectés depuis un serveur **SonarQube**.
 
@@ -84,25 +84,25 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 ## 🚀 État actuel
 
-> [!NOTE] Information sur le projet (relevé du 28/12/2026)
+> [!NOTE] Information sur le projet (relevé du 29/12/2026)
 >
 
 | Langage   | Fichiers  | Code   | Commentaires | Vides | Total |
 | --------- | --------: | -----: | -----------: | ----: | ----: |
-|  PHP      |  353      | 61996  | 27130        | 10972 | 100098 |
-|  HTML    |  166      | 30174  | 1179         | 2183  | 33536 |
-|  JS      |  96       | 11631  | 4858         | 1878  | 18367 |
-|  CSS     |  41       | 6933   | 1482         | 1448  | 9863 |
-|  SQL     |  90       | 3514   | 1907         | 820   | 6241 |
-|  MIGRATION |  29     | 1635   | 479          | 308   | 2422 |
+|  PHP      |  378      | 65653  | 25120        | 11476 | 102249 |
+|  HTML    |  183      | 32366  | 1175         | 2405  | 35946 |
+|  JS      |  104      | 12504  | 5161         | 2031  | 19696 |
+|  CSS     |  44       | 7393   | 1598         | 1536  | 10527 |
+|  SQL     |  94       | 3624   | 1995         | 848   | 6467 |
+|  MIGRATION |  41     | 1978   | 634          | 388   | 3000 |
 
-### 📊 Qualité du code (relevé du 28/12/2026)
+### 📊 Qualité du code (relevé du 29/12/2026)
 
 | Indicateur | Valeur |
 | --- | --- |
-| Tests unitaires (`tests/Unit`) | **4 395** tests / 11 337 assertions |
+| Tests unitaires (`tests/Unit`) | **4 395** tests / 11 350 assertions |
 | Tests d'intégration (`tests/Integration`) | **864** tests / 2 425 assertions |
-| **Total** | **5 529** tests / **13 758** assertions |
+| **Total** | **5 259** tests / **13 775** assertions |
 | Tests End-to-End (`tests/e2e`) | **23** suites Playwright |
 | Couverture — lignes | **82,83 %** |
 | Analyse statique | **PHPStan niveau 7** (0 erreur sur tout le périmètre configuré) |
@@ -113,7 +113,7 @@ Après plusieurs réécritures, le projet a été migré vers **PHP / Symfony**,
 
 Aujourd’hui, **Ma-Moulinette** est une application stable et évolutive, utilisée dans différents contextes (formation, évaluation continue, démonstration).
 
-La **version 2.14.0** ajoute la **double authentification (MFA/TOTP)**, optionnelle et activable en self-service (QR code, révocation toujours par code — jamais par le seul mot de passe —, ré-enrôlement obligatoire après une révocation par un gestionnaire) ; sur la page exécutive Dependency-Check et dans son rapport PDF, le nombre de dépendances ajoutées par l'équipe de développement par rapport au socle d'entreprise, avec le détail des dépendances vulnérables ajoutées ; et une nouvelle page `/admin/codes-applicatifs` qui remplace le dépôt manuel du fichier JSON de tags métier utilisé par `app:sonar:update-tags` par un formulaire d'édition en base, régénérant ce fichier automatiquement et se synchronisant avec SonarQube au rafraîchissement tant qu'un projet n'a pas été repris en main depuis la page — voir [CHANGELOG.md](CHANGELOG.md).
+La **version 2.14.1** corrige un `ReferenceError` possible sur le chemin d'erreur de 5 pages (4 pages Dependency-Check + la collecte de l'Accessibilité sur la page Projet), trouvé via une analyse SonarQube, et conclut une campagne de nettoyage SonarQube sur l'ensemble du code applicatif : notes Sécurité et Fiabilité à A/0, Maintenabilité réduite de 75 % (3713 → 940 signalements) — voir [CHANGELOG.md](CHANGELOG.md).
 
 ### ✅ Fonctionnalités disponibles
 
@@ -141,9 +141,9 @@ La **version 2.14.0** ajoute la **double authentification (MFA/TOTP)**, optionne
 - [x] Publication de rapports d’analyse au format PDF pour les projets suivis, les portefeuilles et les groupes fonctionnels, les rapports incluent les indicateurs SonarQube et OWASP Dependency-Check, ZAP Scan et NPM ;
 - [x] Amélioration des logs (traces plus détaillé, gestion des erreurs, etc.) et consultation des logs via l’interface web ;
 - [x] Nouveau système de **documentation** avec **MkDocs**.
-- [x] Ajout des tests unitaires et des tests d’intégration pour les composants critiques de l’application (5 045 tests, 13 150 assertions — voir le tableau « Qualité du code » ci-dessus) ;
+- [x] Ajout des tests unitaires et des tests d’intégration pour les composants critiques de l’application (voir le tableau « Qualité du code » ci-dessus) ;
 - [x] Mise sous contrôle de l’**analyse statique** avec PHPStan (niveau 7, 0 erreur sur tout le périmètre).
-- [x] Ajout des tests End-to-End avec Playwright (22 suites, cf. tableau « Qualité du code » ci-dessus) ;
+- [x] Ajout des tests End-to-End avec Playwright (cf. tableau « Qualité du code » ci-dessus) ;
 - [x] Ajout de la collecte des indicateurs SonarQube 2026.14 (LTA) et des versions ultérieures ;
 - [x]  Ajout du mode démo pour les utilisateurs non authentifiés (cf. [CHANGELOG.md](CHANGELOG.md)) ;
 - [x] Page de supervision des traitements planifiés (cron) : dernière exécution réelle, pastille vert/gris, switch actif/inactif par commande ;

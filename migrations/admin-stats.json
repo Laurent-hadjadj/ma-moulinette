@@ -1,47 +1,47 @@
 {
-    "generated_at": "2026-12-28T10:36:00+00:00",
+    "generated_at": "2026-12-29T17:58:15+00:00",
     "cloc": {
         "php": {
             "fichier": 378,
-            "code": 65579,
-            "comment": 25029,
-            "vide": 11483,
-            "total": 102091
+            "code": 65653,
+            "comment": 25120,
+            "vide": 11476,
+            "total": 102249
         },
         "html": {
             "fichier": 183,
-            "code": 32353,
-            "comment": 1227,
-            "vide": 2404,
-            "total": 35984
+            "code": 32366,
+            "comment": 1175,
+            "vide": 2405,
+            "total": 35946
         },
         "js": {
             "fichier": 104,
-            "code": 12423,
+            "code": 12504,
             "comment": 5161,
-            "vide": 2012,
-            "total": 19596
+            "vide": 2031,
+            "total": 19696
         },
         "css": {
             "fichier": 44,
-            "code": 7367,
-            "comment": 1605,
-            "vide": 1542,
-            "total": 10514
+            "code": 7393,
+            "comment": 1598,
+            "vide": 1536,
+            "total": 10527
         },
         "sql": {
             "fichier": 94,
-            "code": 3623,
-            "comment": 1994,
+            "code": 3624,
+            "comment": 1995,
             "vide": 848,
-            "total": 6465
+            "total": 6467
         },
         "migration": {
-            "fichier": 40,
-            "code": 1943,
-            "comment": 622,
-            "vide": 382,
-            "total": 2947
+            "fichier": 41,
+            "code": 1978,
+            "comment": 634,
+            "vide": 388,
+            "total": 3000
         }
     },
     "tests": {
