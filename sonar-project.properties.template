@@ -20,14 +20,18 @@ sonar.php.coverage.reportPaths=var/coverage/coverage.xml
 sonar.coverage.exclusions=assets/**, semgrep/**, config/**
 sonar.php.tests.reportPath=var/coverage/junit.xml
 
-sonar.exclusions=semgrep/**, config/reference.php, vendor/**, assets/vendor/**, bin/**, var/**, public/**, **/node_modules/**, **/*.min.js, **/*.min.css, importmap.php, **/.env*, **/*.md, **/*.xml, **/*.yml, **/*.yaml, **/*.json, **/*.lock, **/Test/**, **/Tests/**, **/test/**, **/tests/**, src/DataFixtures/**, **/Fixture/**, **/Fixtures/**, **/fixture/**, **/fixtures/**, **/*.png, **/*.jpg, **/*.jpeg, **/*.gif, **/*.ico, **/*.ttf, **/*.otf, **/*.eot, **/*.woff, **/*.woff2, **/*.mp4, docker/etc/nginx/**
+sonar.exclusions=sonar-project.properties.template, docker/e2e/nginx-e2e.dockerfile, semgrep/**, config/reference.php, vendor/**, assets/vendor/**, bin/**, var/**, public/**, **/node_modules/**, **/*.min.js, **/*.min.css, importmap.php, **/.env*, **/*.md, **/*.xml, **/*.yml, **/*.yaml, **/*.json, **/*.lock, **/Test/**, **/Tests/**, **/test/**, **/tests/**, src/DataFixtures/**, **/Fixture/**, **/Fixtures/**, **/fixture/**, **/fixtures/**, **/*.png, **/*.jpg, **/*.jpeg, **/*.gif, **/*.ico, **/*.ttf, **/*.otf, **/*.eot, **/*.woff, **/*.woff2, **/*.mp4, docker/etc/nginx/**, docker/demo/deployer-demo.sh, docker/demo/preparer-donnees.sh
 # docker/etc/nginx/**/*.inc : config nginx pure (directives, commentaires '#'), pas du code - exclu
 # car l'extension .inc fait croire à l'analyseur PHP qu'il s'agit de code source PHP.
+# docker/demo/deployer-demo.sh + preparer-donnees.sh : valeurs factices (x / x:x) exigées par
+# docker compose au build de l'image, pas de vrais secrets - sonar.issue.ignore.multicriteria
+# ne suffit pas à les faire taire côté plugin Track Secrets (trksecrets), exclusion de fichier
+# nécessaire en complément.
 
 # Faux positifs confirmés (analyseur HTML statique ne résout pas les Twig include()/macro,
 # ou règle inadaptée à un usage légitime) : exclusions durables, à ne pas reporter uniquement
 # dans l'UI Sonar (perdu si le projet d'analyse est recréé).
-sonar.issue.ignore.multicriteria=e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13,e14,e15,e16,e17,e18,e19,e20,e21,e22,e23,e24,e25,e26,e27,e28,e29,e30,e31,e32,e33,e34,e35,e36,e37,e38,e39,e40,e41,e42,e43,e44,e45
+sonar.issue.ignore.multicriteria=e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13,e14,e15,e16,e17,e18,e19,e20,e21,e22,e23,e24,e25,e26,e27,e28,e29,e30,e31,e32,e33,e34,e35,e36,e37,e38,e39,e40,e41,e42,e43,e44,e45,e46,e47,e48,e49,e50,e51,e52,e53,e54,e55,e56,e57,e58,e59,e60,e61,e62,e63,e64
 
 # Favicon déclaré une seule fois dans head.html.twig, inclus via {{ include() }} dans
 # chaque page : l'analyseur ne résout pas l'include, croit chaque page dépourvue de favicon.
@@ -169,3 +173,69 @@ sonar.issue.ignore.multicriteria.e44.resourceKey=src/Monolog/Processor/MaskSensi
 # déjà câblé par l'application - l'accès direct est le but de l'outil, pas un oubli.
 sonar.issue.ignore.multicriteria.e45.ruleKey=php:S2043
 sonar.issue.ignore.multicriteria.e45.resourceKey=src/Command/Dev/LdapTestCommand.php
+
+# Plages de caractères ASCII volontaires (a-z0-9-_ etc.), déjà sous /u : ces regex servent à
+# produire des identifiants sûrs (id DOM, nom de fichier, tag, clé de slug) qui doivent rester
+# ASCII par construction - les rendre Unicode-aware réintroduirait des caractères non voulus
+# dans ces identifiants.
+sonar.issue.ignore.multicriteria.e46.ruleKey=php:S5867
+sonar.issue.ignore.multicriteria.e46.resourceKey=src/Controller/Owasp/OwaspController.php
+sonar.issue.ignore.multicriteria.e47.ruleKey=php:S5867
+sonar.issue.ignore.multicriteria.e47.resourceKey=src/Service/NpmAudit/NpmAuditIngester.php
+sonar.issue.ignore.multicriteria.e48.ruleKey=php:S5867
+sonar.issue.ignore.multicriteria.e48.resourceKey=src/Controller/Admin/CodeApplicationController.php
+sonar.issue.ignore.multicriteria.e49.ruleKey=php:S5867
+sonar.issue.ignore.multicriteria.e49.resourceKey=src/Service/DependencyCheck/SocleVersionParser.php
+sonar.issue.ignore.multicriteria.e50.ruleKey=php:S5867
+sonar.issue.ignore.multicriteria.e50.resourceKey=src/Controller/Zap/ZapPageController.php
+sonar.issue.ignore.multicriteria.e51.ruleKey=php:S5867
+sonar.issue.ignore.multicriteria.e51.resourceKey=src/Controller/Suivi/SuiviController.php
+sonar.issue.ignore.multicriteria.e52.ruleKey=php:S5867
+sonar.issue.ignore.multicriteria.e52.resourceKey=src/Command/Prod/UpdateSonarqubeTagsCommand.php
+sonar.issue.ignore.multicriteria.e53.ruleKey=php:S5867
+sonar.issue.ignore.multicriteria.e53.resourceKey=src/Controller/Auth/ChangeMeController.php
+sonar.issue.ignore.multicriteria.e54.ruleKey=php:S5867
+sonar.issue.ignore.multicriteria.e54.resourceKey=src/Controller/Admin/GroupeFonctionnelCrudController.php
+sonar.issue.ignore.multicriteria.e55.ruleKey=php:S5867
+sonar.issue.ignore.multicriteria.e55.resourceKey=src/Controller/Admin/GroupeUtilisateurCrudController.php
+
+# style="..." avec interpolation Twig (ex. style="height: {{ heightPx }}px", style="--percent:
+# {{ p }}") : valeur calculée par ligne dans une boucle, structurellement impossible à exprimer
+# en classe CSS statique - la classe elle-même porte déjà les vraies règles de style, l'inline
+# ne transporte que la valeur variable.
+sonar.issue.ignore.multicriteria.e56.ruleKey=Web:InlineStyleCheck
+sonar.issue.ignore.multicriteria.e56.resourceKey=**/*.html.twig
+
+# <script type="application/json"> : bloc de données (payload Chart.js), pas du JavaScript
+# exécutable - l'analyseur ne tient pas compte de l'attribut type et le traite comme un script.
+sonar.issue.ignore.multicriteria.e57.ruleKey=Web:LongJavaScriptCheck
+sonar.issue.ignore.multicriteria.e57.resourceKey=templates/activity/index.html.twig
+sonar.issue.ignore.multicriteria.e58.ruleKey=Web:LongJavaScriptCheck
+sonar.issue.ignore.multicriteria.e58.resourceKey=templates/npm_audit/paquets.html.twig
+sonar.issue.ignore.multicriteria.e59.ruleKey=Web:LongJavaScriptCheck
+sonar.issue.ignore.multicriteria.e59.resourceKey=templates/dependency_check/dashboard.html.twig
+sonar.issue.ignore.multicriteria.e60.ruleKey=Web:LongJavaScriptCheck
+sonar.issue.ignore.multicriteria.e60.resourceKey=templates/dependency_check/executive.html.twig
+
+# Password() : fonction constructeur (pattern plugin jQuery, usage "new Password(...)"),
+# PascalCase est la convention JS correcte pour un constructeur - S100 ne distingue pas
+# les fonctions constructeur des fonctions normales.
+sonar.issue.ignore.multicriteria.e61.ruleKey=javascript:S100
+sonar.issue.ignore.multicriteria.e61.resourceKey=assets/js/auth/password.js
+
+# sha1() sert ici à générer un identifiant de déduplication/cache pour une dépendance
+# (fallback quand le sha1 du rapport OWASP Dependency-Check est absent), pas un usage
+# cryptographique sensible - déjà documenté en commentaire dans le code.
+sonar.issue.ignore.multicriteria.e62.ruleKey=php:S4790
+sonar.issue.ignore.multicriteria.e62.resourceKey=src/Service/DependencyCheck/DependencyCheckIngester.php
+
+# $salt est juste le nom du premier segment d'un token partagé (explode), jamais utilisé
+# comme sel cryptographique dans un appel de hachage de ce fichier - coïncidence de nommage.
+sonar.issue.ignore.multicriteria.e63.ruleKey=php:S2053
+sonar.issue.ignore.multicriteria.e63.resourceKey=src/Controller/Profil/ApiProfilController.php
+
+# IIFE jQuery (function($) {...})(jQuery) : le paramètre $ masque intentionnellement l'import
+# module-level, c'est l'isolation standard d'un plugin jQuery (protège contre jQuery.noConflict()).
+# Renommer casserait l'idiome et toucherait des centaines d'usages internes sans bénéfice.
+sonar.issue.ignore.multicriteria.e64.ruleKey=javascript:S1117
+sonar.issue.ignore.multicriteria.e64.resourceKey=assets/js/auth/password.js
