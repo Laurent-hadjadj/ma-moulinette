@@ -87,7 +87,7 @@ class GroupeUtilisateur
         nullable: false,
         options: ['comment' => 'Date d’enregistrement du groupe utilisateur']
     )]
-    ## on ne peut pas ajouter la contrainte  notBlank ici
+    // on ne peut pas ajouter la contrainte notBlank ici
     private \DateTimeImmutable $dateEnregistrement;
 
     public function __construct()

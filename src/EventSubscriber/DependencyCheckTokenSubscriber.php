@@ -119,7 +119,8 @@ class DependencyCheckTokenSubscriber implements EventSubscriberInterface
             $this->logger->warning('[DC-Ingest] ⚠️ Token invalide rejeté.', [
                 'ip'           => $request->getClientIp(),
                 'path'         => $request->getPathInfo(),
-                'token_prefix' => substr($provided, 0, 4) . '***', // 4 premiers chars pour audit, jamais le token complet
+                // 4 premiers chars pour audit, jamais le token complet
+                'token_prefix' => substr($provided, 0, 4) . '***',
             ]);
             $event->setResponse(new JsonResponse(
                 [

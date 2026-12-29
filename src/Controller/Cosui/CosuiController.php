@@ -155,7 +155,8 @@ class CosuiController extends AbstractController
         $this->logger->debug("[COSUI] 🛠️ Tentative de décodage du token", ['token_brut' => $token]);
 
         $string = str_rot13($token);
-        $decoded = base64_decode($string, true); // strict : false si invalide plutôt qu'un résultat tronqué
+        // strict : false si invalide plutôt qu'un résultat tronqué
+        $decoded = base64_decode($string, true);
         if ($decoded === false) {
             $this->logger->warning("[COSUI] ⚠️ Échec du décodage base64 du token", ['token_rot13' => $string]);
             return null;

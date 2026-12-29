@@ -133,7 +133,7 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, 
     )]
     private bool $actif = false;
 
-    # Préférences de l'utilisateur
+    // Préférences de l'utilisateur
     /** @var array<int|string, mixed> */
     #[ORM\Column(
         name: 'preference',

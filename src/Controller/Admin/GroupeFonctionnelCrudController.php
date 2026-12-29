@@ -135,7 +135,7 @@ class GroupeFonctionnelCrudController extends AbstractCrudController
     private function normalize(string $value): string
     {
         $value = mb_strtolower($value);
-        $value = preg_replace('/[^a-z0-9\-_]+/', '_', $value);
+        $value = preg_replace('/[^a-z0-9\-_]+/u', '_', $value) ?? $value;
         return trim($value, ' -_');
     }
 

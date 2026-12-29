@@ -91,7 +91,8 @@ class RepartitionTempRepository extends ServiceEntityRepository
         }
 
         try {
-            $batchSize = 500; // Taille optimale
+            // Taille optimale
+            $batchSize = 500;
             $connection = $this->getEntityManager()->getConnection();
             $sqlPrefix = "INSERT INTO ma_moulinette.repartition_temp (maven_key, component, type, severity, setup) VALUES ";
             $chunks = array_chunk($issues, $batchSize);

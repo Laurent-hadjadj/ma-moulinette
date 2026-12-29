@@ -167,7 +167,7 @@ class CodeApplicationController extends AbstractController
         }
 
         $codeApp = trim($data->code_app);
-        if ($codeApp !== '' && !preg_match('/^[a-zA-Z \-]{1,12}$/', $codeApp)) {
+        if ($codeApp !== '' && !preg_match('/^[a-zA-Z \-]{1,12}$/u', $codeApp)) {
             return new JsonResponse([
                 'code' => 400,
                 'type' => 'error',

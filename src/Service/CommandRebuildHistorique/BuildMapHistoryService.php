@@ -299,22 +299,28 @@ class BuildMapHistoryService
         if ($ratio <= 5) {
             return 'E';
         }
+        // (5, 15) — documentation pauvre mais existante
         if ($ratio < 15) {
             return 'D';
-        }   // (5, 15) — documentation pauvre mais existante
+        }
+        // [15, 25) — idéal
         if ($ratio < 25) {
             return 'A';
-        }   // [15, 25) — idéal
+        }
+        // [25, 30)
         if ($ratio < 30) {
             return 'B';
-        }   // [25, 30)
+        }
+        // [30, 35)
         if ($ratio < 35) {
             return 'C';
-        }   // [30, 35)
+        }
+        // [35, 40)
         if ($ratio < 40) {
             return 'D';
-        }   // [35, 40)
-        return 'E';                        // ≥ 40 — verbiage excessif
+        }
+        // ≥ 40 — verbiage excessif
+        return 'E';
     }
 
     /**

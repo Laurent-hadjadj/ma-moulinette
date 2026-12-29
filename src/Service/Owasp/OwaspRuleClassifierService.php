@@ -297,11 +297,13 @@ class OwaspRuleClassifierService
                     continue;
                 }
 
-                match ($moduleResult) {
-                    'frontend' => $module[$referential]['frontend']++,
-                    'backend' => $module[$referential]['backend']++,
-                    default => $module[$referential]['autre']++,
-                };
+                if ($moduleResult === 'frontend') {
+                    $module[$referential]['frontend']++;
+                } elseif ($moduleResult === 'backend') {
+                    $module[$referential]['backend']++;
+                } else {
+                    $module[$referential]['autre']++;
+                }
 
                 foreach ($matches[$referential] as $category) {
                     $categories[$referential][$category] ??= [

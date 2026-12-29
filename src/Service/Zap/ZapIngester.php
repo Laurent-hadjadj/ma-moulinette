@@ -120,7 +120,8 @@ class ZapIngester
                 ->setZapVersion($zapVersion)
                 ->setGeneratedAt($generatedAt);
             $this->em->persist($scan);
-            $this->em->flush(); // pour avoir scan->id
+            // pour avoir scan->id
+            $this->em->flush();
 
             $riskCounts = [0 => 0, 1 => 0, 2 => 0, 3 => 0];
             $alertCountTotal = 0;

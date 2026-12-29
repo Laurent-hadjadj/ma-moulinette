@@ -298,9 +298,9 @@ class ClientService
                 'auth_basic' => [$user, $password],
                 'timeout' => 45,
                 'headers' => $this->genericHeaders(),
-                # Définition des ciphers TLS1.3
+                // Définition des ciphers TLS1.3
                 'ciphers' => $ciphers,
-                # vérification des certificats
+                // vérification des certificats
                 'verify_host' => $verify_host,
                 'verify_peer' => $verify_peer
             ];
@@ -386,9 +386,9 @@ class ClientService
             $options = [
                 'timeout' => 3,
                 'headers' => $this->genericHeaders(),
-                # Définition des ciphers TLS1.3
+                // Définition des ciphers TLS1.3
                 'ciphers' => $ciphers,
-                # vérification des certificats
+                // vérification des certificats
                 'verify_host' => $verify_host,
                 'verify_peer' => $verify_peer
             ];
@@ -474,9 +474,9 @@ class ClientService
                 'auth_basic' => [$user, $password],
                 'timeout' => 10,
                 'headers' => $this->genericHeaders(),
-                # Définition des ciphers TLS1.3
+                // Définition des ciphers TLS1.3
                 'ciphers' => $ciphers,
-                # vérification des certificats
+                // vérification des certificats
                 'verify_host' => $verify_host,
                 'verify_peer' => $verify_peer
             ];

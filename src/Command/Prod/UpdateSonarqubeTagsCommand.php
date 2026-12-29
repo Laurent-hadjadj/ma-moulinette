@@ -307,7 +307,7 @@ class UpdateSonarqubeTagsCommand extends Command
     private function sanitizeTag(string $tag): string
     {
         $tag = strtolower($tag);
-        $tag = preg_replace('/[^a-z0-9]/', '-', $tag) ?? '';
+        $tag = preg_replace('/[^a-z0-9]/u', '-', $tag) ?? '';
         return $tag !== '' ? $tag : 'aucun';
     }
 

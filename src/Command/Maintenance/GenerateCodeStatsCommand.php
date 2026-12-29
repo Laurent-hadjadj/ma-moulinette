@@ -216,7 +216,8 @@ class GenerateCodeStatsCommand extends Command
                 $io->writeln("  [$passLabel] is_dir($abs) → $flag");
             }
             if ($exists) {
-                $existing[] = $p;   // chemin relatif passé à cloc
+                // chemin relatif passé à cloc
+                $existing[] = $p;
             }
         }
 

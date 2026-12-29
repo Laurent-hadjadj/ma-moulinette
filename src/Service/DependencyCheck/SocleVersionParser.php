@@ -96,7 +96,7 @@ final class SocleVersionParser
 
         // Toute autre étiquette alphabétique (SNAPSHOT, RC1, M1, beta...) : non conforme. On isole la
         // base numérique pour l'affichage quand c'est possible, sinon on garde la chaîne brute.
-        if (preg_match('/^(\d+(?:\.\d+)*)[.-][A-Za-z].*$/', $version, $matches) === 1) {
+        if (preg_match('/^(\d+(?:\.\d+)*)[.-][A-Za-z].*$/u', $version, $matches) === 1) {
             return ['simple' => $matches[1], 'is_release_ok' => false];
         }
 

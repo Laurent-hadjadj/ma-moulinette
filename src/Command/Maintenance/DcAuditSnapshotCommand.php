@@ -251,8 +251,10 @@ class DcAuditSnapshotCommand extends Command
     {
         // Step 1 : collecter les couples (parent_label, parent_version) et l'ensemble
         //          des noms de "BOM/parent" reconnus.
-        $references = [];   // "label@version" => [scan rows des apps qui l'utilisent]
-        $bomNames   = [];   // set des labels (artifact ou group:artifact) servant d'archetype
+        // "label@version" => [scan rows des apps qui l'utilisent]
+        $references = [];
+        // set des labels (artifact ou group:artifact) servant d'archetype
+        $bomNames   = [];
         foreach ($rows as $r) {
             $label   = $r['parent_label']   ?? null;
             $version = $r['parent_version'] ?? null;
@@ -307,7 +309,8 @@ class DcAuditSnapshotCommand extends Command
                 // Aucune correspondance : traité juste en dessous (continue).
             }
             if ($matchLabel === null) {
-                continue; // pas un BOM-like
+                // pas un BOM-like
+                continue;
             }
             $fullKey = $matchLabel . '@' . $r['project_version'];
             if (!isset($references[$fullKey])) {

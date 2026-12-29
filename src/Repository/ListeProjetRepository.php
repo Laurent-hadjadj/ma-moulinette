@@ -150,7 +150,7 @@ class ListeProjetRepository extends ServiceEntityRepository
       if ($minus === '') {
         continue;
       }
-      $prefixes[] = preg_replace('/\s+/', '-', $minus);
+      $prefixes[] = preg_replace('/\s+/u', '-', $minus) ?? $minus;
     }
     return $prefixes;
   }

@@ -88,7 +88,7 @@ final class LanguageDistributionService
         $pairs = preg_split('/[;,]/', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $result = [];
         foreach ($pairs as $pair) {
-            if (preg_match('/^\s*([^=:]+)\s*[=:]\s*(\d+)\s*$/', $pair, $m)) {
+            if (preg_match('/^\s*([^=:]+)\s*[=:]\s*(\d+)\s*$/u', $pair, $m)) {
                 $result[trim($m[1])] = (int) $m[2];
             }
         }
@@ -217,18 +217,18 @@ final class LanguageDistributionService
     private function palette(): array
     {
         return [
-            '#00445b',
-            '#3b89a3',
-            '#187e3d',
-            '#b3b300',
-            '#e69500',
-            '#971c09',
-            '#c45d4e',
-            '#7a4f9e',
-            '#0a8a8a',
-            '#b08a3e',
-            '#5e3b71',
-            '#246b51',
+            '#00445B',
+            '#3B89A3',
+            '#187E3D',
+            '#B3B300',
+            '#E69500',
+            '#971C09',
+            '#C45D4E',
+            '#7A4F9E',
+            '#0A8A8A',
+            '#B08A3E',
+            '#5E3B71',
+            '#246B51',
             '#0000CC',
             '#330000',
             '#333300',
@@ -239,16 +239,16 @@ final class LanguageDistributionService
             '#FFFF00',
             '#CC99FF',
             '#CC6699',
-            '#246b51',
+            '#246B51',
             '#000033',
-            '#00445b',
-            '#3b89a3',
-            '#187e3d',
-            '#b3b300',
-            '#e69500',
-            '#971c09',
-            '#c45d4e',
-            '#7a4f9e'
+            '#00445B',
+            '#3B89A3',
+            '#187E3D',
+            '#B3B300',
+            '#E69500',
+            '#971C09',
+            '#C45D4E',
+            '#7A4F9E'
         ];
     }
 }

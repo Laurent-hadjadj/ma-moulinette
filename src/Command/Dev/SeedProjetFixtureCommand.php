@@ -229,7 +229,8 @@ class SeedProjetFixtureCommand extends Command
             $output->writeln('   → création utilisateur fixture (mdp : fixture123)');
             $passwordHash = password_hash('fixture123', PASSWORD_BCRYPT, ['cost' => 13]);
             // groupe_id VARCHAR(26) NOT NULL — pas de FK explicite, on génère un identifiant unique.
-            $groupeId = strtolower(bin2hex(random_bytes(13))); // 26 chars hex
+            // 26 chars hex
+            $groupeId = strtolower(bin2hex(random_bytes(13)));
             $conn->executeStatement(<<<SQL
                 INSERT INTO ma_moulinette.utilisateur
                     (prenom, nom, courriel, password, roles, groupe_id, liste_groupe_fonctionnel, actif, preference, date_enregistrement)
@@ -324,7 +325,8 @@ class SeedProjetFixtureCommand extends Command
             'da'  => $dateAnalyse,
             'v'   => $version,
             'ta'  => 'release',
-            'vs'  => 12,    // total versions Sonar
+            // total versions Sonar
+            'vs'  => 12,
             'vr'  => 4,     // release
             'vss' => 7,     // snapshot
             'va'  => 1,     // autre
@@ -377,7 +379,8 @@ class SeedProjetFixtureCommand extends Command
             'lines_to_cover'                                     => 14200,
             'conditions_to_cover'                                => 3120,
             'uncovered_conditions'                               => 1116,
-            'coverage_rating'                                    => '2',  // -> 'B' après normalize
+            // -> 'B' après normalize
+            'coverage_rating'                                    => '2',
             'tests'                                              => 412,
             'test_execution_time'                                => 18420,
             'test_errors'                                        => 3,
@@ -584,7 +587,8 @@ class SeedProjetFixtureCommand extends Command
         // 56 occurrences au total : 14 info + 3 warn + 33 error + 6 debug
         // Mix frameworks pour valider le breakdown
         $rows = [];
-        $frameworks = ['SLF4J', 'SLF4J', 'SLF4J', 'Commons Logging']; // 75% SLF4J / 25% Commons
+        // 75% SLF4J / 25% Commons
+        $frameworks = ['SLF4J', 'SLF4J', 'SLF4J', 'Commons Logging'];
         $files = [
             'src/main/java/com/example/Service.java',
             'src/main/java/com/example/Controller.java',

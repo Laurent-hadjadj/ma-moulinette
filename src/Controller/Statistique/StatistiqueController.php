@@ -444,7 +444,7 @@ class StatistiqueController extends AbstractController
             'chart_anomalies' => json_encode([
                 'labels' => ['Fiabilité', 'Sécurité', 'Maintenabilité'],
                 'data'   => [$bug, $vulnerability, $codeSmell],
-                'colors' => ['#cc4b37', '#d79a00', '#1779ba'],
+                'colors' => ['#CC4B37', '#D79A00', '#1779BA'],
             ]),
             'chart_projets' => json_encode([
                 'labels' => ['Projets SQ', 'Profils', 'Historique', 'Analysés'],
@@ -454,7 +454,7 @@ class StatistiqueController extends AbstractController
                     (int)($results['historique_count'][0]['total'] ?? 0),
                     (int)($results['anomalie_count'][0]['total'] ?? 0),
                 ],
-                'colors' => ['#1779ba', '#3adb76', '#ffae00', '#ec5840'],
+                'colors' => ['#1779BA', '#3ADB76', '#FFAE00', '#EC5840'],
             ]),
         ]);
     }

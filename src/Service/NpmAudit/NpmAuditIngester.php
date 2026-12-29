@@ -117,7 +117,8 @@ class NpmAuditIngester
         try {
             $scan = $this->createScan($queue, $group, $artifact, $version, $scanDate, $full);
             $this->em->persist($scan);
-            $this->em->flush(); // pour avoir scan->id
+            // pour avoir scan->id
+            $this->em->flush();
 
             foreach ($full['vulnerabilities'] ?? [] as $packageName => $packageRaw) {
                 if (!is_array($packageRaw) || !is_string($packageName) || $packageName === '') {
@@ -380,7 +381,7 @@ class NpmAuditIngester
      */
     private function extractAdvisoryId(string $url, string $title): string
     {
-        if (preg_match('/GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}/i', $url, $matches) === 1) {
+        if (preg_match('/GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}/iu', $url, $matches) === 1) {
             return strtoupper($matches[0]);
         }
         return 'TITLE-' . substr(sha1($title), 0, 16);

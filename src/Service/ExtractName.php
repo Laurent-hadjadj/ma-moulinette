@@ -31,7 +31,8 @@ class ExtractName
     {
         // Vérifier que la mavenKey n'est pas null avant de la traiter
         if ($mavenKey === null) {
-            return '';  // ou une valeur par défaut de ton choix
+            // ou une valeur par défaut de ton choix
+            return '';
         }
 
         /**

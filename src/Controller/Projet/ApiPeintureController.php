@@ -932,9 +932,11 @@ class ApiPeintureController extends AbstractController
             'detteReliabilityMinute' => $detteReliabilityMinute,
             'detteVulnerabilityMinute' => $detteVulnerabilityMinute,
             'detteCodeSmellMinute' => $detteCodeSmellMinute,
-            'bug_total' => $typeBug, //tous les bugs
+            //tous les bugs
+            'bug_total' => $typeBug,
             'vulnerability' => $typeVulnerability,
-            'code_smell_total' => $typeCodeSmell, //tous les code smell
+            //tous les code smell
+            'code_smell_total' => $typeCodeSmell,
             'blocker' => $severityBlocker,
             'critical' => $severityCritical,
             'info' => $severityInfo,
@@ -1865,7 +1867,7 @@ class ApiPeintureController extends AbstractController
         $pairs = preg_split('/[;,]/', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $result = [];
         foreach ($pairs as $pair) {
-            if (preg_match('/^\s*([^=:]+)\s*[=:]\s*(\d+)\s*$/', $pair, $m)) {
+            if (preg_match('/^\s*([^=:]+)\s*[=:]\s*(\d+)\s*$/u', $pair, $m)) {
                 $result[trim($m[1])] = (int) $m[2];
             }
         }

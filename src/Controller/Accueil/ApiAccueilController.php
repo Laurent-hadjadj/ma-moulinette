@@ -179,7 +179,11 @@ class ApiAccueilController extends AbstractController
             $this->em->persist($listeProjet);
             $nombre++;
 
-            $projet['visibility'] === 'public' ? $public++ : $private++;
+            if ($projet['visibility'] === 'public') {
+                $public++;
+            } else {
+                $private++;
+            }
             if (empty($projet["tags"])) {
                 $emptyTags++;
             }

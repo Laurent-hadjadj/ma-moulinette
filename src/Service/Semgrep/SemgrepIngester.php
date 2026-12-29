@@ -79,7 +79,8 @@ class SemgrepIngester
         $this->em->beginTransaction();
         try {
             $this->em->persist($scan);
-            $this->em->flush(); // pour avoir scan->id
+            // pour avoir scan->id
+            $this->em->flush();
 
             $critical = 0;
             $major = 0;
@@ -111,12 +112,13 @@ class SemgrepIngester
                     ->setSeverityAtScan((string) $result['extra']['severity']);
                 $this->em->persist($finding);
 
-                match ($ruleSeverity) {
-                    'Critical' => $critical++,
-                    'Major'    => $major++,
-                    'Minor'    => $minor++,
-                    default    => null,
-                };
+                if ($ruleSeverity === 'Critical') {
+                    $critical++;
+                } elseif ($ruleSeverity === 'Major') {
+                    $major++;
+                } elseif ($ruleSeverity === 'Minor') {
+                    $minor++;
+                }
             }
 
             $scan

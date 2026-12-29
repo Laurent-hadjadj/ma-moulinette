@@ -59,8 +59,10 @@ class SemgrepReportDecoder
     private const FORMAT_TGZ  = 'tgz';
 
     public function __construct(
-        private int $maxRawSize = 10 * 1024 * 1024,     // 10 Mo, avant décompression
-        private int $maxDecodedSize = 10 * 1024 * 1024, // 10 Mo, après décompression
+        // 10 Mo, avant décompression
+        private int $maxRawSize = 10 * 1024 * 1024,
+        // 10 Mo, après décompression
+        private int $maxDecodedSize = 10 * 1024 * 1024,
     ) {}
 
     /**

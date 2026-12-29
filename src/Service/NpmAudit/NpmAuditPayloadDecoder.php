@@ -34,8 +34,10 @@ use App\Exception\Npm\NpmAuditPayloadDecodeException;
 class NpmAuditPayloadDecoder
 {
     public function __construct(
-        private int $maxRawSize     = 10 * 1024 * 1024,    // 10 MB
-        private int $maxDecodedSize = 50 * 1024 * 1024,    // 50 MB
+        // 10 MB
+        private int $maxRawSize     = 10 * 1024 * 1024,
+        // 50 MB
+        private int $maxDecodedSize = 50 * 1024 * 1024,
     ) {}
 
     /**

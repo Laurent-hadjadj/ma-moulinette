@@ -107,9 +107,11 @@ class DateTools
 
         // Pour 0 jours, éviter l'espace avant 'd'
         if ($j == 0) {
-            return sprintf('0d, %dh:%dm', $h, $m); // Pas d'espace avant 'd' pour 0 jours
+            // Pas d'espace avant 'd' pour 0 jours
+            return sprintf('0d, %dh:%dm', $h, $m);
         }
 
-        return sprintf('%dd, %dh:%dm', $j, $h, $m); // Pas d'espace entre les jours et 'd'
+        // Pas d'espace entre les jours et 'd'
+        return sprintf('%dd, %dh:%dm', $j, $h, $m);
     }
 }

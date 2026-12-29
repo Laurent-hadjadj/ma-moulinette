@@ -388,8 +388,10 @@ class DependencyCheckPageController extends AbstractController
             'low'      => array_map(static fn(array $s): int => $s['cve_count_low'],      $history),
         ];
 
-        $render['history']    = array_reverse($rows); // affichage tableau (1 ligne/jour, ou 1 ligne/scan si show_no_change) : récent en haut
-        $render['chart_data'] = $chartData; // graphique : historique brut, pas le regroupement journalier
+        // affichage tableau (1 ligne/jour, ou 1 ligne/scan si show_no_change) : récent en haut
+        $render['history']    = array_reverse($rows);
+        // graphique : historique brut, pas le regroupement journalier
+        $render['chart_data'] = $chartData;
         $render['nb_scans']   = count($history);
         $render['nb_days']    = count($daily);
         $render['nb_rows_displayed'] = count($rows);
@@ -659,7 +661,8 @@ class DependencyCheckPageController extends AbstractController
      */
     private function computeTopDeps(array $findings, int $limit): array
     {
-        $stats = []; // label => [nb_cves, nb_critical, version]
+        // label => [nb_cves, nb_critical, version]
+        $stats = [];
         foreach ($findings as $f) {
             $label = (string) ($f['product'] ?: $f['file_name'] ?: 'inconnu');
             if (!isset($stats[$label])) {
@@ -1327,7 +1330,8 @@ class DependencyCheckPageController extends AbstractController
             // Page d'accueil : sélecteur seul, pas de comparaison.
             $render['comparison'] = [];
             $render['common_cves'] = [];
-            $render['raw_app_keys'] = []; // pour préremplir les selects si user a sélectionné 1 seul
+            // pour préremplir les selects si user a sélectionné 1 seul
+            $render['raw_app_keys'] = [];
             foreach ($triplets as $t) {
                 $render['raw_app_keys'][] = $t['group'] . ':' . $t['artifact'] . ':' . $t['version'];
             }
@@ -1345,7 +1349,8 @@ class DependencyCheckPageController extends AbstractController
             $key  = $t['group'] . ':' . $t['artifact'] . ':' . $t['version'];
             $scan = $scansMap[$key] ?? null;
             if ($scan === null) {
-                continue; // scan introuvable (la version a peut-être été purgée depuis)
+                // scan introuvable (la version a peut-être été purgée depuis)
+                continue;
             }
             $scanIds[] = (int) $scan->getId();
 

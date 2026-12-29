@@ -366,9 +366,11 @@ class CompareSonarMetricsCommand extends Command
                 $etaitMasque = $change['v1'] === true;
                 $estMasque = $change['v2'] === true;
                 if (!$etaitMasque && $estMasque) {
-                    $impact += 8; // perte (plus grave)
+                    // perte (plus grave)
+                    $impact += 8;
                 } elseif ($etaitMasque && !$estMasque) {
-                    $impact += 4; // gain (moins critique)
+                    // gain (moins critique)
+                    $impact += 4;
                 } else {
                     // Ex. clé absente ↔ false : équivalent fonctionnellement, aucun impact.
                 }
@@ -1070,7 +1072,8 @@ HTML;
 
         // tri clés
         foreach ($domains as &$keys) {
-            $keys = array_unique($keys); // évite doublons
+            // évite doublons
+            $keys = array_unique($keys);
             sort($keys);
         }
 

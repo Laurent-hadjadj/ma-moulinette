@@ -59,8 +59,10 @@ class VerifyHistoriqueCommand extends Command
         'date_enregistrement',
         'mode_collecte',
         'utilisateur_collecte',
-        'actuator_info',     // null si pas d'actuator remonté
-        'logger_breakdown',  // null si plugin v1.x
+        // null si pas d'actuator remonté
+        'actuator_info',
+        // null si plugin v1.x
+        'logger_breakdown',
         'date_modification',
     ];
 

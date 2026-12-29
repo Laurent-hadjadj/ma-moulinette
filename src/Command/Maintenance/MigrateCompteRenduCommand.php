@@ -170,7 +170,8 @@ HELP
                 if ($maxRows > 0 && $processed >= $maxRows) {
                     break 2;
                 }
-            } // foreach items
+            // foreach items
+            }
 
             // Petit GC
             gc_collect_cycles();
