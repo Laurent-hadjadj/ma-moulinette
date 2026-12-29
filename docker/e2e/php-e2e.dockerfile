@@ -32,15 +32,13 @@ RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && docker-php-ext-configure ldap \
     && docker-php-ext-install -j$(nproc) gd intl zip xsl calendar pdo_sqlite pdo_pgsql fileinfo ldap \
     && apt-get purge -y libicu-dev libonig-dev libzip-dev libxslt-dev libfreetype-dev libjpeg62-turbo-dev libpng-dev \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
-
-RUN sed -i -r "s/;cgi.fix_pathinfo=1/cgi.fix_pathinfo=0/g" "$PHP_INI_DIR/php.ini" \
+    && apt-get clean && rm -rf /var/lib/apt/lists/* \
+    && sed -i -r "s/;cgi.fix_pathinfo=1/cgi.fix_pathinfo=0/g" "$PHP_INI_DIR/php.ini" \
     && sed -i -r "s/memory_limit = .*/memory_limit = 2048M/" "$PHP_INI_DIR/php.ini" \
     && sed -i -r "s/max_execution_time = 30/max_execution_time = 600/g" "$PHP_INI_DIR/php.ini" \
     && sed -i -r "s/;date.timezone =/date.timezone = Europe\/Paris/" "$PHP_INI_DIR/php.ini" \
-    && sed -i -r "s/;intl.default_locale =/intl.default_locale = fr/" "$PHP_INI_DIR/php.ini"
-
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    && sed -i -r "s/;intl.default_locale =/intl.default_locale = fr/" "$PHP_INI_DIR/php.ini" \
+    && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
 # ── Dépendances : vendor/ reconstruit ICI depuis composer.lock (jamais copie) ──
 COPY composer.json composer.lock symfony.lock ./
