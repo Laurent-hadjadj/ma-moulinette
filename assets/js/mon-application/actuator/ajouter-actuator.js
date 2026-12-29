@@ -42,7 +42,7 @@ const newItem = (e) => {
     return;
   }
   const item = $("<div></div>").addClass("grid-x cell");
-  item.html(collectionHolder.data("prototype").replace(/__name__/g, collectionHolder.data("index")));
+  item.html(collectionHolder.data("prototype").replaceAll("__name__", collectionHolder.data("index")));
   item.find(".js-bouton-supprimer").on("click", () => {
     item.remove();
     rafraichirBoutonAjouter(collectionHolder);

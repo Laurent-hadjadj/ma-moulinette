@@ -212,7 +212,7 @@ const CLASSE_PASS_STRENGTH_VISIBLE = 'pass-strength-visible';
           Math.floor((password.match(patterns.lower) || []).length > 0 ? 1 : 0),
           Math.floor((password.match(patterns.digit) || []).length > 0 ? 1 : 0),
           Math.floor((password.match(patterns.symbol) || []).length > 0 ? 1 : 0)
-          ].reduce((a, b) => a + b);
+          ].reduce((a, b) => a + b, 0);
           exigence = (exigences === 4) ? 5 : 0;
       }
 
@@ -432,7 +432,7 @@ const CLASSE_PASS_STRENGTH_VISIBLE = 'pass-strength-visible';
   $.Password = Password;
   $.fn.password = function(options) {
     return this.each(function() {
-      new Password($(this), options);
+      void new Password($(this), options);
     });
   };
 

@@ -274,4 +274,4 @@ const SELECTOR_LOGS_LOADING = '#logs-loading';
     }
 
     // Chargement initial des logs
-    loadLogs();
+    void loadLogs();

@@ -1854,7 +1854,7 @@ $(SELECTOR_BOUTON_ANALYSE).on('click', function () {
   }
 
   /* On appelle la fonction de Collecte des indicateurs */
-  fnAsync();
+  void fnAsync();
 });
 
 /******************************************************/
@@ -1875,7 +1875,7 @@ $('.js-affiche-result').on('click', async () => {
 
   /** On regarde si tout vas bien ! */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (collecte === undefined || collecte != STATUT_COLLECTE_OK) {
+  if (collecte === null || collecte != STATUT_COLLECTE_OK) {
     log(` - ❌ Une erreur s'est produite sur le projet ${maven_key}.`);
     log(`      Vous ne pouvez pas afficher les données collectées pour ce projet.`);
     showMessage('primary', `Le processus d'affichage des données a été interrompu !<br>Choisissez un autre projet.`);

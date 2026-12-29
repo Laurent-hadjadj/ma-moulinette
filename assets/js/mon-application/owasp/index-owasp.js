@@ -143,7 +143,7 @@ const noteHotspotFromTaux = function (taux) {
  * @param {number|null} taux
  */
 const renderOwaspHotspotRating = function (selector, taux) {
-  if (taux === null || taux === undefined || Number.isNaN(taux)) {
+  if (taux == null || Number.isNaN(taux)) {
     $(selector).html(`<span class="stat-note-kpi stat-note-width note-gris">${displayValue(null)}</span>`);
     setTileBorderColor(SELECTEUR_JS_HOTSPOT_KPI_TILE, null);
     return;
@@ -1144,7 +1144,7 @@ const remplissageDetailsHotspotOwasp = async function(maven_key, menace, titre) 
     /** On affiche le titre en fonction du référentiel */
     const x = referentialOwasp;
 
-    if (x === undefined || x == null || x == '') { return; }
+    if (x == null || x == '') { return; }
 
     if (x === "2017") {
       $(SELECTEUR_DETAILS_TITRE).html(listeOwasp2017[titre]);

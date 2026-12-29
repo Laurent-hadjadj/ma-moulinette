@@ -195,12 +195,11 @@ export const remplissage = async function (maven_key) {
     const t0 = document.getElementById('js-key-analyse');
     const t1 = document.getElementById('js-version-release');
     const t2 = document.getElementById('js-version-snapshot');
-    const t3 = document.getElementById('js-version-autre');
     const t4 = document.getElementById('js-date-version');
     t0.dataset.analyseKey = (t.analyse_key);
     t1.dataset.release = (t.release);
     t2.dataset.snapshot = (t.snapshot);
-    t3.dataset.autre = (t.autre);
+    version.dataset.autre = (t.autre);
     t4.dataset.dateVersion = (t.date);
     log(' - 🎨 [Peinture] Affichage des informations sur les versions.');
   } catch (error) {

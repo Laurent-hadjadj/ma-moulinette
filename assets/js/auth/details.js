@@ -305,7 +305,7 @@ const selectAvatar = function (el) {
 
   $('#registration_form_avatar').val(assets);
 
-  changeMe(assets);
+  void changeMe(assets);
 };
 
 /** Activation clavier (Entrée / Espace) : un <img role="button"> n'active pas

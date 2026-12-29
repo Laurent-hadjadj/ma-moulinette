@@ -1,7 +1,4 @@
 <div class="menu-outil-container pleine-page">
-  {# MODIF 2026-05-06 : <button> + JS jsPDF/html2canvas
-    remplaces par <a> qui ouvre la nouvelle route /suivi/rapport/pdf (Dompdf cote
-    serveur). Le JS .lien-imprimer-pdf de index-suivi.js a ete supprime. #}
   <div class="small-12 medium-4 large-4">
     <a href="{{ path('suivi_rapport_pdf', {maven_key: mavenKey}) }}" target="_blank" rel="noopener"
       class="js-imprimer-analyse no-select" aria-label="Génère le rapport PDF du suivi des indicateurs">

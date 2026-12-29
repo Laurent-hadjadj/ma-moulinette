@@ -188,9 +188,9 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                                 {% endif %}
                             </ul>
 
-                            {# HoneyPot #}
-                            <div class="cell">
-                                <label for="registration_form_email"></label>
+                            {# HoneyPot : masqué des lecteurs d'écran, un vrai utilisateur ne doit jamais le remplir #}
+                            <div class="cell" aria-hidden="true">
+                                <label for="registration_form_email">Ne pas remplir ce champ</label>
                                 {{ form_widget(registrationForm.email) }}
                             </div>
 

@@ -113,7 +113,7 @@ const groupeOtpReenrolement = '#reenrolement-code-otp';
 if (document.querySelector(groupeOtpReenrolement)) {
   cablerGroupeOtp(groupeOtpReenrolement);
 
-  (async function demarrerReenrolement() {
+  void (async function demarrerReenrolement() {
     const options = {
       url: serveur() + `/api/secure/mfa/demarrer`,
       method: 'POST',

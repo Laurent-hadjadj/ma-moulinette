@@ -391,4 +391,4 @@ const deleteSelection = async function() {
 }
 
 // Chargement initial du journal
-loadJournal();
+void loadJournal();

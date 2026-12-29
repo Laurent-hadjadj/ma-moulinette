@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
   /* Tables dans les modales Foundation Reveal (1 par CVE, cachées à l'init).
    * autoWidth:false évite les calculs de largeur sur éléments hidden. */
   document.querySelectorAll('[id^="table-dc-new-cve-"]').forEach(el => {
-    new DataTable(el, {
+    void new DataTable(el, {
       paging: true,
       info: true,
       searching: true,

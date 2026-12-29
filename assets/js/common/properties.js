@@ -30,7 +30,7 @@ export const serveur_uri= async () => {
         const origin=location.origin;
 
         /** On fonction de la réponse on construit l'URL avec un préfixe ou non */
-        if (xSubpathLocation !== undefined && xSubpathLocation !== null && xSubpathLocation !== '') {
+        if (xSubpathLocation !== null && xSubpathLocation !== '') {
             return origin + xSubpathLocation;
             } else {
                 return location.origin;
