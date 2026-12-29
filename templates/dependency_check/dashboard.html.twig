@@ -968,16 +968,10 @@ https://github.com/Laurent-hadjadj/ma-moulinette
 
         {% endif %}
 
-        {# MODIF 2026-05-12 : modale partagée pour la
-                            méthode de calcul JH (Fragment D). Inclusion en fin de main, le bouton
-                            d'ouverture est dans le callout du Fragment D. #}
+        {# Modale partagée, le bouton d'ouverture est dans le callout du Fragment D. #}
         {{ include('dependency_check/_dc_jh_methodology_modal.html.twig') }}
 
-        {# MODIF 2026-05-12 : macro réutilisée par toutes
-                            les sections du dashboard pour afficher un encadré bleu pédagogique
-                            expliquant la règle de lecture du tableau qui suit.
-                            `clear: both` force la reprise sous le `<span class="float-right">`
-                            "Total : N" des h3, sinon le callout se superpose au compteur. #}
+        {# clear: both nécessaire : sinon le callout se superpose au compteur "Total : N" (float-right) du h3. #}
         {% macro info_callout(text) %}
         <div class="callout alert-callout-border info margin-bottom-1 clear-both">
             <p class="open-sans font-size-085 margin-bottom-0">

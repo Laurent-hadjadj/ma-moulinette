@@ -1,7 +1,3 @@
-{# MODIF 2026-09-14 : correction de balises HTML cassées par le reformat (li/ul/section/span non fermées ou mal formés)
-#}
-{# MODIF 2026-09-14 : correction <h2>...</h3> -> <h2>...</h2> (rupture de structure introduite lors du reformat des
-templates) #}
 {% set title = 'Analyse Owasp' %}
 {% set description = app_name ~ ' - analyse OWASP.' %}
 {% set bottom = "footer-fixed" %}
@@ -890,6 +886,8 @@ https://github.com/Laurent-hadjadj/ma-moulinette
         class="by"
         src="{{ asset('images/comparaison_owasp_2017-2025-811-501.svg') }}"
         alt="Comparaison des référentiels 2017/2025"
+        width="811"
+        height="501"
       >
 
       <footer class="grid-x grid-margin-x align-right margin-top-2">

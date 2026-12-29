@@ -1,4 +1,3 @@
-{# MODIF 2026-09-14 : </section> manquant (section imbriquée jamais refermée) #}
 {% set title = "Statistiques — Projets" %}
 {% set description = app_name ~ " - Métriques par projet" %}
 {% set bottom = "footer-fixed" %}
@@ -69,12 +68,12 @@
             <p class="open-sans">Aucune donnée d'historique disponible.</p>
           </div>
         {% else %}
-          {# MODIF 2026-12-03 : légende de la colonne "Socle" (pastille carrée pastel par type de socle/archétype) - 2 colonnes en medium, empilées en small, limitée aux 8 socles les plus fréquents (cf. SocleAffichageBuilder). #}
+          {# Légende de la colonne "Socle" (pastille carrée pastel par type de socle/archétype) - 2 colonnes en medium, empilées en small, limitée aux 8 socles les plus fréquents (cf. SocleAffichageBuilder). #}
           {% if socle_legend|default([])|length > 0 %}
           <div class="grid-x grid-margin-x margin-bottom-1" aria-label="Légende des socles">
             {% for item in socle_legend %}
             <div class="cell small-12 medium-6">
-              <span class="socle-pastille" style="background-color: {{ item.color }};" aria-hidden="true"></span>
+              <span class="socle-pastille socle-color-{{ item.colorIndex }}" aria-hidden="true"></span>
               <span class="open-sans">{{ item.label }}</span>
             </div>
             {% endfor %}
@@ -182,7 +181,7 @@
                       {% if socle is null %}
                         <span class="projet-key">–</span>
                       {% else %}
-                        <span class="socle-pastille" style="background-color: {{ socle.color }};" title="{{ socle.version_full }}" aria-hidden="true"></span>
+                        <span class="socle-pastille socle-color-{{ socle.colorIndex ?? 'default' }}" title="{{ socle.version_full }}" aria-hidden="true"></span>
                         {{ socle.version_simple }}
                       {% endif %}
                     </td>

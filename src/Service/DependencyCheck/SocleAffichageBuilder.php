@@ -16,17 +16,13 @@ declare(strict_types=1);
 namespace App\Service\DependencyCheck;
 
 /**
- * [Description SocleAffichageBuilder]
- *
  * Affectation d'une couleur pastel par socle (archétype) distinct, pour toute
  * page affichant une colonne "Socle" accompagnée d'une légende (ex.
  * /statistiques/projet, /dependency-check/projet/.../history) : la couleur est
  * affectée par fréquence décroissante parmi les entrées fournies, limitée aux 8
  * socles les plus fréquents (au-delà, pastille grise neutre, sans entrée de
- * légende dédiée) — extrait de StatistiqueController::buildSocleAffichage()
- * (MODIF 2026-12-06) pour être réutilisé par la page Historique Dependency-Check
- * (MODIF 2026-12-23), indexé par clé arbitraire (maven_key, id de scan...)
- * plutôt que seulement par maven_key.
+ * légende dédiée), indexé par clé arbitraire (maven_key, id de scan...) plutôt
+ * que seulement par maven_key.
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
@@ -39,13 +35,15 @@ final class SocleAffichageBuilder
     }
 
     /**
-     * [Description for build]
+     * colorIndex (0-7) désigne une classe CSS `.socle-color-N` côté template,
+     * plutôt qu'un style inline : la palette elle-même (les 8 couleurs pastel)
+     * reste définie une seule fois, en CSS.
      *
      * @param array<int|string, array{parent_label: string, parent_version: string}> $socleParCle
      *
      * @return array{
-     *     legend: array<int, array{label: string, color: string}>,
-     *     parCle: array<int|string, array{label: string, version_simple: string, version_full: string, color: string}>
+     *     legend: array<int, array{label: string, color: string, colorIndex: int}>,
+     *     parCle: array<int|string, array{label: string, version_simple: string, version_full: string, color: string, colorIndex: int|null}>
      * }
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -74,12 +72,18 @@ final class SocleAffichageBuilder
         $topLabels = array_slice(array_keys($frequence), 0, 8);
 
         $colorByLabel = [];
+        $colorIndexByLabel = [];
         foreach ($topLabels as $i => $label) {
-            $colorByLabel[$label] = $palette[$i % count($palette)];
+            $colorIndexByLabel[$label] = $i % count($palette);
+            $colorByLabel[$label] = $palette[$colorIndexByLabel[$label]];
         }
 
         $legend = array_map(
-            static fn(string $label): array => ['label' => $label, 'color' => $colorByLabel[$label]],
+            static fn(string $label): array => [
+                'label'      => $label,
+                'color'      => $colorByLabel[$label],
+                'colorIndex' => $colorIndexByLabel[$label],
+            ],
             $topLabels
         );
 
@@ -91,6 +95,7 @@ final class SocleAffichageBuilder
                 'version_simple' => $parsed['simple'],
                 'version_full'   => $socle['parent_version'],
                 'color'          => $colorByLabel[$socle['parent_label']] ?? $couleurParDefaut,
+                'colorIndex'     => $colorIndexByLabel[$socle['parent_label']] ?? null,
             ];
         }
 
