@@ -72,17 +72,24 @@ class DevSeedDcScansCommand extends Command
     /** Pool de CWE communes pour les findings. */
     private const POOL_CWES = [
         'CWE-79',   // XSS
-        'CWE-89',   // SQL Injection
-        'CWE-22',   // Path Traversal
-        'CWE-78',   // OS Command Injection
+        // SQL Injection
+        'CWE-89',
+        // Path Traversal
+        'CWE-22',
+        // OS Command Injection
+        'CWE-78',
         'CWE-352',  // CSRF
-        'CWE-787',  // Out-of-bounds Write
-        'CWE-400',  // Resource Consumption
+        // Out-of-bounds Write
+        'CWE-787',
+        // Resource Consumption
+        'CWE-400',
         'CWE-502',  // Deserialization
         'CWE-611',  // XXE
         'CWE-918',  // SSRF
-        'CWE-94',   // Code Injection
-        'CWE-285',  // Improper Authorization
+        // Code Injection
+        'CWE-94',
+        // Improper Authorization
+        'CWE-285',
     ];
 
     /**
@@ -95,14 +102,19 @@ class DevSeedDcScansCommand extends Command
      */
     private const POOL_CVE_IDS = [
         'CVE-2021-44228',  // Log4Shell
-        'CVE-2021-45046',  // Log4Shell - patch incomplet
+        // Log4Shell - patch incomplet
+        'CVE-2021-45046',
         'CVE-2022-22965',  // Spring4Shell
-        'CVE-2022-22963',  // Spring Cloud Function
-        'CVE-2022-42889',  // Text4Shell (commons-text)
-        'CVE-2017-5638',   // Struts2 RCE
+        // Spring Cloud Function
+        'CVE-2022-22963',
+        // Text4Shell (commons-text)
+        'CVE-2022-42889',
+        // Struts2 RCE
+        'CVE-2017-5638',
         'CVE-2019-12384',  // jackson-databind
         'CVE-2020-36518',  // jackson-databind
-        'CVE-2023-46120',  // RabbitMQ Java client
+        // RabbitMQ Java client
+        'CVE-2023-46120',
         'CVE-2024-22243',  // spring-web
         'CVE-2020-15250',  // junit4
         'CVE-2022-26336',  // tomcat-embed-core
@@ -339,7 +351,8 @@ class DevSeedDcScansCommand extends Command
             ->setEngineVersion('12.2.0')
             ->setReportSchema('1.1')
             ->setDepCountTotal(random_int(40, 120))
-            ->setDepCountVulnerable($nbFindings) // simplification : 1 dep = 1 finding
+            // simplification : 1 dep = 1 finding
+            ->setDepCountVulnerable($nbFindings)
             ->setCveCountTotal($nbFindings)
             ->setCveCountCritical($bySev['CRITICAL'])
             ->setCveCountHigh($bySev['HIGH'])
@@ -427,12 +440,16 @@ class DevSeedDcScansCommand extends Command
             // decision : NETWORK -> Upgrade, LOCAL/PHYSICAL -> minoration).
             $attackVector = ['NETWORK', 'NETWORK', 'NETWORK', 'ADJACENT_NETWORK', 'LOCAL', 'PHYSICAL'][random_int(0, 5)];
 
+            $severityValue = match ($severity) {
+                'CRITICAL' => DcCve::SEVERITY_CRITICAL,
+                'HIGH' => DcCve::SEVERITY_HIGH,
+                'MEDIUM' => DcCve::SEVERITY_MEDIUM,
+                default => DcCve::SEVERITY_LOW,
+            };
             $cve = (new DcCve())
                 ->setCveId($cveId)
                 ->setSource('NVD')
-                ->setSeverity($severity === 'CRITICAL' ? DcCve::SEVERITY_CRITICAL
-                    : ($severity === 'HIGH' ? DcCve::SEVERITY_HIGH
-                        : ($severity === 'MEDIUM' ? DcCve::SEVERITY_MEDIUM : DcCve::SEVERITY_LOW)))
+                ->setSeverity($severityValue)
                 ->setCvssV3Score(self::CVSS_BY_SEVERITY[$severity] ?? '5.0')
                 ->setCvssV3Severity($severity)
                 ->setCvssV3AttackVector($attackVector)

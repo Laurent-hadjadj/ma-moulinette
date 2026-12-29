@@ -18,7 +18,7 @@ import '../../../styles/mon-application/profil.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -58,6 +58,10 @@ import zoomPlugin from 'chartjs-plugin-zoom';
 Chart.register(...registerables);
 Chart.register(ChartDataLabels);
 Chart.register(zoomPlugin);
+
+/** Littéraux réutilisés dans tout le fichier (SonarQube javascript:S1192) */
+const SELECTOR_CONTAINER_LANGAGE = '#js-container-langage';
+const CANVAS_GRAPHIQUE_LANGAGE = 'graphique-langage';
 
 /** Librairie de tirage aléatoire, c'est une chance !, remplace random */
 import Chance from 'chance';
@@ -119,7 +123,7 @@ const refreshQuality = async function() {
   let id = 0, str_container = '', str_total_rule = '', total = 0;
 
   /** On efface le container */
-  $('#js-container-langage').html('');
+  $(SELECTOR_CONTAINER_LANGAGE).html('');
   const profils = response.liste_profil;
 
   /** on recréé le container */
@@ -207,7 +211,7 @@ const refreshQuality = async function() {
   /** Affiche les résultats dans le container */
   $('#affiche-total-profil').html(id);
   $('.js-total').html(str_total_rule);
-  $('#js-container-langage').html(str_container);
+  $(SELECTOR_CONTAINER_LANGAGE).html(str_container);
   showMessage('success', 'La liste des profils qualités a été mise à jour.');
   setTimeout(()=> hideMessage(), 3000);
 
@@ -292,7 +296,7 @@ $('#bouton-fermer-autre-profil').on('click', function (){
   modalSafe.close('#modal-autre-profil');
 })
 
-$('#js-container-langage').on('click', '.js-bouton-autre-profil', (e) => {
+$(SELECTOR_CONTAINER_LANGAGE).on('click', '.js-bouton-autre-profil', e => {
   /* On récupère l'id */
   const elm = e.currentTarget;
   const language = elm.dataset.language;
@@ -390,12 +394,12 @@ const dessineMoiUnMouton=function(label, dataset) {
     }
   };
 
-  const chartStatus = Chart.getChart('graphique-langage');
+  const chartStatus = Chart.getChart(CANVAS_GRAPHIQUE_LANGAGE);
   if (chartStatus !== undefined) {
     chartStatus.destroy();
   }
 
-  const ctx = document.getElementById('graphique-langage').getContext('2d');
+  const ctx = document.getElementById(CANVAS_GRAPHIQUE_LANGAGE).getContext('2d');
   const charts = new Chart(ctx, { type: 'doughnut', data, options });
   if (charts === null) {
     sessionStorage.setItem('info','youpi ! charts ne peut pas être null !!!');
@@ -416,7 +420,7 @@ $('#bouton-affiche-graphique').on('click', async () => {
   };
 
   const t = await $.ajax(options);
-  if (t.code != http_200){
+  if (t.code !== http_200){
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
@@ -426,7 +430,7 @@ $('#bouton-affiche-graphique').on('click', async () => {
   // on ouvre proprement la modale
   modalSafe.open('#modal-affiche-graphique');
 
-  const canvasId = 'graphique-langage';
+  const canvasId = CANVAS_GRAPHIQUE_LANGAGE;
   const canvas = document.getElementById(canvasId);
   const emptyMessage = canvas?.nextElementSibling;
   const hasNoData = !t.label?.length || !t.dataset?.length;
@@ -441,12 +445,12 @@ $('#bouton-affiche-graphique').on('click', async () => {
     }
 
   // Cas avec données : on cache le message HTML
-  if (canvas) canvas.style.display = 'block';
-  if (emptyMessage) emptyMessage.style.display = 'none';
+  if (canvas) { canvas.style.display = 'block'; }
+  if (emptyMessage) { emptyMessage.style.display = 'none'; }
 
   // Détruit l'ancien graphique si existant
   const oldChart = Chart.getChart(canvasId);
-  if (oldChart) oldChart.destroy();
+  if (oldChart) { oldChart.destroy(); }
 
   const { label, dataset } = t;
   /** On appel la fonction de dessin */
@@ -464,20 +468,17 @@ $('#bouton-fermer-affiche-graphique').on('click', function(){
  * Événement
  * Appel la fonction d'affichage de la liste des modifications du profil.
  */
-$('.js-profil-information').on('click', (e) => {
+$('.js-profil-information').on('click', e => {
   const elm = e.currentTarget;
 
-  const language = elm.dataset.language;
-  const profil = elm.dataset.profil;
+  const { language, profil } = elm.dataset;
 
   if (!language || !profil) {
     console.warn('Attributs manquants sur l’élément cliqué :', elm);
     return;
   }
   /** on créé un hash avec la méthode reduce() comme clé de salt */
-  const salt = language.split('').reduce((hash, char) => {
-    return Math.trunc(char.codePointAt(0) + (hash << 6) + (hash << 16) - hash);
-  }, 0);
+  const salt = language.split('').reduce((hash, char) => Math.trunc(char.codePointAt(0) + (hash << 6) + (hash << 16) - hash), 0);
 
   /** on créé un token pour encoder les paramètres */
   const param=`${salt}|${language}|${profil}`;

@@ -20,7 +20,7 @@ import '../../../styles/mon-application/profiling.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -82,6 +82,7 @@ const fetchJSON = async function(url, indicateur = '', type = 'GET') {
       const trace = prepareTechnicalDetails(error);
       const message = "Une erreur inattendue s'est produite lors de la collecte des indicateurs de performances (Erreur 500).";
       showMessage('critical', message, trace);
+      return undefined;
   }
 }
 
@@ -124,7 +125,7 @@ const getColor = function(label) {
 }
 
 function adjustFill(color, enabled) {
-    if (!enabled) return color;
+    if (!enabled) { return color; }
 
     return color.replace('0.2', '0.15');
 }
@@ -184,8 +185,8 @@ const createChart = function(ctx, data, type = 'line', datasetKey = 'datasetsTim
                     usePointStyle: true,
                     boxWidth: 10,
                     font: {
-                      size: (ctx) => {
-                          const w = ctx?.chart?.width || 800;
+                      size: chartCtx => {
+                          const w = chartCtx?.chart?.width || 800;
                           return w < 600 ? 9 : 12;
                       }
                     }
@@ -203,9 +204,9 @@ const createChart = function(ctx, data, type = 'line', datasetKey = 'datasetsTim
                   borderWidth: 1,
                   padding: 8,
                   callbacks: {
-                      //title: ctx => (ctx && ctx.length ? ctx[0].label : ''),
-                      title(ctx) {
-                        const rawLabel = ctx[0].label;
+                      //title: chartCtx => (chartCtx && chartCtx.length ? chartCtx[0].label : ''),
+                      title(chartCtx) {
+                        const rawLabel = chartCtx[0].label;
                         // Si label = date valide → format YYYY-MM-DD
                         if (!Number.isNaN(Date.parse(rawLabel))) {
                             const d = new Date(rawLabel);
@@ -214,23 +215,23 @@ const createChart = function(ctx, data, type = 'line', datasetKey = 'datasetsTim
                         return rawLabel;
                       },
 
-                      label(ctx) {
-                        const label = ctx.dataset.label ?? '';
-                        const raw = ctx.raw;
+                      label(chartCtx) {
+                        const label = chartCtx.dataset.label ?? '';
+                        const raw = chartCtx.raw;
 
                         // pas de valeur → on ne montre pas
-                        if (raw === null || raw === undefined) return null;
+                        if (raw === null || raw === undefined) { return null; }
 
                         const value = Number(raw).toFixed(1);
-                        const unit = ctx.dataset.label.toLowerCase().includes('mémoire')
+                        const unit = chartCtx.dataset.label.toLowerCase().includes('mémoire')
                             ? ' Mo'
                             : ' sec';
                         return ` ${label}: ${value}${unit}`;
                       },
-                    labelColor(ctx) {
+                    labelColor(chartCtx) {
                         return {
-                            backgroundColor: ctx.dataset.borderColor,
-                            borderColor: ctx.dataset.borderColor,
+                            backgroundColor: chartCtx.dataset.borderColor,
+                            borderColor: chartCtx.dataset.borderColor,
                             borderWidth: 2,
                             borderRadius: 3
                         };
@@ -258,15 +259,15 @@ const createChart = function(ctx, data, type = 'line', datasetKey = 'datasetsTim
                     stacked: type === 'bar',
                   ticks: {
                     autoSkip: true,
-                    maxRotation: (ctx) => {
-                      const w = ctx?.chart?.width || 800;
+                    maxRotation: chartCtx => {
+                      const w = chartCtx?.chart?.width || 800;
                       return w < 500 ? 0 : 45;
                     },
-                    minRotation: (ctx) => {
-                        const w = ctx?.chart?.width || 800;
+                    minRotation: chartCtx => {
+                        const w = chartCtx?.chart?.width || 800;
                         return w < 500 ? 0 : 30;
                     },
-                    callback: function(value, index) {
+                    callback: function(_value, index) {
                           const label = this.getLabelForValue(index);
                       // Si c'est un bar chart, on ne touche pas aux labels
                           if (this.chart.config.type === 'bar') {
@@ -288,9 +289,9 @@ const createChart = function(ctx, data, type = 'line', datasetKey = 'datasetsTim
                             return Number(value).toFixed(0);
                         }
                     },
-                    suggestedMax: (ctx) => {
-                      const all = ctx.chart.data.datasets.flatMap(ds => ds.data.filter(v => v != null));
-                      if (!all.length) return undefined;
+                    suggestedMax: chartCtx => {
+                      const all = chartCtx.chart.data.datasets.flatMap(ds => ds.data.filter(v => v != null));
+                      if (!all.length) { return undefined; }
                       const max = Math.max(...all);
                       return max * 1.15; // marge 15%
                     }
@@ -367,7 +368,7 @@ const fillSummaryTable = function(tableId, summary)
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
-const createDonutChart = function(ctx, labels, data, colors, unit = '') {
+const createDonutChart = function(ctx, labels, data, _colors, unit = '') {
   return new Chart(ctx, {
     type: 'doughnut',
     data: {
@@ -392,7 +393,7 @@ const createDonutChart = function(ctx, labels, data, colors, unit = '') {
         legend: { position: 'top' },
         tooltip: {
           callbacks: {
-            label: ctx => `${ctx.label}: ${ctx.raw}${unit}`
+            label: chartCtx => `${chartCtx.label}: ${chartCtx.raw}${unit}`
           }
         }
       },
@@ -416,14 +417,13 @@ const createDonutChart = function(ctx, labels, data, colors, unit = '') {
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
-const createBarChart = function(ctx, labels, data, colors, unit = '') {
+const createBarChart = function(ctx, labels, data, _colors, unit = '') {
   return new Chart(ctx, {
     type: 'bar',
     data: {
       labels,
       datasets: [{
         label: 'Valeur',
-        data,
         // Utilisation de getColor pour récupérer la couleur de chaque label
         backgroundColor: data.map((_, i) => {
           const col = getColor(labels[i]);
@@ -433,7 +433,8 @@ const createBarChart = function(ctx, labels, data, colors, unit = '') {
           const col = getColor(labels[i]);
           return col.border;  // Couleur de bordure
         }),
-        borderWidth: 2
+        borderWidth: 2,
+        data,
       }]
     },
     options: {
@@ -442,7 +443,7 @@ const createBarChart = function(ctx, labels, data, colors, unit = '') {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: ctx => `${ctx.dataset.label}: ${ctx.raw}${unit}`
+            label: chartCtx => `${chartCtx.dataset.label}: ${chartCtx.raw}${unit}`
           }
         }
       },
@@ -466,9 +467,9 @@ const createBarChart = function(ctx, labels, data, colors, unit = '') {
 const createUserCards = function(data, id) {
 
   const container = document.querySelector(`#indicateur-${id}`);
-  id = (id == 'projets') ? 'nb_projets' : id;
-  id = (id == 'exec') ? 'nb_exec' : id;
-  id = (id == 'execution') ? 'derniere_execution' : id;
+  id = (id === 'projets') ? 'nb_projets' : id;
+  id = (id === 'exec') ? 'nb_exec' : id;
+  id = (id === 'execution') ? 'derniere_execution' : id;
 
   container.innerHTML = '';  // Vider le contenu précédent
 
@@ -478,7 +479,7 @@ const createUserCards = function(data, id) {
 
     const title = document.createElement('h4');
     /** On converti la date en date :) */
-    if (id == 'derniere_execution'){
+    if (id === 'derniere_execution'){
       const date = new Date(item[id]);
       title.textContent = new Intl.DateTimeFormat('default', dateOptionsShort)
                             .format(date);
@@ -518,38 +519,38 @@ const initDashboard = async function() {
     // Appel de la fonction avec les données récupérées
     const indicateur_granularite = await fetchJSON(`${serveur()}/api/secure/profiling/indicateur`, 'granularite', 'POST');
     if (indicateur_granularite){
-      const data =  indicateur_granularite.indicateur;
-      createUserCards(data, 'granularite');
+      const dataGranularite =  indicateur_granularite.indicateur;
+      createUserCards(dataGranularite, 'granularite');
     }
 
     const indicateur_periode = await fetchJSON(`${serveur()}/api/secure/profiling/indicateur`, 'periode', 'POST');
     if (indicateur_periode){
-      const data =  indicateur_periode.indicateur;
-      createUserCards(data, 'periode');
+      const dataPeriode =  indicateur_periode.indicateur;
+      createUserCards(dataPeriode, 'periode');
     }
 
     const indicateur_utilisateur = await fetchJSON(`${serveur()}/api/secure/profiling/indicateur`, 'utilisateur', 'POST');
     if (indicateur_utilisateur){
-      const data =  indicateur_utilisateur.indicateur;
-      createUserCards(data, 'utilisateur');
+      const dataUtilisateur =  indicateur_utilisateur.indicateur;
+      createUserCards(dataUtilisateur, 'utilisateur');
     }
 
     const indicateur_portefeuille = await fetchJSON(`${serveur()}/api/secure/profiling/indicateur`, 'portefeuille', 'POST');
     if (indicateur_portefeuille){
-      const data =  indicateur_portefeuille.indicateur;
-      createUserCards(data, 'portefeuille');
+      const dataPortefeuille =  indicateur_portefeuille.indicateur;
+      createUserCards(dataPortefeuille, 'portefeuille');
     }
 
     const indicateur_exec = await fetchJSON(`${serveur()}/api/secure/profiling/indicateur`, 'nb_exec', 'POST');
     if (indicateur_exec){
-      const data =  indicateur_exec.indicateur;
-      createUserCards(data, 'exec');
+      const dataExec =  indicateur_exec.indicateur;
+      createUserCards(dataExec, 'exec');
     }
 
     const indicateur_execution = await fetchJSON(`${serveur()}/api/secure/profiling/indicateur`, 'derniere_execution', 'POST');
     if (indicateur_execution){
-      const data =  indicateur_execution.indicateur;
-      createUserCards(data, 'execution');
+      const dataExecution =  indicateur_execution.indicateur;
+      createUserCards(dataExecution, 'execution');
     }
 
     // table summary (KPI)

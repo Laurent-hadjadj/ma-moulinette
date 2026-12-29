@@ -18,7 +18,7 @@ import '../../../styles/mon-application/preference.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -39,6 +39,8 @@ import {content_type, http_400, http_401, http_403, http_404, http_500} from '..
 /* On importe les paramètres serveur. */
 import {serveur} from '../../common/properties.js';
 
+const SELECTEUR_JS_ACCORDION = '.js-accordion';
+const SELECTEUR_TABLEAU_LISTE_PROJET = '#tableau-liste-projet';
 
 const poubelleSVG=`
 <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="poubelle-svg">
@@ -105,12 +107,12 @@ const favori = async function(){
     url: `${serveur()}/api/secure/preference/category`,
     type: 'GET',
     dataType: 'json',
-    data,
     contentType: content_type,
     headers: {
         'X-API-Custom-403': 'true',
         'X-Internal-Front': 'front-app'
       },
+    data,
   };
 
   let r;
@@ -227,12 +229,12 @@ const version=async function(){
     url: `${serveur()}/api/secure/preference/category`,
     type: 'GET',
     dataType: 'json',
-    data,
     contentType: content_type,
     headers: {
       'X-API-Custom-403': 'true',
       'X-Internal-Front': 'front-app'
     },
+    data,
   };
 
   let r;
@@ -264,7 +266,7 @@ const version=async function(){
   {
     $('#js-modal-version-statut').html(`<span class="option-true"><strong>Activée.</strong></span>`);
 
-    $('.js-accordion').html('');
+    $(SELECTEUR_JS_ACCORDION).html('');
     r.favori_version.forEach(o =>
     {
       for (const [key, value] of Object.entries(o)) {
@@ -293,7 +295,7 @@ const version=async function(){
 
         fin = `</tbody></table></div></li>`;
         n = n + 1;
-        $('.js-accordion').append(debut + lignes + fin);
+        $(SELECTEUR_JS_ACCORDION).append(debut + lignes + fin);
       }
     });
   }
@@ -302,7 +304,7 @@ const version=async function(){
   modalSafe.open('#modal-preference-version');
 
   /** On initialise l'accordéon */
-  $('.js-accordion').foundation('_init');
+  $(SELECTEUR_JS_ACCORDION).foundation('_init');
 
   /** On récupère l'ID de la ligne que l'on veut supprimer */
   $('.js-poubelle').on('click', async e_1 =>
@@ -314,9 +316,9 @@ const version=async function(){
     const t = document.getElementById(`version-${ id[2] }`);
     const mavenKey = t.dataset.key;
     const index = Number(t.dataset.index);
-    const version = $(`#version-${ id[2] }`).text();
+    const versionLabel = $(`#version-${ id[2] }`).text();
 
-    const data_1 = { index, mavenKey, version };
+    const data_1 = { index, mavenKey, version: versionLabel };
 
     const options_1 = {
       /** On appel le service de suppression de la version favorite */
@@ -374,12 +376,12 @@ const projet = async function(){
     url: `${serveur()}/api/secure/preference/category`,
     type: 'GET',
     dataType: 'json',
-    data,
     contentType: content_type,
     headers: {
         'X-API-Custom-403': 'true',
         'X-Internal-Front': 'front-app'
       },
+    data,
   };
 
   let r;
@@ -409,7 +411,7 @@ const projet = async function(){
     $('#js-modal-projet-statut').html(`<output class="option-true"><strong>Activée.</strong></output>`);
 
     /** On construit la liste des projets */
-    $('#tableau-liste-projet').html('');
+    $(SELECTEUR_TABLEAU_LISTE_PROJET).html('');
     let n = 1, zero = '';
 
     r.suivi_projet.forEach(l =>
@@ -419,10 +421,10 @@ const projet = async function(){
         zero = '0';
       }
 
-      $('#tableau-liste-projet').append('<tr>');
-      $('#tableau-liste-projet').append('<td class="preference-compteur-tableau">' + zero + n + '</td>');
-      $('#tableau-liste-projet').append('<td class="preference-ligne-tableau">' + l + '</td>');
-      $('#tableau-liste-projet').append('</tr>');
+      $(SELECTEUR_TABLEAU_LISTE_PROJET).append('<tr>');
+      $(SELECTEUR_TABLEAU_LISTE_PROJET).append(`<td class="preference-compteur-tableau">${zero}${n}</td>`);
+      $(SELECTEUR_TABLEAU_LISTE_PROJET).append(`<td class="preference-ligne-tableau">${l}</td>`);
+      $(SELECTEUR_TABLEAU_LISTE_PROJET).append('</tr>');
       n = n + 1;
     });
   } else
@@ -430,7 +432,7 @@ const projet = async function(){
     if (r['suivi_projet'].length > 0)
     {
       /** On construit la liste des projets */
-      $('#tableau-liste-projet').html('');
+      $(SELECTEUR_TABLEAU_LISTE_PROJET).html('');
       let n_1 = 1, zero_1 = '';
       r.suivi_projet.forEach(l_1 =>
       {
@@ -438,10 +440,10 @@ const projet = async function(){
         {
           zero_1 = '0';
         }
-        $('#tableau-liste-projet').append('<tr>');
-        $('#tableau-liste-projet').append('<td class="preference-compteur-tableau">' + zero_1 + n_1 + '</td>');
-        $('#tableau-liste-projet').append('<td class="preference-ligne-tableau">' + l_1 + '</td>');
-        $('#tableau-liste-projet').append('</tr>');
+        $(SELECTEUR_TABLEAU_LISTE_PROJET).append('<tr>');
+        $(SELECTEUR_TABLEAU_LISTE_PROJET).append(`<td class="preference-compteur-tableau">${zero_1}${n_1}</td>`);
+        $(SELECTEUR_TABLEAU_LISTE_PROJET).append(`<td class="preference-ligne-tableau">${l_1}</td>`);
+        $(SELECTEUR_TABLEAU_LISTE_PROJET).append('</tr>');
         n_1 = n_1 + 1;
       });
     }

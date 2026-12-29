@@ -76,6 +76,17 @@ parameters:
     # à surcharger via LDAP_UPN_SUFFIX en .env.local sur une instance réelle.
     env(LDAP_UPN_SUFFIX): '@ma-moulinette.fr'
 
+    # Bind technique LDAP (recherche d'annuaire) utilisé par CustomAuthenticator : vide par
+    # défaut (LDAP non configuré), à surcharger via LDAP_BIND_DN/LDAP_BIND_PASSWORD/LDAP_BASE_DN
+    # en .env.local sur une instance réelle.
+    env(LDAP_BIND_DN): ''
+    env(LDAP_BIND_PASSWORD): ''
+    env(LDAP_BASE_DN): ''
+
+    # Page RGPD (FooterController) : facultatifs, texte générique de repli si absents.
+    env(RGPD_DPO_CONTACT): ''
+    env(RGPD_BASE_LEGALE): ''
+
     # MODIF 27/10/2026 : nom affiché de l'application (title, description, meta, alt des logos...), à
     # surcharger via MA_MOULINETTE_NAME en .env.local. Valeur par défaut inchangée pour ne rien casser sur une instance qui ne le définit pas.
     env(MA_MOULINETTE_NAME): 'Ma-Moulinette'
@@ -110,6 +121,10 @@ parameters:
     marque.entreprise.short: '%env(MARQUE_ENTREPRISE_SHORT)%'
     marque.entreprise.long: '%env(MARQUE_ENTREPRISE_LONG)%'
     logo.entreprise: '%env(LOGO_ENTREPRISE)%'
+
+    # Page RGPD (FooterController) : voir env(RGPD_DPO_CONTACT)/env(RGPD_BASE_LEGALE) ci-dessus.
+    rgpd.dpo.contact: '%env(RGPD_DPO_CONTACT)%'
+    rgpd.base.legale: '%env(RGPD_BASE_LEGALE)%'
     # MODIF 27/10/2026 : nom affiché de l'application — distinct de marque.entreprise.*
     # ci-dessus (qui désigne l'auteur/éditeur, pas le produit). Exposé aux templates
     # via la globale Twig app_name (config/packages/twig.yaml), pas besoin de
@@ -245,6 +260,9 @@ services:
     App\Security\CustomAuthenticator:
         arguments:
             $ldapUpnSuffix: '%env(LDAP_UPN_SUFFIX)%'
+            $ldapBindDn: '%env(LDAP_BIND_DN)%'
+            $ldapBindPassword: '%env(LDAP_BIND_PASSWORD)%'
+            $ldapBaseDn: '%env(LDAP_BASE_DN)%'
 
     # MODIF 2026-06-03 : unification MAMOUL_CLI_* + injection RunMoulinetteCollecteCommand.
     App\Command\Prod\UpdateSonarqubeTagsCommand:

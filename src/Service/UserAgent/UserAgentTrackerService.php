@@ -28,7 +28,8 @@ class UserAgentTrackerService
         private RequestStack $requestStack,
         private UserAgentEventRepository $repository,
         private Security $security,
-        private string $appSalt //à définir dans service.yml
+        //à définir dans service.yml
+        private string $appSalt
     ) {}
 
 

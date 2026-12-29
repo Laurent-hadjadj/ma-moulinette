@@ -65,7 +65,7 @@ class ChangeMeController extends AbstractController
      */
     private function isValid(string $avatar): bool
     {
-        if (!preg_match('#^([a-z0-9-]+)/(\d{2})$#i', $avatar, $matches)) {
+        if (!preg_match('#^([a-z0-9-]+)/(\d{2})$#iu', $avatar, $matches)) {
             return false;
         }
 

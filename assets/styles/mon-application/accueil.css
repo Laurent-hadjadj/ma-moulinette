@@ -387,10 +387,10 @@
   cursor: pointer;
 }
 
+.bulle-information-svg { margin-top: -14px; }
+
 .bulle-information-svg:hover,
 .tableau-de-board-svg:hover { fill: #850385; }
-
-.bulle-information-svg { margin-top: -14px; }
 
 /* Déclencheur de la modale d'information sur les tags.
    Bouton transparent : le SVG portait le clic mais n'était pas focusable au clavier. */

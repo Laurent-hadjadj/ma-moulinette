@@ -9,6 +9,9 @@
  *  https://www.gnu.org/licenses/agpl-3.0.html
  */
 
+/** Littéral réutilisé dans tout le fichier (SonarQube javascript:S1192) */
+const SELECTOR_MESSAGE_BOX = '#message-box';
+
 // Fonction pour échapper les caractères spéciaux HTML
 export const escapeHtml = function(text) {
     return $('<div>').text(text).html();
@@ -106,7 +109,7 @@ const formatErrorDetails = function(details) {
   */
 export function prepareTechnicalDetails(traceCandidate) {
         // Si traceCandidate est null ou undefined, retourne une chaîne vide
-        if (traceCandidate == null) return '';
+        if (traceCandidate == null) { return ''; }
 
         // Si traceCandidate est une chaîne, retourne-la telle quelle
         if (typeof traceCandidate === 'string') {
@@ -143,7 +146,7 @@ export function prepareTechnicalDetails(traceCandidate) {
                         let out = data.detail || data.title || traceCandidate.message || 'Erreur inconnue.';
                         if (Array.isArray(data.trace)) {
                                 out += '\n\n' + data.trace.map(t => {
-                                        if (t.file && t.line) return `${t.file}:${t.line}`;
+                                        if (t.file && t.line) { return `${t.file}:${t.line}`; }
                                         return JSON.stringify(t);
                                 }).join('\n');
                         }
@@ -172,7 +175,7 @@ export function prepareTechnicalDetails(traceCandidate) {
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 export const showMessage = function(type, message, technicalDetails = null) {
-    const messageElement = $('#message-box');
+    const messageElement = $(SELECTOR_MESSAGE_BOX);
     const textElement = $('#message-text');
     const buttonElement = $('#message-button-close');
 
@@ -211,7 +214,7 @@ export const showMessage = function(type, message, technicalDetails = null) {
 
     // Message principal
     const role = (finalType === 'alert' || finalType === 'error' || finalType === 'critical') ? 'alert' : 'status';
-    $('#message-box').attr('role', role);
+    $(SELECTOR_MESSAGE_BOX).attr('role', role);
     let html = `<span class="message-icon" aria-hidden="true">${icon}</span> ${message}`;
 
     let cleanedDetails = null;
@@ -248,7 +251,7 @@ export const showMessage = function(type, message, technicalDetails = null) {
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 export const hideMessage = function() {
-    const messageElement = $('#message-box');
+    const messageElement = $(SELECTOR_MESSAGE_BOX);
     messageElement.addClass('hide');
     //'messageElement.css('display', 'none');
 }

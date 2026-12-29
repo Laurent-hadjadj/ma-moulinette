@@ -245,11 +245,16 @@ class DemoPreparerCommand extends Command
             if (!$collecteOk || $etatCleanCode === self::FAILED || $historiqueOk === false) {
                 ++$erreurs;
             }
+            if ($historiqueOk === null) {
+                $historiqueLabel = '-';
+            } else {
+                $historiqueLabel = $historiqueOk ? 'OK' : self::FAILED;
+            }
             $lignes[] = [
                 $cle,
                 $etatCollecte ?? self::FAILED,
                 $etatCleanCode ?? '-',
-                $historiqueOk === null ? '-' : ($historiqueOk ? 'OK' : self::FAILED),
+                $historiqueLabel,
                 (string) $this->compterHistorique($cle),
             ];
         }

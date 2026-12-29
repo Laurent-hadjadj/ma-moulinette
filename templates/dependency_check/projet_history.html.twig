@@ -137,12 +137,12 @@ https://github.com/Laurent-hadjadj/ma-moulinette
             </div>
         </form>
 
-        {# MODIF 2026-12-23 : légende de la colonne "Socle" (pastille carrée pastel par type de socle/archétype) (cf. SocleAffichageBuilder), limitée aux 8 socles les plus fréquents dans l'historique affiché. #}
+        {# Légende de la colonne "Socle" (pastille carrée pastel par type de socle/archétype) (cf. SocleAffichageBuilder), limitée aux 8 socles les plus fréquents dans l'historique affiché. #}
         {% if socle_legend|default([])|length > 0 %}
         <div class="grid-x grid-margin-x margin-bottom-1" aria-label="Légende des socles">
             {% for item in socle_legend %}
             <div class="cell small-12 medium-6">
-                <span class="socle-pastille" style="background-color: {{ item.color }};" aria-hidden="true"></span>
+                <span class="socle-pastille socle-color-{{ item.colorIndex }}" aria-hidden="true"></span>
                 <span class="open-sans">{{ item.label }}</span>
             </div>
             {% endfor %}
@@ -179,7 +179,7 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                             {% if socle is null %}
                             <span class="projet-key">–</span>
                             {% else %}
-                            <span class="socle-pastille" style="background-color: {{ socle.color }};" title="{{ socle.version_full }}" aria-hidden="true"></span>
+                            <span class="socle-pastille socle-color-{{ socle.colorIndex ?? 'default' }}" title="{{ socle.version_full }}" aria-hidden="true"></span>
                             {{ socle.version_simple }}
                             {% endif %}
                         </td>

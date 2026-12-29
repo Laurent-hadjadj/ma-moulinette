@@ -23,7 +23,7 @@ import '../../../styles/mon-application/semgrep.css';
 
 /** Intégration de jQuery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';

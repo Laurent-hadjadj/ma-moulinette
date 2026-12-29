@@ -474,7 +474,8 @@ class PdfExportService
     /**
      * Génère un sous-PDF DomPDF a partir d'un template Twig + une orientation.
      * Pas de footer (sera ajoute après la fusion FPDI pour avoir une numérotation
-     * de pages continue).
+     * de pages continue). Partagée par renderDcSubPdf/renderNpmAuditSubPdf/renderSemgrepSubPdf,
+     * identiques à l'exception du template appelant.
      *
      * @param array<string, mixed> $data
      *
@@ -483,7 +484,7 @@ class PdfExportService
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
      */
-    private function renderDcSubPdf(string $template, array $data, string $orientation): string
+    private function renderSubPdf(string $template, array $data, string $orientation): string
     {
         $options = new Options();
         $options->set('defaultFont', self::$police);
@@ -502,6 +503,19 @@ class PdfExportService
         $dompdf->render();
 
         return $dompdf->output();
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return string
+     *
+     * @author     Laurent HADJADJ <laurent_h@me.com>
+     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 or later (AGPL-3.0-or-later).
+     */
+    private function renderDcSubPdf(string $template, array $data, string $orientation): string
+    {
+        return $this->renderSubPdf($template, $data, $orientation);
     }
 
     /**
@@ -967,10 +981,6 @@ class PdfExportService
     }
 
     /**
-     * Génère un sous-PDF Dompdf a partir d'un template Twig + une orientation. Pas de
-     * footer (ajouté après la fusion FPDI pour une numérotation de pages continue) —
-     * même pattern que renderDcSubPdf.
-     *
      * @param string $template
      * @param array<string, mixed> $data
      * @param string $orientation
@@ -982,23 +992,7 @@ class PdfExportService
      */
     private function renderNpmAuditSubPdf(string $template, array $data, string $orientation): string
     {
-        $options = new Options();
-        $options->set('defaultFont', self::$police);
-        $options->set('isHtml5ParserEnabled', true);
-        $options->set('isRemoteEnabled', true);
-
-        $dompdf = new Dompdf($options);
-
-        $html = $this->twig->render($template, [
-            'data'       => $data,
-            'logoBase64' => $this->logoBase64(),
-        ]);
-
-        $dompdf->loadHtml($html);
-        $dompdf->setPaper('A4', $orientation);
-        $dompdf->render();
-
-        return $dompdf->output();
+        return $this->renderSubPdf($template, $data, $orientation);
     }
 
     /**
@@ -1212,10 +1206,6 @@ class PdfExportService
     }
 
     /**
-     * Génère un sous-PDF Dompdf à partir d'un template Twig + une orientation — même
-     * pattern que renderNpmAuditSubPdf (pas de footer, ajouté après la fusion FPDI pour une
-     * numérotation de pages continue).
-     *
      * @param array<string, mixed> $data
      *
      * @author     Laurent HADJADJ <laurent_h@me.com>
@@ -1223,23 +1213,7 @@ class PdfExportService
      */
     private function renderSemgrepSubPdf(string $template, array $data, string $orientation): string
     {
-        $options = new Options();
-        $options->set('defaultFont', self::$police);
-        $options->set('isHtml5ParserEnabled', true);
-        $options->set('isRemoteEnabled', true);
-
-        $dompdf = new Dompdf($options);
-
-        $html = $this->twig->render($template, [
-            'data'       => $data,
-            'logoBase64' => $this->logoBase64(),
-        ]);
-
-        $dompdf->loadHtml($html);
-        $dompdf->setPaper('A4', $orientation);
-        $dompdf->render();
-
-        return $dompdf->output();
+        return $this->renderSubPdf($template, $data, $orientation);
     }
 
     /**

@@ -18,7 +18,7 @@ import '../../../styles/mon-application/actuator.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -29,7 +29,7 @@ import '../../auth/details.js';
 
 /* Confirmation avant suppression définitive d'une fiche Actuator */
 $('.js-form-supprimer-actuator').on('submit', function (e) {
-    if (!window.confirm('Supprimer définitivement cette fiche Actuator ?')) {
+    if (!globalThis.confirm('Supprimer définitivement cette fiche Actuator ?')) {
         e.preventDefault();
     }
 });

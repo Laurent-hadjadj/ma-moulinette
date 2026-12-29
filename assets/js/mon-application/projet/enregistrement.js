@@ -212,28 +212,18 @@ export const enregistrement = async function (maven_key) {
   const violations = t11.dataset.violations;
 
   /** On récupère les informations sur la dette technique et les anomalies. */
-  /* Dette technique */
+  /* Dette technique, avec répartition par portée SonarQube (MAIN/TEST) globale,
+   * posée par peinture.js sur le même élément. */
   const t12 = document.getElementById('js-dette');
-  const dette = t12.dataset.detteMinute;
-  /* MODIF 2026-10-06 : répartition par portée SonarQube (MAIN/TEST) globale,
-   * posée par peinture.js sur le même élément que detteMinute. */
-  const scopeMain = t12.dataset.scopeMain;
-  const scopeTest = t12.dataset.scopeTest;
+  const { detteMinute: dette, scopeMain, scopeTest } = t12.dataset;
 
-  /* Nombre d'anomalie par type */
+  /* Nombre d'anomalie par type, avec répartition par portée SonarQube (MAIN/TEST) par catégorie. */
   const t13 = document.getElementById('js-nombre-bug-total');
   const t14 = document.getElementById('js-nombre-vulnerability');
   const t15 = document.getElementById('js-nombre-mauvaise-pratique');
-  const nombreBug = t13.dataset.nombreBug;
-  const nombreVulnerability = t14.dataset.nombreVulnerability;
-  const nombreCodeSmell = t15.dataset.nombreCodeSmell;
-  /* MODIF 2026-10-06 : répartition par portée SonarQube (MAIN/TEST) par catégorie. */
-  const bugScopeMain = t13.dataset.bugScopeMain;
-  const bugScopeTest = t13.dataset.bugScopeTest;
-  const vulnerabilityScopeMain = t14.dataset.vulnerabilityScopeMain;
-  const vulnerabilityScopeTest = t14.dataset.vulnerabilityScopeTest;
-  const codeSmellScopeMain = t15.dataset.codeSmellScopeMain;
-  const codeSmellScopeTest = t15.dataset.codeSmellScopeTest;
+  const { nombreBug, bugScopeMain, bugScopeTest } = t13.dataset;
+  const { nombreVulnerability, vulnerabilityScopeMain, vulnerabilityScopeTest } = t14.dataset;
+  const { nombreCodeSmell, codeSmellScopeMain, codeSmellScopeTest } = t15.dataset;
 
   /* répartition des anomalies par module */
   const t16 = document.getElementById('js-nombre-frontend');
@@ -331,7 +321,7 @@ export const enregistrement = async function (maven_key) {
    *  aux clés SonarQube dans le payload PUT. */
   const data =
   {
-    ...window.peintureData,
+    ...globalThis.peintureData,
     maven_key, 'project_name': project_name, 'analyse_key': analyseKey,
     'version_release': versionRelease, 'version_snapshot': versionSnapshot,
     'version_autre': versionAutre, version, 'date_version': dateVersion,

@@ -32,7 +32,7 @@ import '../../../styles/mon-application/zap.css';
 
 /** Integration de jQuery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  (data.lanes || []).forEach((lane) => {
+  (data.lanes || []).forEach(lane => {
     buildCategoryCharts(lane.index, lane.categories || []);
     buildHistoryChart(lane.index, lane.history || []);
   });
@@ -89,13 +89,13 @@ document.addEventListener('DOMContentLoaded', () => {
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 const buildCategoryCharts = function(laneIndex, categories) {
-  categories.forEach((dataset) => {
+  categories.forEach(dataset => {
     const ctx = document.getElementById(`zap-chart-categories-${laneIndex}-${dataset.referential}`);
     if (!ctx) { return; }
 
-    const labels = dataset.categories.map((c) => `A${c.n}`);
-    const values = dataset.categories.map((c) => c.count);
-    const fullLabels = dataset.categories.map((c) => `A${c.n} - ${c.label}`);
+    const labels = dataset.categories.map(c => `A${c.n}`);
+    const values = dataset.categories.map(c => c.count);
+    const fullLabels = dataset.categories.map(c => `A${c.n} - ${c.label}`);
 
     new Chart(ctx, {
       type: 'bar',
@@ -116,7 +116,7 @@ const buildCategoryCharts = function(laneIndex, categories) {
           title: { display: true, text: `Alertes par catégorie — OWASP ${dataset.referential}` },
           tooltip: {
             callbacks: {
-              title: (items) => fullLabels[items[0].dataIndex],
+              title: items => fullLabels[items[0].dataIndex],
             },
           },
         },
@@ -148,16 +148,16 @@ const buildHistoryChart = function(laneIndex, history) {
     return;
   }
 
-  const labels = history.map((r) => r.date);
+  const labels = history.map(r => r.date);
   new Chart(ctx, {
     type: 'line',
     data: {
       labels: labels,
       datasets: [
-        { label: 'HIGH',          data: history.map((r) => r.high),          borderColor: RISK_COLORS.high,          backgroundColor: RISK_COLORS.high,          tension: 0.2 },
-        { label: 'MEDIUM',        data: history.map((r) => r.medium),        borderColor: RISK_COLORS.medium,        backgroundColor: RISK_COLORS.medium,        tension: 0.2 },
-        { label: 'LOW',           data: history.map((r) => r.low),           borderColor: RISK_COLORS.low,           backgroundColor: RISK_COLORS.low,           tension: 0.2 },
-        { label: 'INFORMATIONAL', data: history.map((r) => r.informational), borderColor: RISK_COLORS.informational, backgroundColor: RISK_COLORS.informational, tension: 0.2 },
+        { label: 'HIGH',          data: history.map(r => r.high),          borderColor: RISK_COLORS.high,          backgroundColor: RISK_COLORS.high,          tension: 0.2 },
+        { label: 'MEDIUM',        data: history.map(r => r.medium),        borderColor: RISK_COLORS.medium,        backgroundColor: RISK_COLORS.medium,        tension: 0.2 },
+        { label: 'LOW',           data: history.map(r => r.low),           borderColor: RISK_COLORS.low,           backgroundColor: RISK_COLORS.low,           tension: 0.2 },
+        { label: 'INFORMATIONAL', data: history.map(r => r.informational), borderColor: RISK_COLORS.informational, backgroundColor: RISK_COLORS.informational, tension: 0.2 },
       ],
     },
     options: {

@@ -18,7 +18,7 @@ import '../../../styles/mon-application/admin-log.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -35,6 +35,9 @@ import { http_200, content_type } from '../../common/constante.js';
 
 /** On importe le gestionnaire de message */
 import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper.js';
+
+/** Littéral réutilisé dans tout le fichier (SonarQube javascript:S1192) */
+const SELECTOR_LOGS_LOADING = '#logs-loading';
 
 // Appliquer les filtres sélectionnés
     $('#bouton-apply-filters').on('click', function () {
@@ -96,8 +99,8 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     const formatSize = function(bytes) {
-        if (bytes < 1024) return bytes + ' B';
-        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+        if (bytes < 1024) { return bytes + ' B'; }
+        if (bytes < 1048576) { return (bytes / 1024).toFixed(1) + ' KB'; }
         return (bytes / 1048576).toFixed(2) + ' MB';
     }
 
@@ -124,7 +127,7 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
                 }
         };
 
-        $('#logs-loading').removeClass('hide');
+        $(SELECTOR_LOGS_LOADING).removeClass('hide');
 
         try {
             const t = await $.ajax(options);
@@ -134,14 +137,14 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
                 const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
                 const message = t.message || t.error || "Une erreur inconnue est survenue (Erreur 500).";
                 showMessage(t.type || 'error', message, trace);
-                $('#logs-loading').addClass('hide');
+                $(SELECTOR_LOGS_LOADING).addClass('hide');
                 return;
             }
 
             const tbody = $('#logs-table tbody');
             tbody.empty();
 
-            $('#logs-loading').addClass('hide');
+            $(SELECTOR_LOGS_LOADING).addClass('hide');
 
             if (!t.count) {
                 tbody.append(`
@@ -175,7 +178,7 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
                 `);
             });
         } catch (error) {
-            $('#logs-loading').addClass('hide');
+            $(SELECTOR_LOGS_LOADING).addClass('hide');
             // Gestion d'erreurs génériques
             const trace = prepareTechnicalDetails(error);
             const message = `Une erreur inattendue a interrompu l'affichage des journaux (Erreur 500).`;
@@ -229,7 +232,7 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
                 xhrFields: {
                         responseType: 'blob' // Pour gérer le téléchargement du fichier
                 },
-                success: function(data, textStatus, jqXHR) {
+                success: function(data, _textStatus, jqXHR) {
                         const contentType = jqXHR.getResponseHeader('Content-Type') || '';
 
                         // Le serveur répond toujours en HTTP 200 (code métier dans le corps
@@ -250,16 +253,16 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
 
                         // Créer un lien de téléchargement pour le blob reçu
                         const blob = new Blob([data]);
-                        const url = window.URL.createObjectURL(blob);
+                        const url = globalThis.URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
                         a.download = 'logs_selectionnes.zip'; // Nom du fichier téléchargé
                         document.body.appendChild(a);
                         a.click();
-                        window.URL.revokeObjectURL(url);
+                        globalThis.URL.revokeObjectURL(url);
                         a.remove();
                 },
-                error: function(xhr, status, error) {
+                error: function(xhr, _status, error) {
 						// Gérer les erreurs (y compris les erreurs 401/403)
 						if (xhr.status === 401 || xhr.status === 403) {
 								showMessage('error', 'Accès refusé. Veuillez vous reconnecter.');
@@ -271,4 +274,4 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
     }
 
     // Chargement initial des logs
-    loadLogs();
+    void loadLogs();

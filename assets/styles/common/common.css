@@ -972,12 +972,11 @@ body {
 }
 
 .source-link:hover, .source-link:active, .source-link:focus-within {
-  transition: all 0.25s ease-in;
+  transition: color 0.25s ease-in, border-radius 0.25s ease-in, background-color 0.25s ease-in, border-color 0.25s ease-in;
   color: #bf1722;
   border-radius: 4px;
-  /* MODIF 30/10/2026 : BUG CORRIGÉ (Sonar) — !important retiré, `.source-link`
-   * (règle de base juste au-dessus) ne définit aucun `background-color` à
-   * surcharger, rien ne l'imposait ici. */
+  /* Pas de !important nécessaire : la règle de base .source-link ne définit
+   * ni background-color ni border-color, rien à surcharger ici. */
   background-color: #ffc;
   border-color: #ffc;
   padding: 1px 2px;
@@ -1385,14 +1384,14 @@ input:checked ~ .switch-paddle-identifiant { background-color: #00445b; }
 .responsive-card-table td { border: 1px solid #0a0a0a; }
 
 @media screen and (max-width: 640px) {
+  .responsive-card-table tr {
+    border: 1px solid #0a0a0a;
+    display: block;
+  }
   .responsive-card-table thead tr {
     position: absolute;
     top: -9999em;
     left: -9999em;
-  }
-  .responsive-card-table tr {
-    border: 1px solid #0a0a0a;
-    display: block;
   }
   .responsive-card-table tr + tr { margin-top: 1.5rem; }
   .responsive-card-table td {

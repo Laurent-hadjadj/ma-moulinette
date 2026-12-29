@@ -18,7 +18,7 @@ import '../../../styles/mon-application/statistique-utilisateur.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -50,7 +50,7 @@ Chart.register(ChartDataLabels);
  */
 const darkenColor = function(rgba, factor = 0.6) {
     const match = rgba.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-    if (!match) return rgba;
+    if (!match) { return rgba; }
     const [r, g, b] = match.slice(1).map(n => Math.max(0, Math.min(255, Math.floor(n * factor))));
     return `rgba(${r}, ${g}, ${b}, 1)`;
 }
@@ -124,18 +124,18 @@ const generateChart = function({
 
     // Cas sans données : on affiche le message HTML
     if (hasNoData || !hasDatasetData) {
-        if (canvas) canvas.style.display = 'none';
-        if (emptyMessage) emptyMessage.style.display = 'flex';
+        if (canvas) { canvas.style.display = 'none'; }
+        if (emptyMessage) { emptyMessage.style.display = 'flex'; }
         return;
     }
 
     // Cas avec données : on cache le message HTML
-    if (canvas) canvas.style.display = 'block';
-    if (emptyMessage) emptyMessage.style.display = 'none';
+    if (canvas) { canvas.style.display = 'block'; }
+    if (emptyMessage) { emptyMessage.style.display = 'none'; }
 
     // Détruit l'ancien graphique si existant
     const oldChart = Chart.getChart(canvasId);
-    if (oldChart) oldChart.destroy();
+    if (oldChart) { oldChart.destroy(); }
 
     const config = {
         type: type,
@@ -230,7 +230,7 @@ generateChart({
         maintainAspectRatio: false,
         plugins: {
             datalabels: {
-                formatter: (value) => value.y,
+                formatter: value => value.y,
                 align: 'top',
                 anchor: 'end'
             }
@@ -258,7 +258,7 @@ generateChart({
         maintainAspectRatio: false,
         plugins: {
             datalabels: {
-                formatter: (value) => value.y,
+                formatter: value => value.y,
                 align: 'top',
                 anchor: 'end'
             }

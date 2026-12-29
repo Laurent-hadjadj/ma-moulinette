@@ -18,7 +18,7 @@ import '../../styles/auth/login.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -113,7 +113,7 @@ const groupeOtpReenrolement = '#reenrolement-code-otp';
 if (document.querySelector(groupeOtpReenrolement)) {
   cablerGroupeOtp(groupeOtpReenrolement);
 
-  (async function demarrerReenrolement() {
+  void (async function demarrerReenrolement() {
     const options = {
       url: serveur() + `/api/secure/mfa/demarrer`,
       method: 'POST',
@@ -159,7 +159,7 @@ if (document.querySelector(groupeOtpReenrolement)) {
         $('#reenrolement-message').html(t.message);
         return;
       }
-      window.location.href = serveur() + '/accueil';
+      globalThis.location.href = serveur() + '/accueil';
     } catch (error) {
       const trace = prepareTechnicalDetails(error);
       showMessage('critical', "Une erreur critique inconnue est survenue (Erreur 500).", trace);

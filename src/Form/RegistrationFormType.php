@@ -157,7 +157,8 @@ class RegistrationFormType extends AbstractType
             ])
             /** On ajoute le champ avatar mais on ne l'affiche pas */
             ->add('avatar', HiddenType::class, [
-                'mapped' => false, // Le champ n'est pas lié à l'entité
+                // Le champ n'est pas lié à l'entité
+                'mapped' => false,
                 'required' => false,
             ]);
     }

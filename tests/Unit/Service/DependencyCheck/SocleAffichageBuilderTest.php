@@ -19,9 +19,7 @@ use App\Service\DependencyCheck\SocleAffichageBuilder;
 use PHPUnit\Framework\TestCase;
 
 /**
- * MODIF 2026-12-23 : tests Unit pour SocleAffichageBuilder, extrait de
- * StatistiqueController::buildSocleAffichage() pour être réutilisé par la page
- * Historique Dependency-Check. Fonction statique pure, 0 dépendance / 0 mock nécessaire.
+ * Fonction statique pure, 0 dépendance / 0 mock nécessaire.
  */
 class SocleAffichageBuilderTest extends TestCase
 {
@@ -34,7 +32,9 @@ class SocleAffichageBuilderTest extends TestCase
 
         $this->assertCount(1, $result['legend']);
         $this->assertSame('fr.ma-moulinette:socle', $result['legend'][0]['label']);
+        $this->assertSame(0, $result['legend'][0]['colorIndex']);
         $this->assertSame($result['parCle']['a']['color'], $result['parCle']['b']['color']);
+        $this->assertSame($result['parCle']['a']['colorIndex'], $result['parCle']['b']['colorIndex']);
         $this->assertSame('4.2.2', $result['parCle']['a']['version_simple']);
         $this->assertSame('4.3.0', $result['parCle']['b']['version_simple']);
         $this->assertSame('4.2.2-RELEASE', $result['parCle']['a']['version_full']);
@@ -68,6 +68,8 @@ class SocleAffichageBuilderTest extends TestCase
         $this->assertCount(8, $result['legend']);
         $this->assertSame('#CBD2D9', $result['parCle']['socle8-0']['color']);
         $this->assertNotSame('#CBD2D9', $result['parCle']['socle0-0']['color']);
+        $this->assertNull($result['parCle']['socle8-0']['colorIndex']);
+        $this->assertSame(0, $result['parCle']['socle0-0']['colorIndex']);
     }
 
     public function testBuildReturnsEmptyLegendAndMapForEmptyInput(): void

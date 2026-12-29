@@ -111,8 +111,9 @@ class BatchCollecteLoggerController extends AbstractController
     ): ?array {
         // level depuis `rule` : "track-logger-method:track-<level>-method"
         $rule = (string) ($issue['rule'] ?? '');
-        if (preg_match('/track-(\w+)-method$/', $rule, $m) !== 1) {
-            return null; // rule malformee, on skip
+        if (preg_match('/track-(\w+)-method$/u', $rule, $m) !== 1) {
+            // rule malformee, on skip
+            return null;
         }
         $level = strtolower($m[1]);
 
@@ -120,7 +121,7 @@ class BatchCollecteLoggerController extends AbstractController
         // En v1, le message n'a pas de [...] -> framework = null (insertion quand meme).
         $framework = null;
         $message = (string) ($issue['message'] ?? '');
-        if (preg_match('/\[([^\]]+)\]\s*$/', $message, $m) === 1) {
+        if (preg_match('/\[([^\]]+)\]\s*$/u', $message, $m) === 1) {
             $framework = trim($m[1]);
         }
 
@@ -129,17 +130,23 @@ class BatchCollecteLoggerController extends AbstractController
         $component = (string) ($issue['component'] ?? '');
         $parts = explode(':', $component, 3);
         if (count($parts) !== 3 || $parts[2] === '') {
-            return null; // pas de file_path identifiable, on skip (NOT NULL)
+            // pas de file_path identifiable, on skip (NOT NULL)
+            return null;
         }
         $filePath  = $parts[2];
         $fileName  = basename($filePath);
-        $className = pathinfo($fileName, PATHINFO_FILENAME); // ex: ApplicationExceptionHandler.java -> ApplicationExceptionHandler
+        // ex: ApplicationExceptionHandler.java -> ApplicationExceptionHandler
+        $className = pathinfo($fileName, PATHINFO_FILENAME);
 
         // `line` est absent (jamais null, absent de la clé) sur certaines issues ;
         // la ligne reste exposée via `textRange.startLine`, repli avant d'abandonner.
-        $lineNumber = isset($issue['line'])
-            ? (int) $issue['line']
-            : (isset($issue['textRange']['startLine']) ? (int) $issue['textRange']['startLine'] : null);
+        if (isset($issue['line'])) {
+            $lineNumber = (int) $issue['line'];
+        } elseif (isset($issue['textRange']['startLine'])) {
+            $lineNumber = (int) $issue['textRange']['startLine'];
+        } else {
+            $lineNumber = null;
+        }
         $sonarIssueKey = isset($issue['key']) ? (string) $issue['key'] : null;
 
         return [

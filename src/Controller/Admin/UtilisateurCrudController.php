@@ -425,7 +425,8 @@ class UtilisateurCrudController extends AbstractCrudController
 
         $roles = $this->roleManager->normalize(
             $entityInstance->getRoles(),
-            [], // nouvel utilisateur = pas d'ancien rôle
+            // nouvel utilisateur = pas d'ancien rôle
+            [],
             $entityInstance,
             $this->appUser()
         );

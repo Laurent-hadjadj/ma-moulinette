@@ -573,7 +573,8 @@ class DcCveRepository extends ServiceEntityRepository
      */
     public function findCommonCvesForScans(array $scanIds): array
     {
-        $scanIds = array_values($scanIds); // reindex pour list strict
+        // reindex pour list strict
+        $scanIds = array_values($scanIds);
         if (count($scanIds) < 2) {
             return ['code' => 200, 'liste' => [], 'erreur' => ''];
         }

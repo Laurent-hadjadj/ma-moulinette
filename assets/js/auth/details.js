@@ -11,7 +11,7 @@
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 /** On importe les constantes */
 import { http_200, http_400, http_422, http_500, un, content_type } from '../common/constante.js';
@@ -28,15 +28,28 @@ import { modalSafe } from '../common/safeModal.js';
 /** Saisie du code à 6 chiffres (cases OTP) - partagé avec la page de challenge /2fa. */
 import { otpValeur, otpReinitialiser, cablerGroupeOtp } from './otp.js';
 
+const SELECTEUR_JS_RESET_PASSWORD = '#js-reset-password';
+const SELECTEUR_MISE_A_JOUR_MESSAGE = '#mise-a-jour-message';
+const MESSAGE_ERREUR_CRITIQUE_500 = "Une erreur critique inconnue est survenue (Erreur 500).";
+const SELECTEUR_MES_AVATARS = '#mes-avatars';
+const SELECTEUR_MODAL_INFORMATION_UTILISATEUR = '#modal-information-utilisateur';
+const SELECTEUR_THUMBNAIL = '.thumbnail';
+const SELECTEUR_MFA_CODE_CONFIRMATION = '#mfa-code-confirmation';
+const SELECTEUR_MFA_DESACTIVER_CODE = '#mfa-desactiver-code';
+const SELECTEUR_MODAL_MFA = '#modal-mfa';
+const DATA_MFA_ENABLED = 'mfa-enabled';
+const SELECTEUR_MFA_MESSAGE = '#mfa-message';
+const SELECTEUR_BOUTON_OUVRIR_MFA = '#bouton-ouvrir-mfa';
+
 // Initialisation de l'état du switch à l'ouverture
-const mon_switch_password = $('#js-reset-password');
+const mon_switch_password = $(SELECTEUR_JS_RESET_PASSWORD);
 const $r = document.getElementById('js-reset-password');
 const init = $r.dataset.resetPassword;
 
 if (init >= un) {
-  const $r = $('#js-reset-password');
-  $r.prop('checked', true);
-  $r.attr('aria-checked', 'true');
+  const $rSwitch = $(SELECTEUR_JS_RESET_PASSWORD);
+  $rSwitch.prop('checked', true);
+  $rSwitch.attr('aria-checked', 'true');
 }
 /**
  * description
@@ -49,13 +62,13 @@ if (init >= un) {
  *
  * @type {"#js-reset-password"}
  */
-$('#js-reset-password').on('click', async function () {
+$(SELECTEUR_JS_RESET_PASSWORD).on('click', async function () {
   let data = {}, reset_password = 0;
 
   /** On efface les messages */
-  $('#mise-a-jour-message').html('');
+  $(SELECTEUR_MISE_A_JOUR_MESSAGE).html('');
 
-  const oui_non = $('#js-reset-password').is(':checked');
+  const oui_non = $(SELECTEUR_JS_RESET_PASSWORD).is(':checked');
 
   // Mise à jour de l'attribut aria-checked
   mon_switch_password.attr('aria-checked', oui_non ? 'true' : 'false');
@@ -83,7 +96,7 @@ $('#js-reset-password').on('click', async function () {
   try {
     const t = await $.ajax(options);
     if (Number(t.code) === http_400 || Number(t.code) === http_500){
-        $('#mise-a-jour-message').html(t.message)
+        $(SELECTEUR_MISE_A_JOUR_MESSAGE).html(t.message)
         return;
       }
       const r = document.getElementById('js-reset-password');
@@ -91,13 +104,13 @@ $('#js-reset-password').on('click', async function () {
 
       const message = '<span class="open-sans color-rouge">📌Vous devez vous reconnecter pour changer votre mot de passe.</span>';
       if (reset_password===1) {
-        $('#mise-a-jour-message').html(message);
+        $(SELECTEUR_MISE_A_JOUR_MESSAGE).html(message);
       } else {
-        $('#mise-a-jour-message').html('');
+        $(SELECTEUR_MISE_A_JOUR_MESSAGE).html('');
       }
     } catch(error) {
     const trace = prepareTechnicalDetails(error);
-    const message = "Une erreur critique inconnue est survenue (Erreur 500).";
+    const message = MESSAGE_ERREUR_CRITIQUE_500;
     showMessage('critical', message, trace);
   }
 });
@@ -139,13 +152,13 @@ const changeMe = async function(avatar){
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      modalSafe.close('#mes-avatars');
-      modalSafe.open('#modal-information-utilisateur');
+      modalSafe.close(SELECTEUR_MES_AVATARS);
+      modalSafe.open(SELECTEUR_MODAL_INFORMATION_UTILISATEUR);
       return;
     }
     showMessage('info', t.message, null);
-    modalSafe.close('#mes-avatars');
-    modalSafe.open('#modal-information-utilisateur');
+    modalSafe.close(SELECTEUR_MES_AVATARS);
+    modalSafe.open(SELECTEUR_MODAL_INFORMATION_UTILISATEUR);
   } catch (error) {
     if (typeof error === 'object') {
       sessionStorage.setItem('ma_moulinette_error', `Erreur inattendue : ${JSON.stringify(error, null, 2)}`);
@@ -157,29 +170,29 @@ const changeMe = async function(avatar){
     const trace = prepareTechnicalDetails(error);
     const message = `Une erreur inattendue est survenue (Erreur 500).`;
     showMessage('critical', message, trace);
-    modalSafe.close('#mes-avatars');
-    modalSafe.open('#modal-information-utilisateur');
+    modalSafe.close(SELECTEUR_MES_AVATARS);
+    modalSafe.open(SELECTEUR_MODAL_INFORMATION_UTILISATEUR);
   }
 }
 
 /** On ouvre la modale des informations personnelles (icône ⚙️ du bandeau) */
 $('#bouton-ouvrir-information-utilisateur').on('click', function () {
-  modalSafe.open('#modal-information-utilisateur');
+  modalSafe.open(SELECTEUR_MODAL_INFORMATION_UTILISATEUR);
 });
 
 /** On ouvre la modale des avatars */
 $('#bouton-changer-avatar').on('click', function () {
-  modalSafe.open('#mes-avatars');
+  modalSafe.open(SELECTEUR_MES_AVATARS);
 });
 
 /** On ferme proprement la modale */
 $('#bouton-fermer-information-utilisateur').on('click', function () {
-  modalSafe.close('#modal-information-utilisateur');
+  modalSafe.close(SELECTEUR_MODAL_INFORMATION_UTILISATEUR);
 });
 
 /** On ferme la modale des avatars sans en choisir un */
 $('#bouton-fermer-mes-avatars').on('click', function () {
-  modalSafe.close('#mes-avatars');
+  modalSafe.close(SELECTEUR_MES_AVATARS);
 });
 
 /**
@@ -221,8 +234,8 @@ function chargerAvatarsGalerie(contenu, titre) {
         }
     };
 
-    images.forEach((image) => {
-        const source = image.getAttribute('data-src');
+    images.forEach(image => {
+        const source = image.dataset.src;
 
         if (!source) {
             terminerChargement();
@@ -233,7 +246,7 @@ function chargerAvatarsGalerie(contenu, titre) {
         image.addEventListener('error', terminerChargement, { once: true });
 
         image.src = source;
-        image.removeAttribute('data-src');
+        delete image.dataset.src;
 
         // Gère également les images servies immédiatement depuis le cache.
         if (image.complete) {
@@ -256,7 +269,7 @@ $('#ajouter-mes-avatars').on('click', '.accordion-title', function () {
     }
 });
 
-$('.thumbnail').on('click', function(){
+$(SELECTEUR_THUMBNAIL).on('click', function(){
   selectAvatar(this);
 });
 
@@ -278,7 +291,7 @@ const selectAvatar = function (el) {
   const src = $el.attr('src') || $el.attr('data-src');
   const assets = `${theme}/${image}`;
 
-  $('.thumbnail').removeClass('selected');
+  $(SELECTEUR_THUMBNAIL).removeClass('selected');
   $('.avatar-choice').attr('aria-pressed', 'false');
 
   $el.addClass('selected');
@@ -292,12 +305,12 @@ const selectAvatar = function (el) {
 
   $('#registration_form_avatar').val(assets);
 
-  changeMe(assets);
+  void changeMe(assets);
 };
 
 /** Activation clavier (Entrée / Espace) : un <img role="button"> n'active pas
  * nativement au clavier, contrairement à un vrai <button>. */
-$('.thumbnail').on('keydown', function(event){
+$(SELECTEUR_THUMBNAIL).on('keydown', function(event){
   if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
     event.preventDefault();
     selectAvatar(this);
@@ -306,27 +319,27 @@ $('.thumbnail').on('keydown', function(event){
 
 /** Double authentification (MFA) - non obligatoire, self-service. */
 
-cablerGroupeOtp('#mfa-code-confirmation');
-cablerGroupeOtp('#mfa-desactiver-code');
+cablerGroupeOtp(SELECTEUR_MFA_CODE_CONFIRMATION);
+cablerGroupeOtp(SELECTEUR_MFA_DESACTIVER_CODE);
 
 /** Remet la modale MFA dans l'état correspondant au statut actuel (activé/désactivé). */
 function afficherEtatMfa() {
-  const actif = $('#modal-mfa').data('mfa-enabled') == un;
+  const actif = $(SELECTEUR_MODAL_MFA).data(DATA_MFA_ENABLED) === un;
   $('#mfa-etat-actif').prop('hidden', !actif);
   $('#mfa-etat-inactif').prop('hidden', actif);
   $('#mfa-enrolement').prop('hidden', true);
-  otpReinitialiser('#mfa-code-confirmation');
-  otpReinitialiser('#mfa-desactiver-code');
-  $('#mfa-message').html('');
+  otpReinitialiser(SELECTEUR_MFA_CODE_CONFIRMATION);
+  otpReinitialiser(SELECTEUR_MFA_DESACTIVER_CODE);
+  $(SELECTEUR_MFA_MESSAGE).html('');
 }
 
-$('#bouton-ouvrir-mfa').on('click', function () {
+$(SELECTEUR_BOUTON_OUVRIR_MFA).on('click', function () {
   afficherEtatMfa();
-  modalSafe.open('#modal-mfa');
+  modalSafe.open(SELECTEUR_MODAL_MFA);
 });
 
 $('#bouton-fermer-mfa').on('click', function () {
-  modalSafe.close('#modal-mfa');
+  modalSafe.close(SELECTEUR_MODAL_MFA);
 });
 
 /** Génère le secret TOTP et affiche le QR code + la clé manuelle. */
@@ -345,22 +358,22 @@ $('#bouton-mfa-demarrer').on('click', async function () {
   try {
     const t = await $.ajax(options);
     if (Number(t.code) !== http_200) {
-      $('#mfa-message').html(t.message);
+      $(SELECTEUR_MFA_MESSAGE).html(t.message);
       return;
     }
     $('#mfa-qr-code').html(t.qr_svg);
     $('#mfa-cle-manuelle').text(t.secret);
     $('#mfa-enrolement').prop('hidden', false);
-    $('#mfa-message').html('');
+    $(SELECTEUR_MFA_MESSAGE).html('');
   } catch (error) {
     const trace = prepareTechnicalDetails(error);
-    showMessage('critical', "Une erreur critique inconnue est survenue (Erreur 500).", trace);
+    showMessage('critical', MESSAGE_ERREUR_CRITIQUE_500, trace);
   }
 });
 
 /** Confirme le code saisi et active le MFA si valide. */
 $('#bouton-mfa-confirmer').on('click', async function () {
-  const code = otpValeur('#mfa-code-confirmation');
+  const code = otpValeur(SELECTEUR_MFA_CODE_CONFIRMATION);
   const options = {
     url: serveur() + `/api/secure/mfa/confirmer`,
     method: 'POST',
@@ -376,22 +389,22 @@ $('#bouton-mfa-confirmer').on('click', async function () {
   try {
     const t = await $.ajax(options);
     if (Number(t.code) === http_400 || Number(t.code) === http_422 || Number(t.code) === http_500) {
-      $('#mfa-message').html(t.message);
+      $(SELECTEUR_MFA_MESSAGE).html(t.message);
       return;
     }
-    $('#modal-mfa').data('mfa-enabled', 1).attr('data-mfa-enabled', 1);
-    $('#bouton-ouvrir-mfa').html('<span aria-hidden="true">🔐</span> Double authentification (activée)');
+    $(SELECTEUR_MODAL_MFA).data(DATA_MFA_ENABLED, 1).attr('data-mfa-enabled', 1);
+    $(SELECTEUR_BOUTON_OUVRIR_MFA).html('<span aria-hidden="true">🔐</span> Double authentification (activée)');
     afficherEtatMfa();
     showMessage('info', "✅ La double authentification est activée.", null);
   } catch (error) {
     const trace = prepareTechnicalDetails(error);
-    showMessage('critical', "Une erreur critique inconnue est survenue (Erreur 500).", trace);
+    showMessage('critical', MESSAGE_ERREUR_CRITIQUE_500, trace);
   }
 });
 
 /** Désactive le MFA après confirmation par un code TOTP valide (jamais le mot de passe seul). */
 $('#bouton-mfa-desactiver').on('click', async function () {
-  const code = otpValeur('#mfa-desactiver-code');
+  const code = otpValeur(SELECTEUR_MFA_DESACTIVER_CODE);
   const options = {
     url: serveur() + `/api/secure/mfa/desactiver`,
     method: 'POST',
@@ -407,15 +420,15 @@ $('#bouton-mfa-desactiver').on('click', async function () {
   try {
     const t = await $.ajax(options);
     if (Number(t.code) === http_400 || Number(t.code) === http_422 || Number(t.code) === http_500) {
-      $('#mfa-message').html(t.message);
+      $(SELECTEUR_MFA_MESSAGE).html(t.message);
       return;
     }
-    $('#modal-mfa').data('mfa-enabled', 0).attr('data-mfa-enabled', 0);
-    $('#bouton-ouvrir-mfa').html('<span aria-hidden="true">🔐</span> Double authentification');
+    $(SELECTEUR_MODAL_MFA).data(DATA_MFA_ENABLED, 0).attr('data-mfa-enabled', 0);
+    $(SELECTEUR_BOUTON_OUVRIR_MFA).html('<span aria-hidden="true">🔐</span> Double authentification');
     afficherEtatMfa();
     showMessage('info', "✅ La double authentification est désactivée.", null);
   } catch (error) {
     const trace = prepareTechnicalDetails(error);
-    showMessage('critical', "Une erreur critique inconnue est survenue (Erreur 500).", trace);
+    showMessage('critical', MESSAGE_ERREUR_CRITIQUE_500, trace);
   }
 });

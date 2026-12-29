@@ -21,7 +21,7 @@
 
         {# === Page de garde === #}
         <div class="cover">
-            <img class="logo-cover" src="data:image/png;base64,{{ logoBase64 }}" alt="Logo">
+            <img class="logo-cover" src="data:image/png;base64,{{ logoBase64 }}" alt="Logo" width="219" height="70">
             <h1>Rapport OWASP<br>DependencyCheck</h1>
             <div class="subtitle">Analyse des vulnérabilités de dépendances</div>
 
@@ -48,7 +48,7 @@
         {# === Executive summary (nouvelle page) === #}
         <div class="page-break-before">
             <header class="header">
-                <img class="logo" src="data:image/png;base64,{{ logoBase64 }}" alt="Logo">
+                <img class="logo" src="data:image/png;base64,{{ logoBase64 }}" alt="Logo" width="109" height="35">
                 <div class="header-title">
                     <h2>Synthèse executive</h2>
                     <div class="subtitle">{{ project_label }}</div>
@@ -76,7 +76,7 @@
                 <tr>
                     <td class="label">Socle</td>
                     <td>
-                        <span class="socle-pastille" style="background-color: {{ data.socle_scan.color }};"></span>
+                        <span class="socle-pastille socle-color-{{ data.socle_scan.colorIndex ?? 'default' }}"></span>
                         {{ data.socle_scan.version_simple }} ({{ data.socle_scan.label }})
                     </td>
                 </tr>

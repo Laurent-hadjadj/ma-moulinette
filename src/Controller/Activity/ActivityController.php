@@ -149,7 +149,8 @@ class ActivityController extends AbstractController
         $render += $this->buildTableauxLocaux($activityRepos);
 
         $sonarUrl = $this->getParameter(self::$sonarUrl);
-        $url = rtrim(is_string($sonarUrl) ? $sonarUrl : '', '/'); // évite un double slash si SONAR_URL finit par "/"
+        // évite un double slash si SONAR_URL finit par "/"
+        $url = rtrim(is_string($sonarUrl) ? $sonarUrl : '', '/');
         $queryParams = ['ps' => 1];
         $result = $this->client->httpActivity("$url/api/ce/activity?" . http_build_query($queryParams));
 
@@ -230,7 +231,8 @@ class ActivityController extends AbstractController
             ]);
         }
 
-        for ($i = 0; $i < count($listeHistorique['liste']); $i++) {
+        $nombreLignes = count($listeHistorique['liste']);
+        for ($i = 0; $i < $nombreLignes; $i++) {
             $listeHistorique['liste'][$i]['max_time'] = gmdate('H:i:s', (int) $listeHistorique['liste'][$i]['max_time']);
         }
 

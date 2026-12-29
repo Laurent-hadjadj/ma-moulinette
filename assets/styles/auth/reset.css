@@ -144,7 +144,7 @@
 }
 
 /* Media Extra-Large 4k*/
-@media (120.025 <= width <= 160em) {
+@media (120.025em <= width <= 160em) {
   .video-dessin-anime {
     height: auto;
     width: 95%;
@@ -207,7 +207,7 @@
   padding: 0 0.25rem;
   position: absolute;
   top: 2rem;
-  transition: all 0.15s ease-in;
+  transition: opacity 0.15s ease-in, top 0.15s ease-in, z-index 0.15s ease-in;
   z-index: -1;
 }
 
@@ -215,14 +215,14 @@
   opacity: 1;
   top: -0.65rem;
   z-index: 1;
-  transition: all 0.15s ease-in;
+  transition: opacity 0.15s ease-in, top 0.15s ease-in, z-index 0.15s ease-in;
 }
 
 .floated-label-wrapper label.prenom {
   opacity: 1;
   top: -2.45rem;
   z-index: 1;
-  transition: all 0.15s ease-in;
+  transition: opacity 0.15s ease-in, top 0.15s ease-in, z-index 0.15s ease-in;
 }
 
 .container-check-password {

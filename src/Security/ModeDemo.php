@@ -53,8 +53,12 @@ final class ModeDemo
         '#^/zap(/rapport/pdf)?$#',
         '#^/activity(/rapport/pdf)?$#',
         '#^/(preferences|profil)$#',
-        '#^/statistiques(/projet|/dashboard|/ma-moulinette)?$#',
+        '#^/statistiques(/projet)?$#',
         '#^/api/public/healthcheck/status$#',
+        // Sondes de navigateur/outils (voir App\EventSubscriber\WellKnownSubscriber, qui répond 204) : sans effet si
+        // ce motif les laissait interdites, DemoModeSubscriber (priorité 100) les bloquerait avant que
+        // WellKnownSubscriber (priorité 10) n'ait la main.
+        '#^/\.well-known(/.*)?$#',
     ];
 
     /**

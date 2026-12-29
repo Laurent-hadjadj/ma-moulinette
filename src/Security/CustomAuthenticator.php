@@ -60,6 +60,9 @@ class CustomAuthenticator extends AbstractLoginFormAuthenticator
         private LoggerInterface $logger,
         private Ldap $ldap,
         private string $ldapUpnSuffix,
+        private string $ldapBindDn,
+        private string $ldapBindPassword,
+        private string $ldapBaseDn,
     ) {}
 
     /**
@@ -150,12 +153,12 @@ class CustomAuthenticator extends AbstractLoginFormAuthenticator
 
             // Bind technique pour recherche
             $this->ldap->bind(
-                $_ENV['LDAP_BIND_DN'] ?? '',
-                $_ENV['LDAP_BIND_PASSWORD'] ?? ''
+                $this->ldapBindDn,
+                $this->ldapBindPassword
             );
 
             $query = $this->ldap->query(
-                $_ENV['LDAP_BASE_DN'] ?? '',
+                $this->ldapBaseDn,
                 sprintf('(&(objectClass=user)(sAMAccountName=%s))', $login)
             );
 
@@ -165,7 +168,7 @@ class CustomAuthenticator extends AbstractLoginFormAuthenticator
                 $this->ldap->escape($courriel, '', Ldap::ESCAPE_FILTER)
             );
             $query = $this->ldap->query(
-                $_ENV['LDAP_BASE_DN'] ?? '',
+                $this->ldapBaseDn,
                 $filter
             );
             $result = $query->execute();
@@ -212,7 +215,8 @@ class CustomAuthenticator extends AbstractLoginFormAuthenticator
             $utilisateur->setGroupeUtilisateur('En attente');
             $preference = '{"statut":{"suivi_projet":false,"favori_projet":false,"favori_version":false}, "suivi_projet":[],"favori_projet":[],"favori_version":[]}';
             $utilisateur->setPreference(json_decode($preference, true));
-            $utilisateur->setActif(false); // non habilité
+            // non habilité
+            $utilisateur->setActif(false);
             $utilisateur->setResetPassword(false);
             $utilisateur->setPassword(
                 $this->passwordHasher->hashPassword($utilisateur, bin2hex(random_bytes(32)))

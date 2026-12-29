@@ -469,8 +469,10 @@ class DcScanRepository extends ServiceEntityRepository
             return [];
         }
 
-        $simple  = []; // [{artifact, version}, ...]
-        $grouped = []; // [{group, artifact, version}, ...]
+        // [{artifact, version}, ...]
+        $simple  = [];
+        // [{group, artifact, version}, ...]
+        $grouped = [];
         $seenKeys = [];
         foreach ($pairs as $p) {
             // `?? ''` défensif, idem findScansForTriplets — filtrage validé par les tests.

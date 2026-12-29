@@ -59,8 +59,10 @@ class VerifyHistoriqueCommand extends Command
         'date_enregistrement',
         'mode_collecte',
         'utilisateur_collecte',
-        'actuator_info',     // null si pas d'actuator remonté
-        'logger_breakdown',  // null si plugin v1.x
+        // null si pas d'actuator remonté
+        'actuator_info',
+        // null si plugin v1.x
+        'logger_breakdown',
         'date_modification',
     ];
 
@@ -158,8 +160,9 @@ class VerifyHistoriqueCommand extends Command
                 $isZero = ((float) $val) === 0.0;
             } elseif (str_contains($type, 'char') || $type === 'text') {
                 $isZero = $val === '' || $val === '0';
+            } else {
+                // Pour boolean / jsonb / timestamp, on ne signale pas le "zero".
             }
-            // Pour boolean / jsonb / timestamp, on ne signale pas le "zero".
 
             if ($isZero) {
                 $zeroCols[] = $col;

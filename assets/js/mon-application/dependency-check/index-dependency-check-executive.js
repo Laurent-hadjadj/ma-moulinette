@@ -25,14 +25,14 @@ import '../../../styles/mon-application/dependency-check.css';
 
 /** Intégration de jQuery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
 import 'motion-ui';
 
 import '../../common/foundation.js';
-import '../../common/messageHelper.js';
+import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper.js';
 import { modalSafe } from '../../common/safeModal.js';
 
 /** Chart.js + plugin datalabels (alignement avec les autres pages chart) */
@@ -85,8 +85,8 @@ const buildSeverityPie = function(counts) {
   const ctx = document.getElementById('dc-exec-severity-pie');
   if (!ctx) { return; }
   const labels = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'];
-  const values = labels.map((k) => counts[k] || 0);
-  const colors = labels.map((k) => SEVERITY_COLORS[k]);
+  const values = labels.map(k => counts[k] || 0);
+  const colors = labels.map(k => SEVERITY_COLORS[k]);
 
   new Chart(ctx, {
     type: 'pie',
@@ -102,7 +102,7 @@ const buildSeverityPie = function(counts) {
         datalabels: {
           color: '#fff',
           font: { weight: 'bold' },
-          formatter: (v) => (v > 0 ? v : ''),
+          formatter: v => (v > 0 ? v : ''),
         },
       },
     },
@@ -121,8 +121,8 @@ const buildSeverityPie = function(counts) {
 const buildFamilyBar = function(families) {
   const ctx = document.getElementById('dc-exec-family-bar');
   if (!ctx || !Array.isArray(families) || families.length === 0) { return; }
-  const labels = families.map((f) => f.family);
-  const values = families.map((f) => f.nb_cves);
+  const labels = families.map(f => f.family);
+  const values = families.map(f => f.nb_cves);
 
   new Chart(ctx, {
     type: 'bar',
@@ -159,8 +159,8 @@ const buildFamilyBar = function(families) {
 const buildCweRadar = function(cwes) {
   const ctx = document.getElementById('dc-exec-cwe-radar');
   if (!ctx || !Array.isArray(cwes) || cwes.length === 0) { return; }
-  const labels = cwes.map((c) => c.cwe);
-  const values = cwes.map((c) => c.nb);
+  const labels = cwes.map(c => c.cwe);
+  const values = cwes.map(c => c.nb);
 
   new Chart(ctx, {
     type: 'radar',
@@ -198,9 +198,9 @@ const buildCweRadar = function(cwes) {
 const  buildPriorityBar = function(cves) {
   const ctx = document.getElementById('dc-exec-priority-bar');
   if (!ctx || !Array.isArray(cves) || cves.length === 0) { return; }
-  const labels = cves.map((c) => c.cve_id);
-  const values = cves.map((c) => (c.cvss !== null && c.cvss !== undefined ? c.cvss : 0));
-  const colors = cves.map((c) => SEVERITY_COLORS[c.severity] || '#9aa3ad');
+  const labels = cves.map(c => c.cve_id);
+  const values = cves.map(c => (c.cvss !== null && c.cvss !== undefined ? c.cvss : 0));
+  const colors = cves.map(c => SEVERITY_COLORS[c.severity] || '#9aa3ad');
 
   new Chart(ctx, {
     type: 'bar',
@@ -222,7 +222,7 @@ const  buildPriorityBar = function(cves) {
           anchor: 'end',
           align: 'right',
           color: '#333',
-          formatter: (v) => (v > 0 ? v : ''),
+          formatter: v => (v > 0 ? v : ''),
         },
       },
       scales: { x: { beginAtZero: true, max: 10, ticks: { precision: 1 } } },

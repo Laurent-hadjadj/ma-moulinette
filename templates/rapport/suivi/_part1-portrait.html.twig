@@ -1,6 +1,5 @@
-{# MODIF 2026-05-11 : section 1 (portrait) - page de garde.
-Sous-PDF indépendant rendu par PdfExportService::renderSuiviSubPdf().
-Pas de footer ni filigrane ici, ils sont dessines au merge FPDI. #}
+{# Sous-PDF indépendant rendu par PdfExportService::renderSuiviSubPdf().
+Pas de footer ni filigrane ici, ils sont dessinés au merge FPDI. #}
 <!DOCTYPE html>
 <html lang="fr" dir="ltr">
 
@@ -13,7 +12,7 @@ Pas de footer ni filigrane ici, ils sont dessines au merge FPDI. #}
 <body>
 
     <div class="cover-page">
-        <img src="data:image/png;base64,{{ logoBase64 }}" alt="Logo" class="cover-logo">
+        <img src="data:image/png;base64,{{ logoBase64 }}" alt="Logo" class="cover-logo" width="281" height="90">
         <div class="cover-title">RAPPORT DE SUIVI QUALITÉ</div>
         <div class="cover-subtitle">Analyse SonarQube par version</div>
 

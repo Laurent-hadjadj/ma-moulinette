@@ -50,8 +50,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 )]
 class ZapProcessCommand extends Command
 {
-    private const STALE_TIMEOUT_SECONDS = 300; // 5 min : un row "processing" plus vieux est requeue
-    private const MAX_ATTEMPTS = 3;            // au-delà : status=failed définitif
+    // 5 min : un row "processing" plus vieux est requeue
+    private const STALE_TIMEOUT_SECONDS = 300;
+    // au-delà : status=failed définitif
+    private const MAX_ATTEMPTS = 3;
 
     public function __construct(
         private readonly EntityManagerInterface $em,

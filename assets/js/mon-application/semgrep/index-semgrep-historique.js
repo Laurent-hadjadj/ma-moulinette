@@ -23,7 +23,7 @@ import '../../../styles/common/police.css';
 import '../../../styles/mon-application/semgrep.css';
 
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -103,8 +103,8 @@ $(function () {
         legend: { position: 'top' },
         tooltip: {
           callbacks: {
-            title: (items) => {
-              if (!items.length) return '';
+            title: items => {
+              if (!items.length) { return ''; }
               const idx = items[0].dataIndex;
               const date = items[0].label;
               const version = versions[idx] ? ` (v${versions[idx]})` : '';

@@ -137,7 +137,8 @@ class DependencyCheckIngester
         try {
             $scan = $this->createScan($queue, $group, $artifact, $version, $scanDate, $parsed, $scanInfo);
             $this->em->persist($scan);
-            $this->em->flush(); // pour avoir scan->id
+            // pour avoir scan->id
+            $this->em->flush();
 
             $stats = ['CRITICAL' => 0, 'HIGH' => 0, 'MEDIUM' => 0, 'LOW' => 0, 'INFO' => 0, 'UNKNOWN' => 0];
             $depsTotal = 0;
@@ -151,7 +152,8 @@ class DependencyCheckIngester
 
                 $vulns = $depRaw['vulnerabilities'] ?? [];
                 if (!is_array($vulns) || $vulns === []) {
-                    continue; // dépendance sans CVE : pas de finding
+                    // dépendance sans CVE : pas de finding
+                    continue;
                 }
                 $depsVulnerable++;
 
@@ -462,7 +464,8 @@ class DependencyCheckIngester
         if ($purl === null || !str_starts_with($purl, 'pkg:')) {
             return [null, null, null];
         }
-        $body = substr($purl, 4); // retire "pkg:"
+        // retire "pkg:"
+        $body = substr($purl, 4);
         $atPos = strrpos($body, '@');
         if ($atPos === false) {
             $path = $body;

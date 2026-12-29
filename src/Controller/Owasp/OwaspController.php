@@ -135,7 +135,8 @@ class OwaspController extends AbstractController
         $this->logger->debug("[OWASP] 🛠️ Tentative de décodage du token", ['token_brut' => $token]);
 
         $string = str_rot13($token);
-        $decoded = base64_decode($string, true); // strict : false si invalide plutôt qu'un résultat tronqué
+        // strict : false si invalide plutôt qu'un résultat tronqué
+        $decoded = base64_decode($string, true);
         if ($decoded === false) {
             $this->logger->warning("[OWASP] ⚠️ Échec du décodage base64 du token", ['token_rot13' => $string]);
             return null;
@@ -624,7 +625,7 @@ class OwaspController extends AbstractController
         $disposition = $download ? ResponseHeaderBag::DISPOSITION_ATTACHMENT : ResponseHeaderBag::DISPOSITION_INLINE;
         $filename = sprintf(
             'rapport_owasp_%s_%s.pdf',
-            preg_replace('/[^a-z0-9_-]/i', '_', $mavenKey),
+            preg_replace('/[^a-z0-9_-]/iu', '_', $mavenKey),
             date('Y-m-d_H-i')
         );
 

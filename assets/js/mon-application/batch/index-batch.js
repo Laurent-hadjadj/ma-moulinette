@@ -22,7 +22,7 @@ import '../../select2/i18n/fr.js'
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -50,6 +50,16 @@ const automatique = '.automatique';
 const manuel= '.manuel';
 const infoBulle='#info-bulle';
 
+/** Littéraux réutilisés dans tout le fichier (SonarQube javascript:S1192) */
+const CLASSE_BULLE_INFO_VIDE = 'bulle-info-vide';
+const CLASSE_BULLE_INFO_START = 'bulle-info-start';
+const CLASSE_BULLE_INFO_END = 'bulle-info-end';
+const CLASSE_BULLE_INFO_ERROR = 'bulle-info-error';
+const SELECTOR_INFO_BULLE_TIPS = '#info-bulle-tips';
+const SELECTOR_SELECT_JOURNAL = '.js-select-journal';
+const ATTR_DATA_STATUS = 'data-status';
+const SELECTOR_MODAL_JOURNAL = '#modal-journal';
+
 // On  initialise le click
 let suppressClick = false;
 
@@ -76,8 +86,7 @@ const workInProgress = async function(){
   };
 
   try {
-        const t = await $.ajax(options);
-        return t;
+        return await $.ajax(options);
   } catch(error) {
       const trace = prepareTechnicalDetails(error);
       const message = "Une erreur inattendue s'est produite lors de la récupération des données de disponibilité de workInProgress.";
@@ -142,13 +151,13 @@ const lancerTraitementSiPossible = async function(id, traitement_id, titre_porte
       sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 01');
       $(`#i-am-human-${id}`).removeClass('blink');
 
-      $(infoBulle).removeClass('bulle-info-vide', 'bulle-info-start', 'bulle-info-end', 'bulle-info-error').addClass('bulle-info-error');
-      $('#info-bulle-tips').html('Traitement en échec.');
+      $(infoBulle).removeClass(CLASSE_BULLE_INFO_VIDE, CLASSE_BULLE_INFO_START, CLASSE_BULLE_INFO_END, CLASSE_BULLE_INFO_ERROR).addClass(CLASSE_BULLE_INFO_ERROR);
+      $(SELECTOR_INFO_BULLE_TIPS).html('Traitement en échec.');
       $(infoBulle).html('X');
 
-      const result = `<span class="show-for-small-only color-rouge"><strong>KO</strong></span>
+      const resultError = `<span class="show-for-small-only color-rouge"><strong>KO</strong></span>
                       <span class="show-for-medium color-rouge"><strong>Erreur</strong></span>`;
-      $(`#result-${id}`).html(result);
+      $(`#result-${id}`).html(resultError);
       suppressClick = false;
       return;
     }
@@ -160,8 +169,8 @@ const lancerTraitementSiPossible = async function(id, traitement_id, titre_porte
     $(`#i-am-human-${id}`).removeClass('blink');
 
     /** On met à jour la bulle info */
-    $(infoBulle).removeClass('bulle-info-vide', 'bulle-info-start', 'bulle-info-end', 'bulle-info-error').addClass('bulle-info-end');
-    $('#info-bulle-tips').html('Traitement terminé.');
+    $(infoBulle).removeClass(CLASSE_BULLE_INFO_VIDE, CLASSE_BULLE_INFO_START, CLASSE_BULLE_INFO_END, CLASSE_BULLE_INFO_ERROR).addClass(CLASSE_BULLE_INFO_END);
+    $(SELECTOR_INFO_BULLE_TIPS).html('Traitement terminé.');
     $(infoBulle).html('-');
 
     const result = `<span class="show-for-small-only color-vert"><strong>OK</strong></span>
@@ -195,8 +204,8 @@ const lancerTraitementSiPossible = async function(id, traitement_id, titre_porte
     const trace = prepareTechnicalDetails(error);
     showMessage('critical', "Erreur de lancement traitement", trace);
 
-    $(infoBulle).removeClass('bulle-info-vide', 'bulle-info-start', 'bulle-info-end', 'bulle-info-error').addClass('bulle-info-error');
-    $('#info-bulle-tips').html('Traitement en échec.');
+    $(infoBulle).removeClass(CLASSE_BULLE_INFO_VIDE, CLASSE_BULLE_INFO_START, CLASSE_BULLE_INFO_END, CLASSE_BULLE_INFO_ERROR).addClass(CLASSE_BULLE_INFO_ERROR);
+    $(SELECTOR_INFO_BULLE_TIPS).html('Traitement en échec.');
     $(infoBulle).html('X');
 
     const result = `<span class="show-for-small-only color-rouge"><strong>KO</strong></span>
@@ -299,8 +308,8 @@ const traitementInformation = async function(traitement_id){
     // (ok + oko / total) calculait ok + (oko / total), pas (ok + oko) / total.
     const progress = total > 0 ? Math.round(((ok + oko) / total) * 100) : 0;
     let color = '#4CAF50';
-    if (progress < 80) color = '#FFB300';
-    if (progress < 40) color = '#E53935';
+    if (progress < 80) { color = '#FFB300'; }
+    if (progress < 40) { color = '#E53935'; }
     $('.timeline-progress')
       .css('width', `${progress}%`)
       .css('background-color', color);
@@ -317,7 +326,7 @@ const traitementInformation = async function(traitement_id){
     const projets = traitement.projets || [];
 
     // On vide le select avant de le remplir
-    const $select = $('.js-select-journal');
+    const $select = $(SELECTOR_SELECT_JOURNAL);
     $select.empty().append('<option value="">-- Sélectionner un projet --</option>');
 
     // On injecte les nouvelles options
@@ -325,7 +334,7 @@ const traitementInformation = async function(traitement_id){
       const $opt = $('<option>')
         .val(p.job_id)
         .text(p.nom_projet)
-        .attr('data-status', p.status);
+        .attr(ATTR_DATA_STATUS, p.status);
       $select.append($opt);
     });
 
@@ -343,53 +352,51 @@ const traitementInformation = async function(traitement_id){
         allowClear: true,
         language: 'fr',
 
-        templateResult: function (data) {
-          if (!data.id) return data.text;
+        templateResult: function (optionData) {
+          if (!optionData.id) { return optionData.text; }
 
           // Lecture du statut depuis data-status
-          const status = (data.element?.getAttribute('data-status') || '').toLowerCase();
-          let color = '#9E9E9E';
+          const status = (optionData.element?.getAttribute(ATTR_DATA_STATUS) || '').toLowerCase();
+          let dotColor = '#9E9E9E';
           let label = 'Inconnu';
 
           if (status === 'ok' || status === 'success') {
-            color = '#1f7a22ff';
+            dotColor = '#1f7a22ff';
             label = 'Succès';
           } else if (status === 'ko' || status === 'failed') {
-            color = '#bb1b10ff';
+            dotColor = '#bb1b10ff';
             label = 'Échec';
           } else if (status === 'oko' || status === 'standby') {
-            // MODIF 2026-11-19 : BUG CORRIGÉ — "En attente" suggérait à tort
-            // qu'il restait quelque chose à faire, alors que oko (code 202)
-            // signifie "déjà à jour" (collecte volontairement sautée), même
-            // sémantique que le statut "oko" utilisé dans le rapport PDF.
-            color = '#ed7327ff';
+            // oko (code 202) = déjà à jour, collecte volontairement sautée (même sémantique que le rapport PDF).
+            dotColor = '#ed7327ff';
             label = 'Déjà à jour';
+          } else if (status !== '') {
+            console.warn('Statut de batch inconnu, couleur par défaut appliquée.', status);
           }
 
           // Élément visuel stylé
-          const $result = $(`
+          return $(`
             <div class="select2-option-custom">
-              <span class="status-dot" style="background-color:${color}"></span>
-              <span class="option-text">${data.text}</span>
+              <span class="status-dot" style="background-color:${dotColor}"></span>
+              <span class="option-text">${optionData.text}</span>
               <span class="option-status">${label}</span>
             </div>
           `);
-          return $result;
         },
 
-        templateSelection: function (data) {
-          if (!data.id) return data.text;
+        templateSelection: function (optionData) {
+          if (!optionData.id) { return optionData.text; }
 
-          const status = (data.element?.getAttribute('data-status') || '').toLowerCase();
-          let color = '#9E9E9E';
-          if (status === 'ok' || status === 'success') color = '#1f7a22ff';
-          if (status === 'ko' || status === 'failed') color = '#bb1b10ff';
-          if (status === 'oko' || status === 'standby') color = '#ed7327ff';
+          const status = (optionData.element?.getAttribute(ATTR_DATA_STATUS) || '').toLowerCase();
+          let dotColor = '#9E9E9E';
+          if (status === 'ok' || status === 'success') { dotColor = '#1f7a22ff'; }
+          if (status === 'ko' || status === 'failed') { dotColor = '#bb1b10ff'; }
+          if (status === 'oko' || status === 'standby') { dotColor = '#ed7327ff'; }
 
           return $(`
             <span class="selected-option">
-              <span class="status-dot" style="background-color:${color}"></span>
-              ${data.text}
+              <span class="status-dot" style="background-color:${dotColor}"></span>
+              ${optionData.text}
             </span>
           `);
         }
@@ -409,13 +416,13 @@ const traitementInformation = async function(traitement_id){
 /**               Bouton Information                   **/
 /********************************************************/
 
-$('.js-outil-info').on('click', async (e) => {
+$('.js-outil-info').on('click', async e => {
   const id = e.currentTarget.id;
   const idTab = id.split('-');
   // On récupère l'index 1
   const traitement_id = $(`#outil-${idTab[1]}`).attr('data-reference') ?? null;
 
-  if (traitement_id == '' || traitement_id == undefined || traitement_id == null){
+  if (traitement_id === '' || traitement_id == null){
     showMessage('warning', "La référence à ce traitement n'existe pas (Erreur 404).");
     return;
   }
@@ -428,7 +435,7 @@ $('.js-outil-info').on('click', async (e) => {
 /********************************************************/
 
 // Initialisation du select2
-$('.js-select-journal').select2({
+$(SELECTOR_SELECT_JOURNAL).select2({
   placeholder: '-- Sélectionner un projet --',
   width: '100%',
   allowClear: true,
@@ -436,7 +443,7 @@ $('.js-select-journal').select2({
 });
 
 // Lorsqu’un projet est sélectionné
-$('.js-select-journal').on('select2:select', async function(e) {
+$(SELECTOR_SELECT_JOURNAL).on('select2:select', async function(e) {
   const job = e.params.data.id;
   const nom_projet = e.params.data.text;
 
@@ -459,7 +466,7 @@ $('.js-select-journal').on('select2:select', async function(e) {
     $('.js-journal-content').html(response.html);
 
     // Ouverture de la modale
-    modalSafe.open('#modal-journal');
+    modalSafe.open(SELECTOR_MODAL_JOURNAL);
   } catch (error) {
     const trace = prepareTechnicalDetails(error);
     showMessage('critical', 'Impossible de charger le journal demandé.', trace);
@@ -473,11 +480,11 @@ $('#bouton-fermer-information').on('click', function() {
 
 /** On ferme la modale "Journal d'exécution" */
 $('#bouton-fermer-journal').on('click', function() {
-  modalSafe.close('#modal-journal');
+  modalSafe.close(SELECTOR_MODAL_JOURNAL);
 });
 
 // Optionnel : nettoyage du contenu à la fermeture
-$('#modal-journal').on('closed.zf.reveal', function() {
+$(SELECTOR_MODAL_JOURNAL).on('closed.zf.reveal', function() {
   $('.js-journal-content').html('<p class="text-center text-muted">Aucun journal chargé.</p>');
 });
 
@@ -509,7 +516,7 @@ $(document).ready(() => {
 
   pendingWorkerService.stop({ debug: false });
 
-  $('.i-am-human-svg').on('click', async (e) => {
+  $('.i-am-human-svg').on('click', async e => {
     /* si on a déjà cliqué, on sort */
     if (suppressClick){
       showMessage('warning', `Un traitement est déjà en cours → ajout à la file d'attente.`);
@@ -528,9 +535,9 @@ $(document).ready(() => {
     /** On récupère le titre du portefeuille et le portefeuille (ie. la liste des projets) */
     const element = document.getElementById(`portefeuille-${idTab[trois]}`);
     const element2 = document.getElementById(`outil-${idTab[trois]}`);
-    const titre_portefeuille = element.getAttribute('data-titre');
+    const titre_portefeuille = element.dataset.titre;
     const portefeuille = $(`#portefeuille-${idTab[trois]}`).text().trim();
-    const traitement_id = element2.getAttribute('data-reference');
+    const traitement_id = element2.dataset.reference;
     await lancerTraitementSiPossible(idTab[trois], traitement_id, titre_portefeuille, portefeuille);
   });
 });

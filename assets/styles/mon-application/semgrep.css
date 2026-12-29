@@ -233,6 +233,16 @@
  * colonne en table-layout: fixed faute de point de coupure. */
 .semgrep-famille-cell { overflow-wrap: anywhere; }
 
+.semgrep-rule-table .col-detail { width: 3rem; }
+.semgrep-rule-table .col-code { width: 16%; }
+.semgrep-rule-table .col-famille { width: 11%; }
+.semgrep-rule-table .col-severite { width: 10%; }
+.semgrep-rule-table .col-occurrences { width: 8%; }
+
+.semgrep-findings-table .col-fichier { width: 35%; }
+.semgrep-findings-table .col-ligne { width: 10%; }
+.semgrep-findings-table .col-statut { width: 15%; }
+
 /* ==== Page index : liste des rapports importés. ==== */
 .semgrep-index-table td { vertical-align: middle; }
 

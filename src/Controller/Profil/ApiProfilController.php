@@ -572,12 +572,13 @@ class ApiProfilController extends AbstractController
                     'detail' => $m['detail']
                 ];
 
-                match ($m['action']) {
-                    'UPDATED' => $badgeU++,
-                    'DEACTIVATED' => $badgeD++,
-                    'ACTIVATED' => $badgeA++,
-                    default => null
-                };
+                if ($m['action'] === 'UPDATED') {
+                    $badgeU++;
+                } elseif ($m['action'] === 'DEACTIVATED') {
+                    $badgeD++;
+                } elseif ($m['action'] === 'ACTIVATED') {
+                    $badgeA++;
+                }
             }
 
             $liste[] = $groupModifications;

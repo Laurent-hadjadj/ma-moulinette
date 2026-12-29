@@ -38,8 +38,10 @@ use App\Entity\ZapProcessingQueue;
 class ZapPayloadDecoder
 {
     public function __construct(
-        private int $maxRawSize     = 10 * 1024 * 1024, // 10 MB
-        private int $maxDecodedSize = 50 * 1024 * 1024, // 50 MB
+        // 10 MB
+        private int $maxRawSize     = 10 * 1024 * 1024,
+        // 50 MB
+        private int $maxDecodedSize = 50 * 1024 * 1024,
     ) {}
 
     /**
@@ -346,7 +348,8 @@ class ZapPayloadDecoder
     private function readStreamWithLimit($stream, int $limit): string
     {
         $buffer = '';
-        $chunkSize = 65536; // 64 KB
+        // 64 KB
+        $chunkSize = 65536;
         while (!feof($stream)) {
             $chunk = fread($stream, $chunkSize);
             if ($chunk === false) {

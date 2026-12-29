@@ -24,7 +24,10 @@
 */
 
 import $ from 'jquery';
-window.jQuery = $;
+globalThis.jQuery = $;
+
+/** Littéral réutilisé dans tout le fichier (SonarQube javascript:S1192) */
+const CLASSE_PASS_STRENGTH_VISIBLE = 'pass-strength-visible';
 
 (function($) {
   'use strict';
@@ -60,7 +63,7 @@ window.jQuery = $;
     options = $.extend({}, defaults, options);
     if ($object.length === 0) {
       sessionStorage.setItem('ma_moulinette_error', 'L’élément $object est introuvable.');
-      return;
+      return undefined;
     }
 
     const patterns = {
@@ -108,7 +111,7 @@ window.jQuery = $;
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
-    Password.prototype.calculateScore = (password) => {
+    Password.prototype.calculateScore = password => {
       let complexity = 0;
       let entropy = 0;
       let bit = 0;
@@ -117,7 +120,7 @@ window.jQuery = $;
       let exigence = 0;
 
       /** Si le mot de passe est < à la longueur minimale alors on sort */
-      if (password.length < options.minimumLength) return 0;
+      if (password.length < options.minimumLength) { return 0; }
 
       /* nombre de caractères : un mot de passe de 20 caractère à 100 %*/
       const NombreChars = password.length;
@@ -181,9 +184,9 @@ window.jQuery = $;
       }
 
       /** Lettres uniquement */
-      if (/^[a-zA-Z]+$/.test(password)) biais += NombreChars;
+      if (/^[a-zA-Z]+$/.test(password)) { biais += NombreChars; }
       /** Chiffres uniquement */
-      if (/^\d+$/.test(password)) biais += NombreChars;
+      if (/^\d+$/.test(password)) { biais += NombreChars; }
 
       /** Règle de caractère consécutifs et de séquences */
       const sequences = {
@@ -209,7 +212,7 @@ window.jQuery = $;
           Math.floor((password.match(patterns.lower) || []).length > 0 ? 1 : 0),
           Math.floor((password.match(patterns.digit) || []).length > 0 ? 1 : 0),
           Math.floor((password.match(patterns.symbol) || []).length > 0 ? 1 : 0)
-          ].reduce((a, b) => a + b);
+          ].reduce((a, b) => a + b, 0);
           exigence = (exigences === 4) ? 5 : 0;
       }
 
@@ -269,7 +272,7 @@ window.jQuery = $;
         const colors = calculateColorFromPercentage(percent);
         $colorBar.css({
           'background-image': 'none',
-          'background-color': 'rgb(' + colors.red.toString() + ', ' + colors.green.toString() + ', ' + colors.blue.toString() + ')',
+          'background-color': `rgb(${colors.red}, ${colors.green}, ${colors.blue})`,
           width: percent + '%'
         });
       }
@@ -317,7 +320,7 @@ window.jQuery = $;
       const $closest = $object.closest(options.closestSelector);
       if ($closest.length === 0) {
         sessionStorage.setItem('ma_moulinette_error',`Élément parent introuvable avec le sélecteur : ${options.closestSelector}`);
-        return;
+        return undefined;
       }
 
       /** On ajoute les classes d'affichage de la barre de progression. */
@@ -329,11 +332,11 @@ window.jQuery = $;
         $grayBar.append($colorBar));
 
         /** Ajoute une pseudo class pour l'affichage de la barre de progression*/
-      $object.closest(options.closestSelector).addClass('pass-strength-visible');
+      $object.closest(options.closestSelector).addClass(CLASSE_PASS_STRENGTH_VISIBLE);
       if (options.animate) {
         $insert.css('display', 'none');
         shown = false;
-        $object.closest(options.closestSelector).removeClass('pass-strength-visible');
+        $object.closest(options.closestSelector).removeClass(CLASSE_PASS_STRENGTH_VISIBLE);
       }
 
       /** initialisation de l'affichage du pourcentage */
@@ -381,7 +384,7 @@ window.jQuery = $;
           const ColorBlue=10;
 
           $percentage.css({
-            'color': 'rgb(' + ColorRed + ', ' + ColorGreen + ', ' + ColorBlue + ')', width: percent + '%'
+            'color': `rgb(${ColorRed}, ${ColorGreen}, ${ColorBlue})`, width: percent + '%'
           });
           $percentage.html(percent + '% ');
         }
@@ -405,7 +408,7 @@ window.jQuery = $;
         if (!shown) {
           $insert.slideDown(options.animateSpeed, function () {
             shown = true;
-            $object.closest(options.closestSelector).addClass('pass-strength-visible');
+            $object.closest(options.closestSelector).addClass(CLASSE_PASS_STRENGTH_VISIBLE);
           });
         }
       });
@@ -414,7 +417,7 @@ window.jQuery = $;
         if (!$object.val().length && shown) {
           $insert.slideUp(options.animateSpeed, function () {
             shown = false;
-            $object.closest(options.closestSelector).removeClass('pass-strength-visible')
+            $object.closest(options.closestSelector).removeClass(CLASSE_PASS_STRENGTH_VISIBLE)
           });
         }
       });
@@ -429,7 +432,7 @@ window.jQuery = $;
   $.Password = Password;
   $.fn.password = function(options) {
     return this.each(function() {
-      new Password($(this), options);
+      void new Password($(this), options);
     });
   };
 

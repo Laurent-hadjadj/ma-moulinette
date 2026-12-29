@@ -45,7 +45,7 @@ main() {
   local COPIE; COPIE="$(mktemp)"
   cp "${BASH_SOURCE[0]}" "$COPIE"
   if [ -d "$DEPOT/.git" ]; then
-    git -C "$DEPOT" fetch --tags --prune --quiet
+    git -C "$DEPOT" fetch --tags --force --prune --quiet
   else
     git clone --quiet "$DEPOT_URL" "$DEPOT"
   fi

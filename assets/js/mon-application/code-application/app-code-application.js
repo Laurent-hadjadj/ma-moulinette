@@ -19,7 +19,7 @@ import '../../../styles/mon-application/code-application.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -31,7 +31,7 @@ import '../../auth/details.js';
 /** Gestion des modales zurb foundation compatible WCAG */
 import { modalSafe } from '../../common/safeModal.js';
 
-import DataTable from 'datatables.net-zf'; //NOSONAR
+import DataTable from 'datatables.net-zf';
 
 /** La gestion des messages JS */
 import { showMessage, hideMessage, prepareTechnicalDetails } from '../../common/messageHelper.js';
@@ -41,6 +41,8 @@ import { content_type, http_400, http_401, http_403, http_404, http_500 } from '
 
 /* On importe les paramètres serveur. */
 import { serveur } from '../../common/properties.js';
+
+const SELECTEUR_CODE_APPLICATION_MODAL_SAISIE = '#code-application-modal-saisie';
 
 const DT_LANG_FR = {
   emptyTable: "Aucune donnée disponible",
@@ -179,7 +181,7 @@ const chargerListe = async function() {
       dataTable = null;
     }
 
-    const rows = t.projets.map((projet) => renderRow(projet)).join('');
+    const rows = t.projets.map(projet => renderRow(projet)).join('');
     $('#js-code-application-tbody').html(rows || '<tr><td colspan="5">Aucun projet.</td></tr>');
 
     dataTable = new DataTable('#code-application-table', {
@@ -282,7 +284,7 @@ const ouvrirModale = function(mavenKey, name, codeApp) {
   pendingMavenKey = mavenKey;
   $('#code-application-modal-cible').text(`${name} (${mavenKey})`);
   $('#code-application-modal-actuel').text(codeApp !== '' ? codeApp : '—');
-  $('#code-application-modal-saisie').val(codeApp);
+  $(SELECTEUR_CODE_APPLICATION_MODAL_SAISIE).val(codeApp);
   $('#code-application-modal-apercu').text(sanitizeTagApercu(codeApp));
   $('#code-application-modal-erreur').addClass('hide');
   modalSafe.open('#modal-code-application');
@@ -309,7 +311,7 @@ $('#code-application-filtre-tag').on('input', function() {
 });
 
 /* Filtre en direct des caractères non autorisés + aperçu de la valeur telle que sanitizeTag() la poussera. */
-$('#code-application-modal-saisie').on('input', function() {
+$(SELECTEUR_CODE_APPLICATION_MODAL_SAISIE).on('input', function() {
   const filtre = $(this).val().replace(/[^a-zA-Z \-]/g, '');
   if (filtre !== $(this).val()) { $(this).val(filtre); }
   $('#code-application-modal-apercu').text(sanitizeTagApercu(filtre));
@@ -318,7 +320,7 @@ $('#code-application-modal-saisie').on('input', function() {
 $('#bouton-annuler-code-application').on('click', () => { fermerModale(); });
 
 $('#bouton-confirmer-code-application').on('click', () => {
-  const valeur = $('#code-application-modal-saisie').val().trim();
+  const valeur = $(SELECTEUR_CODE_APPLICATION_MODAL_SAISIE).val().trim();
   if (valeur !== '' && !/^[a-zA-Z \-]{1,12}$/.test(valeur)) {
     $('#code-application-modal-erreur').removeClass('hide');
     return;

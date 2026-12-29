@@ -19,7 +19,7 @@ import '../../../styles/mon-application/activity.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -48,6 +48,8 @@ Chart.register(...registerables);
 Chart.register(ChartDataLabels);
 Chart.register(zoomPlugin);
 
+const CLASSE_DISPLAY_NONE = 'display-none';
+
 /**
  * refreshActivity
  * On met à jour la table des activité pour l'année courante
@@ -61,7 +63,7 @@ const refreshActivity=async function() {
     let str = '';
 
   // Afficher le spinner
-  $spinner.removeClass('display-none');
+  $spinner.removeClass(CLASSE_DISPLAY_NONE);
 
   try {
         // Configuration de l'appel Ajax
@@ -122,7 +124,7 @@ const refreshActivity=async function() {
         showMessage('critical', 'Une erreur globale est survenue lors de la mise à jour (Erreur 500).');
       } finally {
         // Cacher le spinner
-        $spinner.addClass('display-none');
+        $spinner.addClass(CLASSE_DISPLAY_NONE);
       }
     };
 
@@ -147,7 +149,7 @@ $('.js-activity-refresh').on('click', () => {
  */
 const lancerCollecteManuelle = async function() {
   const $spinner = $('.js-spinner');
-  $spinner.removeClass('display-none');
+  $spinner.removeClass(CLASSE_DISPLAY_NONE);
 
   try {
     const options = {
@@ -175,12 +177,12 @@ const lancerCollecteManuelle = async function() {
     showMessage('success', t.message);
     // Recharge la page pour afficher les données fraîchement collectées
     // (tableaux semaine/mois/top10 recalculés côté serveur).
-    setTimeout(() => window.location.reload(), 1500);
+    setTimeout(() => globalThis.location.reload(), 1500);
   } catch(error) {
     sessionStorage.setItem('ma_moulinette_error', `Erreur lors du lancement de la collecte : ${JSON.stringify(error, null, 2)}`);
     showMessage('critical', 'Une erreur globale est survenue lors du lancement de la collecte (Erreur 500).');
   } finally {
-    $spinner.addClass('display-none');
+    $spinner.addClass(CLASSE_DISPLAY_NONE);
   }
 };
 
@@ -470,43 +472,43 @@ const dessineGraphsTemporels = function() {
 
   buildVerticalBar(
     'activity-chart-heure',
-    (chartData.heure || []).map((h) => h.heure),
-    (chartData.heure || []).map((h) => h.analyse),
+    (chartData.heure || []).map(h => h.heure),
+    (chartData.heure || []).map(h => h.analyse),
     'Analyses par heure'
   );
 
   buildLineTrend(
     'activity-chart-semaine',
-    (chartData.semaine || []).map((j) => j.jour),
-    (chartData.semaine || []).map((j) => j.analyse),
+    (chartData.semaine || []).map(j => j.jour),
+    (chartData.semaine || []).map(j => j.analyse),
     'Analyses par jour'
   );
 
   buildLineTrend(
     'activity-chart-mois',
-    (chartData.mois || []).map((s) => s.semaine),
-    (chartData.mois || []).map((s) => s.analyse),
+    (chartData.mois || []).map(s => s.semaine),
+    (chartData.mois || []).map(s => s.analyse),
     'Analyses par semaine'
   );
 
   buildHorizontalBar(
     'activity-chart-pics',
-    (chartData.pics || []).map((p) => p.date),
-    (chartData.pics || []).map((p) => p.analyse),
+    (chartData.pics || []).map(p => p.date),
+    (chartData.pics || []).map(p => p.analyse),
     'Analyses par date'
   );
 
   buildHorizontalBar(
     'activity-chart-top-semaine',
-    (chartData.top_semaine || []).map((p) => p.project_name),
-    (chartData.top_semaine || []).map((p) => p.analyse),
+    (chartData.top_semaine || []).map(p => p.project_name),
+    (chartData.top_semaine || []).map(p => p.analyse),
     'Analyses par projet'
   );
 
   buildHorizontalBar(
     'activity-chart-top-mois',
-    (chartData.top_mois || []).map((p) => p.project_name),
-    (chartData.top_mois || []).map((p) => p.analyse),
+    (chartData.top_mois || []).map(p => p.project_name),
+    (chartData.top_mois || []).map(p => p.analyse),
     'Analyses par projet'
   );
 };

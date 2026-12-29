@@ -18,7 +18,7 @@ import { cent } from './constante.js';
  */
 const NO_DATA = '-';
 
-const isNullish = (v) => v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v));
+const isNullish = v => v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v));
 
 /**
  * Affiche un nombre en décimal fr-FR (séparateur de milliers espace insécable).
@@ -27,10 +27,10 @@ const isNullish = (v) => v === null || v === undefined || (typeof v === 'number'
  * @param {number|string|null|undefined} v
  * @returns {string}
  */
-export const displayNumber = (v) => {
-  if (isNullish(v)) return NO_DATA;
+export const displayNumber = v => {
+  if (isNullish(v)) { return NO_DATA; }
   const n = typeof v === 'number' ? v : Number.parseFloat(v);
-  if (Number.isNaN(n)) return NO_DATA;
+  if (Number.isNaN(n)) { return NO_DATA; }
   return new Intl.NumberFormat('fr-FR', { style: 'decimal' }).format(n);
 };
 
@@ -41,10 +41,10 @@ export const displayNumber = (v) => {
  * @param {number|string|null|undefined} v
  * @returns {string}
  */
-export const displayPercent = (v) => {
-  if (isNullish(v)) return NO_DATA;
+export const displayPercent = v => {
+  if (isNullish(v)) { return NO_DATA; }
   const n = typeof v === 'number' ? v : Number.parseFloat(v);
-  if (Number.isNaN(n)) return NO_DATA;
+  if (Number.isNaN(n)) { return NO_DATA; }
   return new Intl.NumberFormat('fr-FR', { style: 'percent' }).format(n / cent);
 };
 
@@ -55,4 +55,4 @@ export const displayPercent = (v) => {
  * @param {*} v
  * @returns {string}
  */
-export const displayValue = (v) => isNullish(v) ? NO_DATA : String(v);
+export const displayValue = v => isNullish(v) ? NO_DATA : String(v);

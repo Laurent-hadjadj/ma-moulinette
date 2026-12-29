@@ -117,7 +117,8 @@ class BatchExecutionJournal
      */
     public function getCompteRenduBrut()
     {
-        return $this->compteRendu; // retourne la propriété privée telle quelle
+        // retourne la propriété privée telle quelle
+        return $this->compteRendu;
     }
 
     public function getCompteRendu(): string

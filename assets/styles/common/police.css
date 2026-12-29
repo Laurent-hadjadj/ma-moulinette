@@ -24,6 +24,7 @@
     url("../../fonts/OpenSans-Regular-webfont.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -36,6 +37,7 @@
     url("../../fonts/OpenSans-Light-webfont.ttf") format("truetype");
   font-weight: 300;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -48,6 +50,7 @@
     url("../../fonts/OpenSans-Semibold-webfont.ttf") format("truetype");
   font-weight: 600;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -60,6 +63,7 @@
     url("../../fonts/OpenSans-Bold-webfont.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -72,6 +76,7 @@
     url("../../fonts/OpenSans-ExtraBold-webfont.ttf") format("truetype");
   font-weight: 800;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -84,6 +89,7 @@
     url("../../fonts/clairehandregular-webfont.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
+  font-display: swap;
 }
 
 /** Ajout de la police nasalization-rg */
@@ -97,6 +103,7 @@
     url("../../fonts/nasalization-rg-webfont.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
+  font-display: swap;
 }
 
 /** Ajout de la police SourceCodePro-Regular */
@@ -108,6 +115,7 @@
     url("../../fonts/SourceCodePro-Regular.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
+  font-display: swap;
 }
 
 /* ===== Sans-serif par défaut pour tous les éléments, sauf ceux qui sont explicitement définis dans les classes ci-dessous.

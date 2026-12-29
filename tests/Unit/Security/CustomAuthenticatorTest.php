@@ -88,7 +88,10 @@ class CustomAuthenticatorTest extends TestCase
             $this->router,
             $this->logger,
             $this->ldap,
-            '@ma-moulinette.fr'
+            '@ma-moulinette.fr',
+            'cn=bind,dc=ma-moulinette,dc=fr',
+            'secret',
+            'dc=ma-moulinette,dc=fr'
         );
     }
 

@@ -82,6 +82,17 @@
   border: 1px solid rgba(0, 0, 0, .15);
 }
 
+/* Palette pastel, voir SocleAffichageBuilder (PHP) pour les mêmes 8 couleurs + le neutre. */
+.socle-color-0 { background-color: #AEC6CF; }
+.socle-color-1 { background-color: #FFB7B2; }
+.socle-color-2 { background-color: #B5EAD7; }
+.socle-color-3 { background-color: #FFDAC1; }
+.socle-color-4 { background-color: #C7CEEA; }
+.socle-color-5 { background-color: #E2F0CB; }
+.socle-color-6 { background-color: #F6C6EA; }
+.socle-color-7 { background-color: #D4A5A5; }
+.socle-color-default { background-color: #CBD2D9; }
+
 /**
  * MODIF 2026-12-11 : compteurs CRITICAL/HIGH/MEDIUM/LOW (Dependency-Check), même badge que
  * dependency-check.css (.badge-count) — dupliqué ici, convention déjà établie dans ce projet

@@ -217,7 +217,7 @@ https://github.com/Laurent-hadjadj/ma-moulinette
     <header class="header">
         <div class="logo">
             <img src="data:image/png;base64,{{ logoBase64 }}" alt="Logo {{ app_name }}"
-                class="logo">
+                class="logo" width="125" height="40">
         </div>
         <div class="cartouche-infos">
             <h1>Rapport d'exécution des traitements {{ app_name }}</h1>
@@ -262,20 +262,20 @@ https://github.com/Laurent-hadjadj/ma-moulinette
                 <td class="status-column">
                     {% if collecte.code == 200 %}
                     <span class="status status-ok">
-                        <svg viewBox="0 0 16 16" fill="currentColor">
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                             <path d="M6.173 11.414l-3.293-3.293 1.414-1.414L6.173 8.586l5.586-5.586 1.414 1.414z" />
                             </svg>
                         OK
                     </span>
                     {% elseif collecte.code == 202 %}
                     <span class="status status-oko">
-                        <svg viewBox="0 0 16 16" fill="currentColor">
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                             <circle cx="8" cy="8" r="7" /></svg>
                         À jour
                     </span>
                     {% else %}
                     <span class="status status-error">
-                        <svg viewBox="0 0 16 16" fill="currentColor">
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                             <path d="M4.646 4.646l6.708 6.708m0-6.708l-6.708 6.708" /></svg>
                         Erreur
                     </span>

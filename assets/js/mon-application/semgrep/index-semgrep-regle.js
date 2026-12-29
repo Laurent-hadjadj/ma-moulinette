@@ -24,7 +24,7 @@ import '../../../styles/common/police.css';
 import '../../../styles/mon-application/semgrep.css';
 
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -35,6 +35,8 @@ import { modalSafe } from '../../common/safeModal.js';
 
 /** Contexte de la modale en cours : soit une occurrence unique, soit le lot complet. */
 let pendingContext = null;
+
+const SELECTEUR_SEMGREP_FP_CHECKBOX = '.semgrep-fp-checkbox';
 
 /**
  * [Description for openModal]
@@ -63,7 +65,7 @@ const closeModal = function() {
 
 $(function () {
     /** Case à cocher individuelle : la modale ne s'ouvre qu'en cochant, et non pas en décochant. */
-    $('.semgrep-fp-checkbox').on('click', function (event) {
+    $(SELECTEUR_SEMGREP_FP_CHECKBOX).on('click', function (event) {
         const checkbox = event.currentTarget;
         // Le navigateur a déjà basculé checkbox.checked avant ce handler. On annule toujours ce
         // basculement visuel immédiat : l'état réel n'est appliqué qu'après rechargement de page
@@ -89,7 +91,7 @@ $(function () {
     });
 
     $('#bouton-semgrep-tout-decocher').on('click', () => {
-        const ids = Array.from(document.querySelectorAll('.semgrep-fp-checkbox')).map((cb) => cb.dataset.findingId);
+        const ids = Array.from(document.querySelectorAll(SELECTEUR_SEMGREP_FP_CHECKBOX)).map(cb => cb.dataset.findingId);
         submitBulk(ids, '0', null, null);
     });
 
@@ -114,8 +116,10 @@ $(function () {
             form.querySelector('.semgrep-fp-motif').value = motif;
             form.submit();
         } else if (pendingContext?.type === 'bulk') {
-            const ids = Array.from(document.querySelectorAll('.semgrep-fp-checkbox')).map((cb) => cb.dataset.findingId);
+            const ids = Array.from(document.querySelectorAll(SELECTEUR_SEMGREP_FP_CHECKBOX)).map(cb => cb.dataset.findingId);
             submitBulk(ids, '1', comment, motif);
+        } else {
+            console.warn('Confirmation de faux positif sans contexte (single/bulk) défini.', pendingContext);
         }
 
         closeModal();
@@ -146,7 +150,7 @@ const submitBulk = function(ids, value, comment, motif) {
 
     const container = document.getElementById('semgrep-fp-bulk-ids');
     container.innerHTML = '';
-    ids.forEach((id) => {
+    ids.forEach(id => {
         const input = document.createElement('input');
         input.type = 'hidden';
         input.name = 'findingIds[]';

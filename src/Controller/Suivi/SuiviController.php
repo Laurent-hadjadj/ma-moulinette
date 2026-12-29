@@ -309,9 +309,9 @@ class SuiviController extends AbstractController
         return [
             'labels' => $labels,
             'datasets' => [
-                ['label' => 'RCI (%)', 'data' => $rci, 'borderColor' => '#0a0', 'backgroundColor' => 'rgba(0,170,0,0.2)'],
-                ['label' => 'Scope Main (%)', 'data' => $scopeMain, 'borderColor' => '#3690eb', 'backgroundColor' => 'rgba(54,144,235,0.2)'],
-                ['label' => 'Scope Test (%)', 'data' => $scopeTest, 'borderColor' => '#ff9f40', 'backgroundColor' => 'rgba(255,159,64,0.2)'],
+                ['label' => 'RCI (%)', 'data' => $rci, 'borderColor' => '#0A0', 'backgroundColor' => 'rgba(0,170,0,0.2)'],
+                ['label' => 'Scope Main (%)', 'data' => $scopeMain, 'borderColor' => '#3690EB', 'backgroundColor' => 'rgba(54,144,235,0.2)'],
+                ['label' => 'Scope Test (%)', 'data' => $scopeTest, 'borderColor' => '#FF9F40', 'backgroundColor' => 'rgba(255,159,64,0.2)'],
             ],
         ];
     }
@@ -522,7 +522,7 @@ class SuiviController extends AbstractController
         $disposition = $download ? ResponseHeaderBag::DISPOSITION_ATTACHMENT : ResponseHeaderBag::DISPOSITION_INLINE;
         $filename = sprintf(
             'rapport_suivi_%s_%s.pdf',
-            preg_replace('/[^a-z0-9_-]/i', '_', $mavenKey),
+            preg_replace('/[^a-z0-9_-]/iu', '_', $mavenKey),
             date('Y-m-d_H-i')
         );
 

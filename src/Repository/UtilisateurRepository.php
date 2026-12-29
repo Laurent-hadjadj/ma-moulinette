@@ -138,9 +138,11 @@ class UtilisateurRepository extends ServiceEntityRepository
         return !empty($subArray);
       });
       /** On supprime aussi le projet favori de la liste des projets favoris */
-      $key = array_search($map['maven_key'], $preference['favori_projet']); // Recherche la clé
+      // Recherche la clé
+      $key = array_search($map['maven_key'], $preference['favori_projet']);
       if ($key !== false) {
-        unset($preference['favori_projet'][$key]); // Supprime la valeur
+        // Supprime la valeur
+        unset($preference['favori_projet'][$key]);
       }
       // Ré-indexer le tableau
       $preference['favori_projet'] = array_values($preference['favori_projet']);

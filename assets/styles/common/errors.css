@@ -20,6 +20,7 @@
     url("../../fonts/Poppins-Regular-webfont.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
+  font-display: swap;
 }
 .pop-pins { font-family: Poppins, sans-serif; }
 
@@ -164,7 +165,7 @@ body {
   padding: 10px 25px;
   border-radius: 10px;
   text-transform: uppercase;
-  transition: all 0.3s ease;
+  transition: background-color 0.3s ease;
 }
 
 .bouton a:hover {

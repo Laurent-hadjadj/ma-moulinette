@@ -447,7 +447,7 @@ class ZapPageController extends AbstractController
         $disposition = $download ? ResponseHeaderBag::DISPOSITION_ATTACHMENT : ResponseHeaderBag::DISPOSITION_INLINE;
         $filename = sprintf(
             'rapport_zap_%s_%s.pdf',
-            preg_replace('/[^a-z0-9_-]/i', '_', $maven_key),
+            preg_replace('/[^a-z0-9_-]/iu', '_', $maven_key),
             date('Y-m-d_H-i')
         );
 

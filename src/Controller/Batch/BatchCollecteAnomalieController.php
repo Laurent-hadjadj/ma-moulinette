@@ -270,6 +270,11 @@ class BatchCollecteAnomalieController extends AbstractController
                         $scopeMainByType[$type] = $scope['count'];
                     } elseif ($scope['val'] === 'TEST') {
                         $scopeTestByType[$type] = $scope['count'];
+                    } else {
+                        $this->logger->warning('[Batch Anomalie] ⚠️ Scope SonarQube inattendu.', [
+                            'scope' => $scope['val'],
+                            'type' => $type,
+                        ]);
                     }
                 }
             }

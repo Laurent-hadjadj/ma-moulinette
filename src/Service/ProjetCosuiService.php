@@ -695,9 +695,11 @@ class ProjetCosuiService
         ]);
 
         if ($result < 0) {
-            return 'up'; // Moins d'anomalies → tendance positive
+            // Moins d'anomalies → tendance positive
+            return 'up';
         } elseif ($result > 0) {
-            return 'down'; // Plus d'anomalies → tendance négative
+            // Plus d'anomalies → tendance négative
+            return 'down';
         }
 
         return 'equal';

@@ -24,14 +24,14 @@ import '../../../styles/common/police.css';
 import '../../../styles/mon-application/dependency-check.css';
 
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
 import 'motion-ui';
 
 import '../../common/foundation.js';
-import '../../common/messageHelper.js';
+import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper.js';
 
 import { Chart, registerables } from 'chart.js';
 Chart.register(...registerables);
@@ -115,8 +115,8 @@ $(function () {
         legend: { position: 'top' },
         tooltip: {
           callbacks: {
-            title: (items) => {
-              if (!items.length) return '';
+            title: items => {
+              if (!items.length) { return ''; }
               const idx = items[0].dataIndex;
               const date = items[0].label;
               const version = versions[idx] ? ` (v${versions[idx]})` : '';

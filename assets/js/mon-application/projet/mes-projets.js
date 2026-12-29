@@ -24,7 +24,7 @@ import '../../../styles/mon-application/mes-projets.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -33,7 +33,7 @@ import 'motion-ui';
 import '../../common/foundation.js';
 import '../../auth/details.js';
 
-import DataTable from 'datatables.net-zf'; //NOSONAR
+import DataTable from 'datatables.net-zf';
 
 const DT_LANG_FR = {
     emptyTable:   'Aucune donnée disponible',

@@ -222,7 +222,8 @@ class BatchCollecteEmpreinteEcologiqueController extends AbstractController
         foreach ($rulesResult['rules'] ?? [] as $rule) {
             $lang = (string) ($rule['lang'] ?? '');
             if (!isset(self::$langues[$lang])) {
-                continue; // langage hors périmètre (ex. creedengo-typescript, pas dans la liste jar de l'utilisateur)
+                // langage hors périmètre (ex. creedengo-typescript, pas dans la liste jar de l'utilisateur)
+                continue;
             }
             $rulesByLang[$lang][] = (string) $rule['key'];
         }

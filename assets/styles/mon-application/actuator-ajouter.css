@@ -10,32 +10,6 @@
  *
  */
 
-/* Media SMALL  */
-@media (width <= 20em) { /* vide */ }
-
-/* Media SMALL  */
-@media (20.025em <= width <= 22em) { /* vide */ }
-
-/* Media SMALL  */
-@media (22.025em <= width <= 30em) { /* vide */ }
-
-@media (30.025em <= width <= 40em) { /* vide */ }
-
-/* Media MEDIUM  */
-@media (40.025em <= width <= 64em) { }
-
-/* Media LARGE  */
-@media (64.025em <= width <= 90em) { }
-
-/* Media LARGE  */
-@media (90.025em <= width <= 120em) { }
-
-/* Media Extra-large 4k */
-@media (120.025em <= width <= 160em) { }
-
-/* Media Extra-large 8k */
-@media (width >= 160.025em) { }
-
 /*************************          Global     *********************************/
 .font-size-08 { font-size: 0.8rem; }
 
@@ -52,11 +26,6 @@
   background-color: #00445b;
 }
 
-.bouton-ajouter:hover,
-#bouton-ouvrir-actuator:hover,
-#valider-formulaire-enregistrement:hover { background-color: #006182; }
-
-
 .bouton-ajouter, .bouton-supprimer {
   min-width: 9rem;
   font-size: 0.95rem;
@@ -66,6 +35,10 @@
   color: #fff;
   text-align: center;
 }
+
+.bouton-ajouter:hover,
+#bouton-ouvrir-actuator:hover,
+#valider-formulaire-enregistrement:hover { background-color: #006182; }
 
 .bouton-ajouter:hover, .bouton-supprimer:hover { background-color: #006182; }
 

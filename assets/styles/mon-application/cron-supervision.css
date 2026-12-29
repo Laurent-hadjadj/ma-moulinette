@@ -25,11 +25,11 @@
 #cron-supervision-table td { vertical-align: middle; }
 #cron-supervision-table code { font-size: 0.85rem; }
 
+/* Personnalisation du switch */
+.switch.small .switch-paddle { width: 3.8rem; }
+.switch-paddle { background: #8a8a8a; }
+
 /* Couleur du switch */
 input:checked ~ .switch-paddle {
   background-color: #00445b;
 }
-
-/* Personnalisation du switch */
-.switch.small .switch-paddle { width: 3.8rem; }
-.switch-paddle { background: #8a8a8a; }

@@ -106,7 +106,8 @@ class BatchCollecteHotspotOwaspController extends AbstractController
             return ((int) $sonarVersion == 8) ?
                 [
                     'code' => 200,
-                    'owasp_2017' => [], //ne sert a rien.
+                    //ne sert a rien.
+                    'owasp_2017' => [],
                     'info' => 'effacement',
                     'message' => $message,
                     'data' => []

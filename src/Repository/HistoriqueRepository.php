@@ -345,7 +345,21 @@ class HistoriqueRepository extends ServiceEntityRepository
      */
     public function selectHistoriqueProjetForRapport(array $map): array
     {
-        $sql = "SELECT * FROM (
+        $sql = "SELECT
+                    nom, date, version, suppress_warning, no_sonar, bug, faille, mauvaise_pratique,
+                    menace_potentielle_totale, presentation, metier, autre, inconnu, reliability,
+                    security, note_hotspot, maintainability, alert_status,
+                    rci_rating, rci_indicator, rci_ncloc, rci_weight, scope_main, scope_test,
+                    eco_anomalies, eco_dette_minute, eco_rating,
+                    s10_reliability, s10_security, s10_maintainability,
+                    note_comment, note_complexity, note_cognitive,
+                    coverage, branch_coverage, line_coverage,
+                    lines_to_cover, conditions_to_cover, uncovered_conditions,
+                    tests, test_execution_time, test_errors, test_failures,
+                    skipped_tests, test_success_density,
+                    complexity, cognitive_complexity, complexity_ratio, cognitive_complexity_ratio,
+                    functions, ncloc, ncloc_language_distribution, mode_collecte, initial
+                FROM (
                     SELECT
                         project_name AS nom,
                         date_version AS date,

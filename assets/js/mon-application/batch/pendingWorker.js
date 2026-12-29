@@ -42,7 +42,7 @@ let expectedToken = null;
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 const log = function(...args) {
-  if (DEBUG) console.log('[pendingWorker]', ...args);
+  if (DEBUG) { console.log('[pendingWorker]', ...args); }
 }
 
 /* === Fonction principale === */
@@ -56,7 +56,7 @@ const log = function(...args) {
   * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
   */
 async function fetchPending() {
-  if (isFetching) return;
+  if (isFetching) { return; }
   isFetching = true;
 
   try {
@@ -73,15 +73,15 @@ async function fetchPending() {
       signal: AbortSignal.timeout(10_000),
     });
 
-    if (!response.ok) throw new Error('Erreur réseau ' + response.status);
+    if (!response.ok) { throw new Error('Erreur réseau ' + response.status); }
 
     const data = await response.json();
 
     postMessage({ type: 'data', data });
     log('↩️ Données reçues', data);
 
-    // Reset retryDelay après succès
-    let retryCount = 0;
+    // Reset retryCount/retryDelay après succès
+    retryCount = 0;
     retryDelay = DELAY;
 
     // Si aucun in_progress et des pending, lancer automatiquement
@@ -118,20 +118,20 @@ async function fetchPending() {
 }
 
 /* === Gestion des commandes du main thread === */
-onmessage = (event) => {
+onmessage = event => {
   const { command, token, value } = event.data || {};
 
-  if (!command) return;
+  if (!command) { return; }
 
   /* ==== Activation du mode debug et propagation === */
   if (command === 'debug') {
-    self.DEBUG = !!value;
-    postMessage({ type: 'status', message: `Mode DEBUG ${self.DEBUG ? 'activé' : 'désactivé'}` });
+    globalThis.DEBUG = !!value;
+    postMessage({ type: 'status', message: `Mode DEBUG ${globalThis.DEBUG ? 'activé' : 'désactivé'}` });
     return;
   }
 
   // Vérification du token de sécurité
-  if (!expectedToken) expectedToken = token; // premier message : on l’enregistre
+  if (!expectedToken) { expectedToken = token; } // premier message : on l’enregistre
   if (token !== expectedToken) {
     postMessage({ type: 'error', message: 'Token de sécurité invalide' });
     log('❌ Token rejeté');
@@ -140,7 +140,7 @@ onmessage = (event) => {
 
   switch (command) {
     case 'start':
-      if (intervalId) return; // déjà lancé
+      if (intervalId) { return; } // déjà lancé
       postMessage({ type: 'status', message: 'Worker démarré' });
       log('▶️ Commande START reçue');
       void fetchPending();

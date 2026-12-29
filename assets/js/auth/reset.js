@@ -19,7 +19,7 @@ import '../../styles/auth/password.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -32,6 +32,12 @@ import './password.js'
 
 /** On importe les constantes */
 import { zero, huit, cinquanteDeux  } from '../common/constante.js';
+
+const SELECTEUR_PLAIN_PASSWORD_FIRST = '#reset_password_form_plainPassword_first';
+const SELECTEUR_PLAIN_PASSWORD_SECOND = '#reset_password_form_plainPassword_second';
+const SELECTEUR_MESSAGE_ERREUR_VALIDER = '#message-erreur-valider';
+const SELECTEUR_RESET_INFO_CHECK_PASSWORD = '#reset-info-check-password';
+const SELECTEUR_RESET_INFO_CHECK_RE_PASSWORD = '#reset-info-check-re-password';
 
 /**
  * checkOkSvg
@@ -48,9 +54,9 @@ const checkOkSvg = `<svg version="1.1" xmlns="http://www.w3.org/2000/svg" width=
 const checkKoSvg = `<svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewbox="0 0 32 32" class="info-check-ko-svg"><title>IncorrecteValide</title><desc>Vérification KO.</desc><path d="M23.17 15.99l7.15-7.12a5.028 5.028 0 000-7.12c-1.97-1.96-5.17-1.96-7.15 0l-7.14 7.12-7.14-7.12c-1.97-1.96-5.17-1.96-7.15 0s-1.97 5.15 0 7.12l7.15 7.12-7.15 7.12a5.028 5.028 0 000 7.12c1.97 1.96 5.17 1.96 7.15 0l7.14-7.12 7.14 7.12c1.97 1.96 5.17 1.96 7.15 0a5.028 5.028 0 000-7.12l-7.15-7.12z"/></svg>`;
 
 /** Nettoyage de formulaire */
-$('#reset_password_form_plainPassword_first').val('');
-$('#reset_password_form_plainPassword_second').val('');
-$('#message-erreur-valider').val('');
+$(SELECTEUR_PLAIN_PASSWORD_FIRST).val('');
+$(SELECTEUR_PLAIN_PASSWORD_SECOND).val('');
+$(SELECTEUR_MESSAGE_ERREUR_VALIDER).val('');
 
 /** Ajout du label pour le mot de passe. On ne fait pas de contrôle. */
 $('#reset_password_form_ancienMotDePasse').on('keyup', function(){
@@ -62,7 +68,7 @@ $('#reset_password_form_ancienMotDePasse').on('keyup', function(){
 });
 
 /** Ajout du label pour le mot de passe */
-$('#reset_password_form_plainPassword_first').on('keyup', function(){
+$(SELECTEUR_PLAIN_PASSWORD_FIRST).on('keyup', function(){
   if (this.value !== '') {
     $('label[for="reset_password_form_plainPassword_first"]').addClass('affiche');
   } else {
@@ -71,13 +77,13 @@ $('#reset_password_form_plainPassword_first').on('keyup', function(){
 });
 
   /** On contrôle la qualité du mot de passe  */
-  $('#reset_password_form_plainPassword_first').password({
+  $(SELECTEUR_PLAIN_PASSWORD_FIRST).password({
     showPercent: true, showText: true, animate: true, animateSpeed: 'fast',
     field: false, fieldPartialMatch: true, minimumLength: 1, useColorBarImage: true,
   });
 
 /** Ajout du label pour le re-mot-de-passe */
-$('#reset_password_form_plainPassword_second').on('keyup', function(){
+$(SELECTEUR_PLAIN_PASSWORD_SECOND).on('keyup', function(){
   if (this.value !== '') {
     $('label[for="reset_password_form_plainPassword_second"]').addClass('affiche');
   } else {
@@ -88,42 +94,42 @@ $('#reset_password_form_plainPassword_second').on('keyup', function(){
 /** Vérification du mot de passe */
 $('#reset_password_form_plainPassword_first, #reset_password_form_plainPassword_second').on(
   'keyup', ()=>{
-    const password=$('#reset_password_form_plainPassword_first').val();
-    const rePassword=$('#reset_password_form_plainPassword_second').val();
+    const password=$(SELECTEUR_PLAIN_PASSWORD_FIRST).val();
+    const rePassword=$(SELECTEUR_PLAIN_PASSWORD_SECOND).val();
 
     if (password.length >= huit && password.length <= cinquanteDeux) {
-        $('#reset-info-check-password').html(checkOkSvg);
+        $(SELECTEUR_RESET_INFO_CHECK_PASSWORD).html(checkOkSvg);
       } else if (password.length===zero) {
-          $('#reset-info-check-password').html('');
+          $(SELECTEUR_RESET_INFO_CHECK_PASSWORD).html('');
         } else {
-          $('#reset-info-check-password').html(checkKoSvg);
+          $(SELECTEUR_RESET_INFO_CHECK_PASSWORD).html(checkKoSvg);
         }
 
       if ( rePassword.length >= huit && rePassword.length <= cinquanteDeux && password === rePassword) {
-        $('#reset-info-check-re-password').html(checkOkSvg);
+        $(SELECTEUR_RESET_INFO_CHECK_RE_PASSWORD).html(checkOkSvg);
         } else if (rePassword.length === zero) {
-        $('#reset-info-check-re-password').html('');
+        $(SELECTEUR_RESET_INFO_CHECK_RE_PASSWORD).html('');
         } else {
-        $('#reset-info-check-re-password').html(checkKoSvg);
+        $(SELECTEUR_RESET_INFO_CHECK_RE_PASSWORD).html(checkKoSvg);
       }
   });
 
 /** Activation du bouton d'enregistrement */
-$('#reset_password_form_plainPassword_second').on('focus', function(){
+$(SELECTEUR_PLAIN_PASSWORD_SECOND).on('focus', function(){
   $('#valider-formulaire-reset-password').removeClass('disabled-custom');
 });
 
   /** Vérification des informations du formulaire */
 $('#valider-formulaire-reset-password').on('click', ()=>{
   const initialPasswordLength = $('#reset_password_form_ancienMotDePasse').val().length;
-  const passwordLength = $('#reset_password_form_plainPassword_first').val().length;
-  const rePasswordLength = $('#reset_password_form_plainPassword_second').val().length;
-  const passwordValue = $('#reset_password_form_plainPassword_first').val();
-  const rePasswordValue = $('#reset_password_form_plainPassword_second').val();
+  const passwordLength = $(SELECTEUR_PLAIN_PASSWORD_FIRST).val().length;
+  const rePasswordLength = $(SELECTEUR_PLAIN_PASSWORD_SECOND).val().length;
+  const passwordValue = $(SELECTEUR_PLAIN_PASSWORD_FIRST).val();
+  const rePasswordValue = $(SELECTEUR_PLAIN_PASSWORD_SECOND).val();
 
 if ( initialPasswordLength > 0 && passwordLength >= 8 && rePasswordLength >= 8 &&
     passwordValue === rePasswordValue) {
-      $('#message-erreur-valider').html('');
+      $(SELECTEUR_MESSAGE_ERREUR_VALIDER).html('');
       // Soumission directe du <form> englobant. L'ancienne version changeait le
       // type du bouton en "submit" puis rappelait .click() sur ce même élément
       // depuis son propre handler de clic : un click() imbriqué sur le même
@@ -133,7 +139,7 @@ if ( initialPasswordLength > 0 && passwordLength >= 8 && rePasswordLength >= 8 &
       document.getElementById('valider-formulaire-reset-password').closest('form').requestSubmit();
   } else {
     const message='<ul><li>[001] - Le formulaire contient des erreurs !!!</li></ul>';
-    $('#message-erreur-valider').html(message);
+    $(SELECTEUR_MESSAGE_ERREUR_VALIDER).html(message);
   }
 });
 

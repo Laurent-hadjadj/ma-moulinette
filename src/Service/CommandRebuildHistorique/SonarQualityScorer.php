@@ -106,6 +106,8 @@ class SonarQualityScorer
             $this->score -= 10;
         } elseif ($coverage > 80) {
             $this->score += 5;
+        } else {
+            // Entre 70 et 80 : zone neutre, aucun ajustement.
         }
 
         // Duplication
@@ -113,6 +115,8 @@ class SonarQualityScorer
             $this->score -= 15;
         } elseif ($duplication > 10) {
             $this->score -= 5;
+        } else {
+            // 10 % ou moins : zone neutre, aucun ajustement.
         }
 
         // Comment density
@@ -122,6 +126,8 @@ class SonarQualityScorer
             $this->score -= 5;
         } elseif ($comments >= 20 && $comments <= 25) {
             $this->score += 2;
+        } else {
+            // Entre 10-20 ou 25-35 : zone neutre, aucun ajustement.
         }
     }
 

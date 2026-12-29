@@ -141,7 +141,8 @@ class ActuatorController extends AbstractController
         }
 
         $pagination = $this->paginator->paginate(
-            $paginatorQuery['paginator_query'], // query, pas le résultat déjà exécuté
+            // query, pas le résultat déjà exécuté
+            $paginatorQuery['paginator_query'],
             $request->query->getInt('page', 1),
             9
         );

@@ -527,7 +527,8 @@ class BatchController extends AbstractController
             ->where('b.utilisateurCollecte IS NOT NULL')
             ->orderBy('b.utilisateurCollecte', 'ASC')
             ->getQuery()
-            ->getSingleColumnResult(); // Retourne un tableau de chaînes
+            // Retourne un tableau de chaînes
+            ->getSingleColumnResult();
 
         return $this->render('batch/rapport.html.twig', [
             'traitements' => $traitements,
