@@ -58,6 +58,8 @@ class FooterControllerTest extends TestCase
             ['cgu.numero.siret', '001'],
             ['cgu.numero.siren', '002'],
             ['cgu.url.site', 'https://ma-moulinette.example.com'],
+            ['rgpd.dpo.contact', ''],
+            ['rgpd.base.legale', ''],
         ]);
 
         // AbstractController::render() et getParameter() passent par le container
@@ -156,10 +158,7 @@ class FooterControllerTest extends TestCase
 
         $this->assertSame('https://ma-moulinette.example.com', $capturedCtx['urlSite']);
         $this->assertSame('Editeur SAS', $capturedCtx['editeur']);
-        /* MODIF 2026-10-16 : dpoContact/legalBasis viennent de $_ENV, pas de
-         * getParameter() — pas de valeur par défaut imposée dans .env.local,
-         * donc vide dans ce test (la page affiche un texte générique de repli). */
-        $this->assertArrayHasKey('dpoContact', $capturedCtx);
-        $this->assertArrayHasKey('legalBasis', $capturedCtx);
+        $this->assertSame('', $capturedCtx['dpoContact']);
+        $this->assertSame('', $capturedCtx['legalBasis']);
     }
 }
