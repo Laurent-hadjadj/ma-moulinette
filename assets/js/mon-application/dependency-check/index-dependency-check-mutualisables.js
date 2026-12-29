@@ -24,7 +24,7 @@ import '../../../styles/common/police.css';
 import '../../../styles/mon-application/dependency-check.css';
 
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -35,7 +35,7 @@ import '../../common/foundation.js';
 /** Gestion des modales zurb foundation compatible WCAG  */
 import { modalSafe } from '../../common/safeModal.js';
 
-import DataTable from 'datatables.net-zf'; //NOSONAR
+import DataTable from 'datatables.net-zf';
 
 const DT_LANG_FR = {
     emptyTable: "Aucune donnée disponible",

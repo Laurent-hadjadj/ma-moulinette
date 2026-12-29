@@ -18,7 +18,7 @@ import '../../../styles/mon-application/actuator-ajouter.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -30,13 +30,13 @@ import '../../auth/details.js';
 /* MODIF 2026-07-23 : logique pour ajouté des clé pour Actuator + passage de la limite de 15 clés (cf. Actuator::$actuatorInfo, Assert\Count max: 15). */
 const MAX_CLES = 15;
 
-const compterCles = (collectionHolder) => collectionHolder.find('input[id$="_actuatorInfoCle"]').length;
+const compterCles = collectionHolder => collectionHolder.find('input[id$="_actuatorInfoCle"]').length;
 
-const rafraichirBoutonAjouter = (collectionHolder) => {
+const rafraichirBoutonAjouter = collectionHolder => {
   $(".js-bouton-ajouter").prop("disabled", compterCles(collectionHolder) >= MAX_CLES);
 };
 
-const newItem = (e) => {
+const newItem = e => {
   const collectionHolder = $(e.currentTarget.dataset.collection);
   if (compterCles(collectionHolder) >= MAX_CLES) {
     return;
@@ -52,7 +52,7 @@ const newItem = (e) => {
   rafraichirBoutonAjouter(collectionHolder);
 };
 
-$(".js-bouton-supprimer").on("click", (e) => $(e.currentTarget).closest(".small-4").remove());
+$(".js-bouton-supprimer").on("click", e => $(e.currentTarget).closest(".small-4").remove());
 $(".js-bouton-ajouter").on("click", newItem);
 
 rafraichirBoutonAjouter($("#bars"));

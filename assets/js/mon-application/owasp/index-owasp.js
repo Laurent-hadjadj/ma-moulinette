@@ -23,7 +23,7 @@ import '../../../styles/mon-application/owasp.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -303,18 +303,18 @@ const owaspSeverityByCategory = {};
 * @author     Laurent HADJADJ <laurent_h@me.com>
 * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
 */
-const remplissageOwaspInfo = async function(maven_key, referential_owasp) {
+const remplissageOwaspInfo = async function(mavenKey, referential_owasp) {
 
 /** MODIF 26/10/2026 : cache de la répartition par sévérité des violations par catégorie (a1..a10),
   * reconstruit à chaque remplissageOwaspInfo() (donc à chaque changement de référentiel).
   */
 
 /** si la clé maven n'est pas défini alors on sort */
-  if (maven_key === undefined || referential_owasp === undefined) {
+  if (mavenKey === undefined || referential_owasp === undefined) {
     return;
   }
 
-  const data = { maven_key, referential_owasp };
+  const data = { maven_key: mavenKey, referential_owasp };
 
   const options = {
     url: `${serveur()}/api/secure/peinture/owasp/liste`,
@@ -663,14 +663,14 @@ const remplissageOwaspInfo = async function(maven_key, referential_owasp) {
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
-const remplissageHotspotInfo = async function(maven_key, referential_owasp) {
+const remplissageHotspotInfo = async function(mavenKey, referential_owasp) {
 
   /** si la clé maven n'existe pas alors on sort */
-  if (maven_key === undefined || referential_owasp === undefined) {
+  if (mavenKey === undefined || referential_owasp === undefined) {
     return;
   }
 
-  const data = { maven_key, referential_owasp };
+  const data = { maven_key: mavenKey, referential_owasp };
   const options = {
     url: `${serveur()}/api/secure/peinture/owasp/hotspot/info`,
     type: 'POST',
@@ -747,15 +747,15 @@ $(`#h${id}`).html(i);
 * @author     Laurent HADJADJ <laurent_h@me.com>
 * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
 */
-const remplissageHotspotListe = async function(maven_key, referential_owasp) {
-  if (maven_key === undefined || referential_owasp === undefined) {
+const remplissageHotspotListe = async function(mavenKey, referential_owasp) {
+  if (mavenKey === undefined || referential_owasp === undefined) {
     return;
   }
 
   /**
    * On appel le l'API en charge de récupérer la liste des failles de type OWASP
    */
-    const data = { maven_key, referential_owasp };
+    const data = { maven_key: mavenKey, referential_owasp };
     const options = {
       url: `${serveur()}/api/secure/peinture/owasp/hotspot/liste`,
       type: 'POST',
@@ -936,13 +936,13 @@ const injectionHotspotDetails = function(number,url,color,rule,severity,file,lin
 * @author     Laurent HADJADJ <laurent_h@me.com>
 * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
-const remplissageHotspotDetails = async function(maven_key, referential_owasp) {
+const remplissageHotspotDetails = async function(mavenKey, referential_owasp) {
   /** Si la clé maven n'est pas défini on ne fait rien */
-  if (maven_key === undefined || referential_owasp === undefined) {
+  if (mavenKey === undefined || referential_owasp === undefined) {
     return;
   }
 
-  const data = { maven_key, referential_owasp };
+  const data = { maven_key: mavenKey, referential_owasp };
   const options = {
     url: `${serveur()}/api/secure/peinture/owasp/hotspot/details`,
     type: 'POST',
@@ -971,7 +971,7 @@ const remplissageHotspotDetails = async function(maven_key, referential_owasp) {
     let number = 0, monNumber, ligne, c;
     const serveurURL = $('#js-serveur').data('serveur');
 
-    if (r.details.menaces === undefined || r['details']['menaces'].length == 0) {
+    if (r.details.menaces === undefined || r['details']['menaces'].length === 0) {
         /** On ajoute une ligne dans le tableau */
         ligne = `<tr class="text-center">
                   <td>N.C</td><td>N.C</td><td>N.C</td><td>N.C</td><td>N.C</td><td>N.C</td><td>Pas de faille.</td>
@@ -1048,12 +1048,12 @@ const injectionOwaspDetailsRow = function (number, url, rule, severity, categori
 * @author     Laurent HADJADJ <laurent_h@me.com>
 * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
-const remplissageOwaspDetails = async function (maven_key, referential_owasp) {
-  if (maven_key === undefined || referential_owasp === undefined) {
+const remplissageOwaspDetails = async function (mavenKey, referential_owasp) {
+  if (mavenKey === undefined || referential_owasp === undefined) {
     return;
   }
 
-  const data = { maven_key, referential_owasp };
+  const data = { maven_key: mavenKey, referential_owasp };
   const options = {
     url: `${serveur()}/api/secure/peinture/owasp/details`,
     type: 'POST',
@@ -1107,8 +1107,8 @@ const remplissageOwaspDetails = async function (maven_key, referential_owasp) {
 * @author     Laurent HADJADJ <laurent_h@me.com>
 * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
-const remplissageDetailsHotspotOwasp = async function(maven_key, menace, titre) {
-  if (maven_key === undefined) {
+const remplissageDetailsHotspotOwasp = async function(mavenKey, menace, titre) {
+  if (mavenKey === undefined) {
     return;
   }
 
@@ -1117,7 +1117,7 @@ const remplissageDetailsHotspotOwasp = async function(maven_key, menace, titre) 
    * countHotspotOwaspMenaceByStatus() faisait la somme silencieusement pour 2017 et 2021,
    * donnant le même résultat quel que soit l'onglet sélectionné. */
   const referentialOwasp = sessionStorage.getItem('ma_moulinette_referential_owasp');
-  const data = { maven_key, menace, referential_owasp: referentialOwasp };
+  const data = { maven_key: mavenKey, menace, referential_owasp: referentialOwasp };
   const options = {
     url: `${serveur()}/api/secure/peinture/owasp/hotspot/severity`,
     type: 'POST',
@@ -1144,7 +1144,7 @@ const remplissageDetailsHotspotOwasp = async function(maven_key, menace, titre) 
     /** On affiche le titre en fonction du référentiel */
     const x = referentialOwasp;
 
-    if (x == null || x == '') { return; }
+    if (x == null || x === '') { return; }
 
     if (x === "2017") {
       $(SELECTEUR_DETAILS_TITRE).html(listeOwasp2017[titre]);
@@ -1163,7 +1163,7 @@ const remplissageDetailsHotspotOwasp = async function(maven_key, menace, titre) 
     /* MODIF 26/10/2026 : répartition par sévérité des VIOLATIONS de cette
      * catégorie, déjà en cache depuis le dernier remplissageOwaspInfo(). */
     const violationSeverity = owaspSeverityByCategory[menace] ?? { bloquant: 0, critique: 0, majeur: 0, mineur: 0 };
-    const fmt = (n) => new Intl.NumberFormat('fr-FR', { style: 'decimal' }).format(n ?? 0);
+    const fmt = n => new Intl.NumberFormat('fr-FR', { style: 'decimal' }).format(n ?? 0);
     $('#detail-violation-bloquant').html(fmt(violationSeverity.bloquant));
     $('#detail-violation-critique').html(fmt(violationSeverity.critique));
     $('#detail-violation-majeur').html(fmt(violationSeverity.majeur));

@@ -23,7 +23,7 @@ import '../../../styles/common/police.css';
 import '../../../styles/mon-application/dependency-check.css';
 
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -31,7 +31,7 @@ import 'motion-ui';
 
 import '../../common/foundation.js';
 
-import DataTable from 'datatables.net-zf'; //NOSONAR
+import DataTable from 'datatables.net-zf';
 
 const DT_LANG_FR = {
     search:       'Rechercher :',

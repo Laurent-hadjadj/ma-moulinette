@@ -18,7 +18,7 @@ import '../../../styles/mon-application/accueil.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -93,7 +93,7 @@ const sonarIsUp = async function() {
       const message = `État du serveur SonarQube : <strong>DOWN</strong> (Erreur 500).`;
       showMessage('critical', message);
     }
-    return;
+    return undefined;
   }
 };
 
@@ -126,9 +126,9 @@ const miseAJourListe = async function() {
         // 📌 Vérification des erreurs, on traite la 403 dans le catch
         const errorCodes = [http_400, http_401, http_404, http_500];
         if (errorCodes.includes(t.code)){
-            const hasTrace = !!t.trace;
-            const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
-            showMessage(t.type, t.message, trace);
+            const hasErrorTrace = !!t.trace;
+            const errorTrace = hasErrorTrace ? prepareTechnicalDetails(t.trace) : null;
+            showMessage(t.type, t.message, errorTrace);
             return;
           }
 
@@ -156,8 +156,8 @@ const miseAJourListe = async function() {
           setTimeout(() => { hideMessage(); }, 5000);
   } catch(error) {
     if (error.status === http_403) {
-      const message = `Vous n'avez pas les droits nécessaires pour accéder à cette ressource (Erreur 403).`;
-      showMessage('warning', message);
+      const messageForbidden = `Vous n'avez pas les droits nécessaires pour accéder à cette ressource (Erreur 403).`;
+      showMessage('warning', messageForbidden);
       return;
     }
 
@@ -216,8 +216,8 @@ const miseAJourTags = async function() {
         .addClass('couleur-bleu');
     } catch (error) {
       if (error.status === http_403) {
-        const message = `Vous n'avez pas les droits nécessaires pour accéder à cette ressource (Erreur 403).`;
-        showMessage('warning', message);
+        const messageForbidden = `Vous n'avez pas les droits nécessaires pour accéder à cette ressource (Erreur 403).`;
+        showMessage('warning', messageForbidden);
         return;
       }
       const message = `Une erreur inattendue s'est produite lors de la récupération du nombre de tags (Erreur 500).`;
@@ -238,7 +238,7 @@ const miseAJourTags = async function() {
  */
 $(SELECTEUR_BOUTON_MISE_A_JOUR_REFERENTIAL).on('click', ()=> {
   void sonarIsUp()
-    .then((t)=> {
+    .then(t => {
       /** On regarde si le serveur SonarQube est disponible */
       const errorCodes = [http_400, http_401, http_403, http_404, http_500, http_504];
       if (errorCodes.includes(t.code) || t.message === 'Internal Server Error'){
@@ -257,7 +257,7 @@ $(SELECTEUR_BOUTON_MISE_A_JOUR_REFERENTIAL).on('click', ()=> {
       void miseAJourListe();
       void miseAJourTags();
     })
-    .catch((error) => {
+    .catch(error => {
       const message = `Une erreur inattendue s'est produite lors de la vérification de la disponibilité de SonarQube (Erreur 500).`;
       const trace = prepareTechnicalDetails(error);
       showMessage('critical', message, trace);
@@ -272,18 +272,16 @@ $('.tableau-de-board-svg').on('click', function(e) {
   const id = e.currentTarget.id;
 
   /* On récupère la clé maven du projet. */
-  const element = document.getElementById(id);
-  const mavenKey = element.dataset.mavenkey;
+  const boardElement = document.getElementById(id);
+  const mavenKey = boardElement.dataset.mavenkey;
   if (mavenKey !== ''){
     /** on créé un hash avec la méthode reduce() comme clé de salt */
-    const salt = mavenKey.split('').reduce((hash, char) => {
-      return char.codePointAt(0) + (hash << 6) + (hash << 16) - hash;
-    }, 0);
+    const salt = mavenKey.split('').reduce((hash, char) => char.codePointAt(0) + (hash << 6) + (hash << 16) - hash, 0);
 
     /** on créé un token pour encoder les paramètres */
     const param = `${salt}|${mavenKey}`;
-    const token = encode(btoa(param));
-    window.location.href = `${serveur()}/suivi/set?token=${token}`;
+    const suiviToken = encode(btoa(param));
+    globalThis.location.href = `${serveur()}/suivi/set?token=${suiviToken}`;
     } else {
       sessionStorage.setItem('ma_moulinette_accueil_error', "La clé maven n'est pas correcte !! !");
   }

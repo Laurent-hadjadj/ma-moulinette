@@ -21,7 +21,7 @@ import '../../select2/i18n/fr.js'
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -145,10 +145,9 @@ const dessineMoiUnMouton= function( labels, data1, data2, data3) {
           displayFormats: { 'day': 'dd/MM/yyyy' }
         },
         ticks: {
-          callback: function(value, index, values) {
+          callback: function(value) {
             // Utilise date-fns pour formater la date en français
-            const formattedDate = format(new Date(value), DATE_FORMAT_TOOLTIP, { locale: fr });
-            return formattedDate;  // Retourner la date formatée
+            return format(new Date(value), DATE_FORMAT_TOOLTIP, { locale: fr });
           }
         },
         display: true
@@ -314,7 +313,7 @@ if (rciScopeDataEl && rciScopeCanvas) {
             datalabels: { display: false },
             tooltip: {
               enabled: true,
-              callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y} %` }
+              callbacks: { label: chartCtx => `${chartCtx.dataset.label}: ${chartCtx.parsed.y} %` }
             }
           }
         }
@@ -872,14 +871,14 @@ const versionListe = async function(){
             const hasTrace = !!t.trace;
             const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
             showMessage(t.type, t.message, trace);
-          return
+          return undefined;
         }
   } catch(error) {
         const trace = prepareTechnicalDetails(error);
         const message = "Une erreur inattendue s'est produite lors l'affichage des informations sur les versions (Erreur 500).";
         showMessage('critical', message, trace);
         sessionStorage.setItem('ma_moulinette_critical', trace);
-        return;
+        return undefined;
   }
 
   // On affiche un bo message.

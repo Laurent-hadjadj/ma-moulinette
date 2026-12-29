@@ -20,11 +20,11 @@ export const serveur=function () {
     return metaUrl ? metaUrl.getAttribute('content') : location.origin;
 };
 
-export const serveur_uri= async () => {
+export const serveurUri = async () => {
 
     try{
         /** On récupère le path pathname de la page depuis une requête */
-        const response = await fetch(window.location.pathname);
+        const response = await fetch(globalThis.location.pathname);
         /** On récupère le paramètre xSubpathLocation utilisé pour définir un environnement avec reverse-proxy */
         const xSubpathLocation = response.headers.get('X-Subpath-Location');
         const origin=location.origin;

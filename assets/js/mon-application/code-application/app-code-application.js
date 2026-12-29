@@ -19,7 +19,7 @@ import '../../../styles/mon-application/code-application.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -31,7 +31,7 @@ import '../../auth/details.js';
 /** Gestion des modales zurb foundation compatible WCAG */
 import { modalSafe } from '../../common/safeModal.js';
 
-import DataTable from 'datatables.net-zf'; //NOSONAR
+import DataTable from 'datatables.net-zf';
 
 /** La gestion des messages JS */
 import { showMessage, hideMessage, prepareTechnicalDetails } from '../../common/messageHelper.js';
@@ -181,7 +181,7 @@ const chargerListe = async function() {
       dataTable = null;
     }
 
-    const rows = t.projets.map((projet) => renderRow(projet)).join('');
+    const rows = t.projets.map(projet => renderRow(projet)).join('');
     $('#js-code-application-tbody').html(rows || '<tr><td colspan="5">Aucun projet.</td></tr>');
 
     dataTable = new DataTable('#code-application-table', {

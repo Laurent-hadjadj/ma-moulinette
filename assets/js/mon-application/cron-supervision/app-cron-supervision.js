@@ -18,7 +18,7 @@ import '../../../styles/mon-application/cron-supervision.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -110,7 +110,7 @@ const chargerListe = async function() {
       showMessage(t.type, t.message);
       return;
     }
-    const rows = t.commandes.map((commande) => renderRow(commande)).join('');
+    const rows = t.commandes.map(commande => renderRow(commande)).join('');
     $('#js-cron-supervision-tbody').html(rows);
   } catch (error) {
     const message = "Une erreur inattendue s'est produite lors du chargement de la liste (Erreur 500).";

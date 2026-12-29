@@ -18,7 +18,7 @@ import '../../../styles/mon-application/admin-log.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -232,7 +232,7 @@ const SELECTOR_LOGS_LOADING = '#logs-loading';
                 xhrFields: {
                         responseType: 'blob' // Pour gérer le téléchargement du fichier
                 },
-                success: function(data, textStatus, jqXHR) {
+                success: function(data, _textStatus, jqXHR) {
                         const contentType = jqXHR.getResponseHeader('Content-Type') || '';
 
                         // Le serveur répond toujours en HTTP 200 (code métier dans le corps
@@ -253,16 +253,16 @@ const SELECTOR_LOGS_LOADING = '#logs-loading';
 
                         // Créer un lien de téléchargement pour le blob reçu
                         const blob = new Blob([data]);
-                        const url = window.URL.createObjectURL(blob);
+                        const url = globalThis.URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
                         a.download = 'logs_selectionnes.zip'; // Nom du fichier téléchargé
                         document.body.appendChild(a);
                         a.click();
-                        window.URL.revokeObjectURL(url);
+                        globalThis.URL.revokeObjectURL(url);
                         a.remove();
                 },
-                error: function(xhr, status, error) {
+                error: function(xhr, _status, error) {
 						// Gérer les erreurs (y compris les erreurs 401/403)
 						if (xhr.status === 401 || xhr.status === 403) {
 								showMessage('error', 'Accès refusé. Veuillez vous reconnecter.');

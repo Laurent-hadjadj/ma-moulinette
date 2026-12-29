@@ -11,7 +11,7 @@
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 /** On importe les constantes */
 import { http_200, http_400, http_422, http_500, un, content_type } from '../common/constante.js';
@@ -47,9 +47,9 @@ const $r = document.getElementById('js-reset-password');
 const init = $r.dataset.resetPassword;
 
 if (init >= un) {
-  const $r = $(SELECTEUR_JS_RESET_PASSWORD);
-  $r.prop('checked', true);
-  $r.attr('aria-checked', 'true');
+  const $rSwitch = $(SELECTEUR_JS_RESET_PASSWORD);
+  $rSwitch.prop('checked', true);
+  $rSwitch.attr('aria-checked', 'true');
 }
 /**
  * description
@@ -234,8 +234,8 @@ function chargerAvatarsGalerie(contenu, titre) {
         }
     };
 
-    images.forEach((image) => {
-        const source = image.getAttribute('data-src');
+    images.forEach(image => {
+        const source = image.dataset.src;
 
         if (!source) {
             terminerChargement();
@@ -246,7 +246,7 @@ function chargerAvatarsGalerie(contenu, titre) {
         image.addEventListener('error', terminerChargement, { once: true });
 
         image.src = source;
-        image.removeAttribute('data-src');
+        delete image.dataset.src;
 
         // Gère également les images servies immédiatement depuis le cache.
         if (image.complete) {
@@ -324,7 +324,7 @@ cablerGroupeOtp(SELECTEUR_MFA_DESACTIVER_CODE);
 
 /** Remet la modale MFA dans l'état correspondant au statut actuel (activé/désactivé). */
 function afficherEtatMfa() {
-  const actif = $(SELECTEUR_MODAL_MFA).data(DATA_MFA_ENABLED) == un;
+  const actif = $(SELECTEUR_MODAL_MFA).data(DATA_MFA_ENABLED) === un;
   $('#mfa-etat-actif').prop('hidden', !actif);
   $('#mfa-etat-inactif').prop('hidden', actif);
   $('#mfa-enrolement').prop('hidden', true);

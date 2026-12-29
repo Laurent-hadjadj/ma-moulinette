@@ -18,7 +18,7 @@ import '../../../styles/mon-application/preference.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -107,12 +107,12 @@ const favori = async function(){
     url: `${serveur()}/api/secure/preference/category`,
     type: 'GET',
     dataType: 'json',
-    data,
     contentType: content_type,
     headers: {
         'X-API-Custom-403': 'true',
         'X-Internal-Front': 'front-app'
       },
+    data,
   };
 
   let r;
@@ -229,12 +229,12 @@ const version=async function(){
     url: `${serveur()}/api/secure/preference/category`,
     type: 'GET',
     dataType: 'json',
-    data,
     contentType: content_type,
     headers: {
       'X-API-Custom-403': 'true',
       'X-Internal-Front': 'front-app'
     },
+    data,
   };
 
   let r;
@@ -316,9 +316,9 @@ const version=async function(){
     const t = document.getElementById(`version-${ id[2] }`);
     const mavenKey = t.dataset.key;
     const index = Number(t.dataset.index);
-    const version = $(`#version-${ id[2] }`).text();
+    const versionLabel = $(`#version-${ id[2] }`).text();
 
-    const data_1 = { index, mavenKey, version };
+    const data_1 = { index, mavenKey, version: versionLabel };
 
     const options_1 = {
       /** On appel le service de suppression de la version favorite */
@@ -376,12 +376,12 @@ const projet = async function(){
     url: `${serveur()}/api/secure/preference/category`,
     type: 'GET',
     dataType: 'json',
-    data,
     contentType: content_type,
     headers: {
         'X-API-Custom-403': 'true',
         'X-Internal-Front': 'front-app'
       },
+    data,
   };
 
   let r;
@@ -422,8 +422,8 @@ const projet = async function(){
       }
 
       $(SELECTEUR_TABLEAU_LISTE_PROJET).append('<tr>');
-      $(SELECTEUR_TABLEAU_LISTE_PROJET).append('<td class="preference-compteur-tableau">' + zero + n + '</td>');
-      $(SELECTEUR_TABLEAU_LISTE_PROJET).append('<td class="preference-ligne-tableau">' + l + '</td>');
+      $(SELECTEUR_TABLEAU_LISTE_PROJET).append(`<td class="preference-compteur-tableau">${zero}${n}</td>`);
+      $(SELECTEUR_TABLEAU_LISTE_PROJET).append(`<td class="preference-ligne-tableau">${l}</td>`);
       $(SELECTEUR_TABLEAU_LISTE_PROJET).append('</tr>');
       n = n + 1;
     });
@@ -441,8 +441,8 @@ const projet = async function(){
           zero_1 = '0';
         }
         $(SELECTEUR_TABLEAU_LISTE_PROJET).append('<tr>');
-        $(SELECTEUR_TABLEAU_LISTE_PROJET).append('<td class="preference-compteur-tableau">' + zero_1 + n_1 + '</td>');
-        $(SELECTEUR_TABLEAU_LISTE_PROJET).append('<td class="preference-ligne-tableau">' + l_1 + '</td>');
+        $(SELECTEUR_TABLEAU_LISTE_PROJET).append(`<td class="preference-compteur-tableau">${zero_1}${n_1}</td>`);
+        $(SELECTEUR_TABLEAU_LISTE_PROJET).append(`<td class="preference-ligne-tableau">${l_1}</td>`);
         $(SELECTEUR_TABLEAU_LISTE_PROJET).append('</tr>');
         n_1 = n_1 + 1;
       });

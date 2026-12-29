@@ -24,7 +24,7 @@ import '../../../styles/common/police.css';
 import '../../../styles/mon-application/semgrep.css';
 
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -91,7 +91,7 @@ $(function () {
     });
 
     $('#bouton-semgrep-tout-decocher').on('click', () => {
-        const ids = Array.from(document.querySelectorAll(SELECTEUR_SEMGREP_FP_CHECKBOX)).map((cb) => cb.dataset.findingId);
+        const ids = Array.from(document.querySelectorAll(SELECTEUR_SEMGREP_FP_CHECKBOX)).map(cb => cb.dataset.findingId);
         submitBulk(ids, '0', null, null);
     });
 
@@ -116,7 +116,7 @@ $(function () {
             form.querySelector('.semgrep-fp-motif').value = motif;
             form.submit();
         } else if (pendingContext?.type === 'bulk') {
-            const ids = Array.from(document.querySelectorAll(SELECTEUR_SEMGREP_FP_CHECKBOX)).map((cb) => cb.dataset.findingId);
+            const ids = Array.from(document.querySelectorAll(SELECTEUR_SEMGREP_FP_CHECKBOX)).map(cb => cb.dataset.findingId);
             submitBulk(ids, '1', comment, motif);
         } else {
             console.warn('Confirmation de faux positif sans contexte (single/bulk) défini.', pendingContext);
@@ -150,7 +150,7 @@ const submitBulk = function(ids, value, comment, motif) {
 
     const container = document.getElementById('semgrep-fp-bulk-ids');
     container.innerHTML = '';
-    ids.forEach((id) => {
+    ids.forEach(id => {
         const input = document.createElement('input');
         input.type = 'hidden';
         input.name = 'findingIds[]';

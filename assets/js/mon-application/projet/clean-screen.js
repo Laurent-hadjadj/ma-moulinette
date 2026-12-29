@@ -45,14 +45,9 @@
     * @author     Laurent HADJADJ <laurent_h@me.com>
     * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
     */
-  export const clean_screen = function(type) {
-  /**
-   * MODIF 2026-09-13 : la quasi-totalité des Les sélecteurs ciblaient les anciens IDs
-   * (sans préfixe js-), retirés lors du renommage des IDs du 2026-05-18.
-   * clean_screen() ne nettoyait donc quasiment plus rien à l'écran : chaque $('#...') matchait
-   * un ensemble jQuery vide, sans erreur JS (no-op silencieux).
-   * Réalignement complet sur les IDs réels (templates/projet/*.html.twig) et les data-attributes
-   * posés par peinture.js (remplissage / afficheHotspotDetails). */
+  export const cleanScreen = function(type) {
+  /** Les sélecteurs doivent cibler les IDs réels préfixés js- (templates/projet/*.html.twig) :
+   * un ID non préfixé matche un ensemble jQuery vide, sans erreur JS (no-op silencieux). */
   /** Bloc information générale */
   $('#js-nom-projet').text('');
   $('#js-key-analyse').text('').removeAttr('data-analyse-key');
@@ -63,7 +58,7 @@
   $('#js-version').text('');
   $('#js-date-version').text('').removeAttr('data-date-version');
 
-  /** NoSonar / SuppressWarning / no-pmd / check-style */
+  /** Indicateurs de suppression d'alerte qualité (tags d'annotation détectés par l'analyse) */
   $('#js-no-sonar-total').text('')
     .removeAttr('data-s1309 data-nosonar data-no-pmd data-check-style data-java-no-sonar data-python-no-sonar data-php-no-sonar');
   $('#js-suppress-warning-modale').text('');
@@ -176,7 +171,7 @@
   $('#js-scope-main-percent').text('');
   $('#js-scope-separator').text('');
   $('#js-scope-test-percent').text('');
-  ['global', 'bug', 'vulnerability', 'code-smell'].forEach((suffixe) => {
+  ['global', 'bug', 'vulnerability', 'code-smell'].forEach(suffixe => {
     $(`#js-scope-${suffixe}-main`).text('--');
     $(`#js-scope-${suffixe}-test`).text('--');
     $(`#js-scope-${suffixe}-test-percent`).text('--');
@@ -191,7 +186,7 @@
    * MODIF 2026-10-27 : Accessibilité (tag SonarQube `accessibility`, plugins css/web/js/ts). */
   $('#js-accessibility-anomalies').text('').removeAttr('data-accessibility-mesures-json');
   $('#js-accessibility-rating').html('');
-  ['css', 'web', 'javascript', 'typescript'].forEach((langue) => {
+  ['css', 'web', 'javascript', 'typescript'].forEach(langue => {
     $(`#js-accessibility-${langue}-anomalies`).text('');
     $(`#js-accessibility-${langue}-rating`).html('');
   });
@@ -221,7 +216,7 @@
    * (ajout de la ligne RCI à côté de Quality Gate dans _bloc_projet.html.twig). */
   $('#js-qg-alert-status').text('');
   $('#js-rci-alert-status').text('').removeAttr('data-rci-mesures-json data-rci-maven-key');
-  ['global', 'frontend', 'backend', 'autre', 'inconnu'].forEach((suffixe) => {
+  ['global', 'frontend', 'backend', 'autre', 'inconnu'].forEach(suffixe => {
     $(`#js-rci-${suffixe}-indicator`).text('--');
     $(`#js-rci-${suffixe}-dette`).text('--');
     $(`#js-rci-${suffixe}-rating`).text('--');
@@ -266,6 +261,6 @@
   $('#js-code-smell-minor').text('').removeAttr('data-code-smell-minor');
   $('#js-code-smell-info').text('').removeAttr('data-code-smell-info');
 
-  const message = (type == 'collecte') ? 'la nouvelle collecte' : `l'affichage des résultats`;
+  const message = (type === 'collecte') ? 'la nouvelle collecte' : `l'affichage des résultats`;
   log(` - ℹ️ Effacement des données effectuée avant ${message}.`);
 }

@@ -11,7 +11,7 @@
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 /** Littéraux réutilisés dans tout le fichier (SonarQube javascript:S1192) */
 const CLASSE_BULLE_ERROR = 'bulle-error';
@@ -49,7 +49,7 @@ export const pendingWorkerService = {
     let leaderPresent = false;
     let pongTimer = null;
 
-    this.channel.onmessage = (e) => {
+    this.channel.onmessage = e => {
       const msg = e.data || {};
 
       // si un leader répond
@@ -89,7 +89,7 @@ export const pendingWorkerService = {
       }
 
       /* === Réception des messages du worker === */
-      this.worker.onmessage = (event) => {
+      this.worker.onmessage = event => {
         this.lastUpdate = Date.now();
 
         const payload = event.data || {};

@@ -23,7 +23,7 @@ import '../../../styles/common/police.css';
 import '../../../styles/mon-application/dependency-check.css';
 
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -120,7 +120,7 @@ $(function () {
    */
   const soclesCanvas = document.getElementById('dc-kpi-socles-bar');
   if (soclesCanvas && Array.isArray(data.socles_labels) && data.socles_labels.length > 0) {
-    const colors = (data.socles_release_ok || []).map((ok) => (ok ? '#00445b' : '#8b0000'));
+    const colors = (data.socles_release_ok || []).map(ok => (ok ? '#00445b' : '#8b0000'));
 
     new Chart(soclesCanvas, {
       type: 'bar',

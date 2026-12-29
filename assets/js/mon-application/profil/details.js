@@ -18,7 +18,7 @@ import '../../../styles/mon-application/profil-details.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';

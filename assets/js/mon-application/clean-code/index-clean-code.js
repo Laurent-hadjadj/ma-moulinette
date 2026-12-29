@@ -21,7 +21,7 @@ import '../../../styles/common/police.css';
 import '../../../styles/mon-application/clean-code.css';
 
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';

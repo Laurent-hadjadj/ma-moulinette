@@ -18,7 +18,7 @@ import '../../../styles/mon-application/profil.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -296,7 +296,7 @@ $('#bouton-fermer-autre-profil').on('click', function (){
   modalSafe.close('#modal-autre-profil');
 })
 
-$(SELECTOR_CONTAINER_LANGAGE).on('click', '.js-bouton-autre-profil', (e) => {
+$(SELECTOR_CONTAINER_LANGAGE).on('click', '.js-bouton-autre-profil', e => {
   /* On récupère l'id */
   const elm = e.currentTarget;
   const language = elm.dataset.language;
@@ -420,7 +420,7 @@ $('#bouton-affiche-graphique').on('click', async () => {
   };
 
   const t = await $.ajax(options);
-  if (t.code != http_200){
+  if (t.code !== http_200){
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
@@ -468,20 +468,17 @@ $('#bouton-fermer-affiche-graphique').on('click', function(){
  * Événement
  * Appel la fonction d'affichage de la liste des modifications du profil.
  */
-$('.js-profil-information').on('click', (e) => {
+$('.js-profil-information').on('click', e => {
   const elm = e.currentTarget;
 
-  const language = elm.dataset.language;
-  const profil = elm.dataset.profil;
+  const { language, profil } = elm.dataset;
 
   if (!language || !profil) {
     console.warn('Attributs manquants sur l’élément cliqué :', elm);
     return;
   }
   /** on créé un hash avec la méthode reduce() comme clé de salt */
-  const salt = language.split('').reduce((hash, char) => {
-    return Math.trunc(char.codePointAt(0) + (hash << 6) + (hash << 16) - hash);
-  }, 0);
+  const salt = language.split('').reduce((hash, char) => Math.trunc(char.codePointAt(0) + (hash << 6) + (hash << 16) - hash), 0);
 
   /** on créé un token pour encoder les paramètres */
   const param=`${salt}|${language}|${profil}`;

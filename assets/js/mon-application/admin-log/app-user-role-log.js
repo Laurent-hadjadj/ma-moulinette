@@ -20,7 +20,7 @@ import '../../../styles/mon-application/user-role-log.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -29,7 +29,7 @@ import 'motion-ui';
 import '../../common/foundation.js';
 import '../../auth/details.js';
 
-import DataTable from 'datatables.net-zf'; //NOSONAR
+import DataTable from 'datatables.net-zf';
 
 /** On importe les paramètres serveur */
 import {serveur} from '../../common/properties.js';
@@ -58,7 +58,7 @@ const DT_LANG_FR = {
 };
 
 let dataTable = null;
-const csrfToken = document.body.getAttribute('data-csrf-delete');
+const csrfToken = document.body.dataset.csrfDelete;
 
 // Appliquer les filtres sélectionnés
 $('#bouton-apply-filters').on('click', function () {
@@ -297,7 +297,7 @@ const downloadSelection = function(action, filename) {
         contentType: false,
         xhrFields: { responseType: 'blob' },
         complete: function() { setActionsBusy(false); },
-        success: function(data, textStatus, jqXHR) {
+        success: function(data, _textStatus, jqXHR) {
             const contentType = jqXHR.getResponseHeader('Content-Type') || '';
 
             // Le serveur répond toujours en HTTP 200 (code métier dans le corps JSON),
@@ -317,16 +317,16 @@ const downloadSelection = function(action, filename) {
             }
 
             const blob = new Blob([data]);
-            const url = window.URL.createObjectURL(blob);
+            const url = globalThis.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
             a.download = filename;
             document.body.appendChild(a);
             a.click();
-            window.URL.revokeObjectURL(url);
+            globalThis.URL.revokeObjectURL(url);
             a.remove();
         },
-        error: function(xhr, status, error) {
+        error: function(xhr, _status, error) {
             if (xhr.status === 401 || xhr.status === 403) {
                 showMessage('error', 'Accès refusé. Veuillez vous reconnecter.');
             } else {

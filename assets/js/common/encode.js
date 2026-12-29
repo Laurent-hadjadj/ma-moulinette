@@ -21,7 +21,7 @@
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 export const encode = function(str) {
-  return str.replace(/[A-Za-z]/g, (char) => {
+  return str.replace(/[A-Za-z]/g, char => {
     const code = char.codePointAt(0);
     const base = char >= 'a' ? 'a'.codePointAt(0) : 'A'.codePointAt(0);
     return String.fromCodePoint(base + ((code - base + 13) % 26));

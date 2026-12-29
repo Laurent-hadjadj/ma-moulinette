@@ -48,7 +48,7 @@ export function cablerGroupeOtp(selecteurGroupe) {
   $cases.on('paste', function (event) {
     event.preventDefault();
     const chiffres = otpSeulementDesChiffres(
-      (event.originalEvent.clipboardData || window.clipboardData).getData('text')
+      (event.originalEvent.clipboardData || globalThis.clipboardData).getData('text')
     ).slice(0, $cases.length);
     $cases.each(function (index) { this.value = chiffres[index] || ''; });
     const derniereCaseRemplie = $cases.get(Math.min(chiffres.length, $cases.length) - 1);

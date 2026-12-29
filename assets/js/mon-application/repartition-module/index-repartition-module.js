@@ -18,7 +18,7 @@ import '../../../styles/mon-application/repartition-module.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -138,7 +138,7 @@ const buildTabHistorique = function(css, severity, frontend, backend, autre, inc
     if (calculIdc !== 0) {
         idc = new Intl.NumberFormat('fr-FR', { style: 'percent' }).format(calculIdc);
     }
-    const alertClass = (calculIdc * cent != 100 && idc.trim() !== '---') ? CLASSE_TEXTE_ROUGE : CLASSE_TEXTE_VERT;
+    const alertClass = (calculIdc * cent !== 100 && idc.trim() !== '---') ? CLASSE_TEXTE_ROUGE : CLASSE_TEXTE_VERT;
 
     return `
     <tr>
@@ -189,14 +189,14 @@ const generateTableRow = (css, category, severity, data) => {
  * @param string category
  * @param string severity
  * @param string  css
- * @param string  setup
+ * @param string  setupValue
  *
  * @returns void
  *
  * @author Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
-const analyse = async function (maven_key, category, severity, css, setup) {
+const analyse = async function (mavenKey, category, severity, css, setupValue) {
   /**
    * 🏁 Animation de démarrage et de fin
    */
@@ -209,7 +209,7 @@ const analyse = async function (maven_key, category, severity, css, setup) {
   };
 
   // 📌 Configuration AJAX
-  const data = { maven_key, category, severity, setup };
+  const data = { maven_key: mavenKey, category, severity, setup: setupValue };
 
   const options = {
       url: `${serveur()}/api/secure/repartition/analyse`,
@@ -272,7 +272,7 @@ const analyse = async function (maven_key, category, severity, css, setup) {
           calculIdc = Number(nombreTotalModule) / Number(element.dataset[`nombre${capitalizeCategory}${capitalizeSeverity}`]);
           idc = new Intl.NumberFormat('fr-FR', { style: 'percent' }).format(calculIdc);
       }
-      const alertClass = (calculIdc * cent != 100 && idc.trim() !== '---') ? CLASSE_TEXTE_ROUGE : CLASSE_TEXTE_VERT;
+      const alertClass = (calculIdc * cent !== 100 && idc.trim() !== '---') ? CLASSE_TEXTE_ROUGE : CLASSE_TEXTE_VERT;
 
       let tableId;
 
@@ -318,7 +318,7 @@ const analyse = async function (maven_key, category, severity, css, setup) {
  * @author Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
-const historique = async function (maven_key) {
+const historique = async function (mavenKey) {
   /**
    * 🏁 Animation de démarrage et de fin
    */
@@ -331,7 +331,7 @@ const historique = async function (maven_key) {
   };
 
   // 📌 Configuration AJAX
-  const data = { maven_key };
+  const data = { maven_key: mavenKey };
 
   const options = {
       url: `${serveur()}/api/secure/repartition/historique`,
@@ -444,11 +444,11 @@ const historique = async function (maven_key) {
  * @author Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
-const collecte = async function (maven_key, category, severity, counter, timer) {
+const collecte = async function (mavenKey, category, severity, counter, timer) {
   // Vérification immédiate pour éviter les traitements inutiles
-  if (maven_key === 'NaN' || category === 'NaN') {
+  if (mavenKey === 'NaN' || category === 'NaN') {
       showMessage('warning', "Les paramètres pour récupérer les données sont incorrects (Erreur 400).");
-      return;
+      return 99;
   }
 
   const $collecteAnimation1 = $('#collecte-animation1');
@@ -466,15 +466,15 @@ const collecte = async function (maven_key, category, severity, counter, timer) 
   const timerElement = document.getElementById(`js-${categoryTimeLower}-time`);
 
   // Fonction pour mettre à jour le timer
-  const changeTimer = timer => {
-      const minute = Math.floor(timer / 60);
-      const restSeconds = timer % 60;
+  const changeTimer = seconds => {
+      const minute = Math.floor(seconds / 60);
+      const restSeconds = seconds % 60;
       $(`#js-${categoryTimeLower}-time`).html(`${minute}.${restSeconds}`);
   };
 
   // Configuration de la requête AJAX
   sessionStorage.setItem(STORAGE_ERREUR_COLLECT_REPARTITION, 'false');
-  const data = JSON.stringify({ maven_key, category, severity, setup });
+  const data = JSON.stringify({ maven_key: mavenKey, category, severity, setup });
 
   const options = {
       url: `${serveur()}/api/secure/repartition/collecte`,
@@ -533,6 +533,7 @@ const collecte = async function (maven_key, category, severity, counter, timer) 
       sessionStorage.setItem(STORAGE_ERREUR_COLLECT_REPARTITION, `Erreur lors de la collecte [${category}, ${severity}] : ${error.message}`);
       return 99;
   }
+  return 0;
 };
 
 /**
@@ -546,7 +547,7 @@ const collecte = async function (maven_key, category, severity, counter, timer) 
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
-const updateRepartition = async function(phase){
+const updateRepartition = async function(){
     const data = { maven_key, setup, calcul: analyseCollecteRepartition };
     const options = {
       url: `${serveur()}/api/secure/repartition/analyse/mise-a-jour`,
@@ -570,6 +571,7 @@ const updateRepartition = async function(phase){
         showMessage(t.type, t.message, trace);
       return 1;
     }
+    return 0;
 }
 
 /********************    Évènement    ************************/
@@ -591,7 +593,7 @@ $('#bouton-collecte-bug').on('click', async () => {
   /** On récupère le total et le setup */
   const total = Number(document.getElementById('nombre-bug').dataset.nombreBug);
 
-  if (total == 0){
+  if (total === 0){
     showMessage('primary', "Il n'y a pas de données à collecter pour la catégorie <strong>Bug</strong>.");
     setTimeout(() => { hideMessage(); }, 3000);
     $jsCollecteBug.removeClass(CLASSE_DISABLED_WRAPPER);
@@ -601,7 +603,7 @@ $('#bouton-collecte-bug').on('click', async () => {
   }
 
   // Récupération des valeurs depuis le DOM
-  const severities = [
+  const severitiesBug = [
       { key: 'BLOCKER', value: Number(document.getElementById('bug-bloquant').dataset.nombreBugBlocker) },
       { key: 'CRITICAL', value: Number(document.getElementById('bug-critique').dataset.nombreBugCritical) },
       { key: 'MAJOR', value: Number(document.getElementById('bug-majeur').dataset.nombreBugMajor) },
@@ -609,11 +611,11 @@ $('#bouton-collecte-bug').on('click', async () => {
       { key: 'INFO', value: Number(document.getElementById('bug-info').dataset.nombreBugInfo) }
   ];
 
-  if (Number.isNaN(severities[0]['value']) ||
-      Number.isNaN(severities[1]['value']) ||
-      Number.isNaN(severities[2]['value']) ||
-      Number.isNaN(severities[3]['value']) ||
-      Number.isNaN(severities[4]['value'])) {
+  if (Number.isNaN(severitiesBug[0]['value']) ||
+      Number.isNaN(severitiesBug[1]['value']) ||
+      Number.isNaN(severitiesBug[2]['value']) ||
+      Number.isNaN(severitiesBug[3]['value']) ||
+      Number.isNaN(severitiesBug[4]['value'])) {
         showMessage('error', MESSAGE_ERREUR_RECUPERATION_CATEGORIE);
         $boutonCollecteBug.removeClass(CLASSE_CLICKED_TRUE).addClass(CLASSE_CLICKED_FALSE);
       return;
@@ -626,7 +628,7 @@ $('#bouton-collecte-bug').on('click', async () => {
   let counter = 0, tempo = 0;
 
   // Parcours des niveaux de sévérité
-  for (const severity of severities) {
+  for (const severity of severitiesBug) {
     let statut = sessionStorage.getItem(STORAGE_ERREUR_COLLECT_REPARTITION);
     if (statut === 'true'){
       /**l'appel AJAX a planté on arrête */
@@ -669,7 +671,7 @@ $('#bouton-collecte-vulnerability').on('click', async () => {
 
   const total = Number(document.getElementById('nombre-vulnerability').dataset.nombreVulnerability);
 
-  if (total == 0){
+  if (total === 0){
     showMessage('primary', "Il n'y a pas de données à collecter pour la catégorie <strong>Vulnerability</strong>.");
     setTimeout(() => { hideMessage(); }, 3000);
     $jsCollecteVulnerability.removeClass(CLASSE_DISABLED_WRAPPER);
@@ -679,7 +681,7 @@ $('#bouton-collecte-vulnerability').on('click', async () => {
   }
 
   /** On récupère les résultats bindés dans la page */
-  const severities = [
+  const severitiesVulnerability = [
     { key: 'BLOCKER', value: Number(document.getElementById('vulnerability-bloquant').dataset.nombreVulnerabilityBlocker) },
     { key: 'CRITICAL', value: Number(document.getElementById('vulnerability-critique').dataset.nombreVulnerabilityCritical) },
     { key: 'MAJOR', value: Number(document.getElementById('vulnerability-majeur').dataset.nombreVulnerabilityMajor) },
@@ -687,11 +689,11 @@ $('#bouton-collecte-vulnerability').on('click', async () => {
     { key: 'INFO', value: Number(document.getElementById('vulnerability-info').dataset.nombreVulnerabilityInfo) }
   ];
 
-  if (Number.isNaN(severities[0]['value']) ||
-      Number.isNaN(severities[1]['value']) ||
-      Number.isNaN(severities[2]['value']) ||
-      Number.isNaN(severities[3]['value']) ||
-      Number.isNaN(severities[4]['value'])) {
+  if (Number.isNaN(severitiesVulnerability[0]['value']) ||
+      Number.isNaN(severitiesVulnerability[1]['value']) ||
+      Number.isNaN(severitiesVulnerability[2]['value']) ||
+      Number.isNaN(severitiesVulnerability[3]['value']) ||
+      Number.isNaN(severitiesVulnerability[4]['value'])) {
         showMessage('error', MESSAGE_ERREUR_RECUPERATION_CATEGORIE);
         $boutonCollecteVulnerability.removeClass(CLASSE_CLICKED_TRUE).addClass(CLASSE_CLICKED_FALSE);
       return;
@@ -703,7 +705,7 @@ $('#bouton-collecte-vulnerability').on('click', async () => {
   let counter = 0, tempo = 0;
 
   // Parcours des niveaux de sévérité
-  for (const severity of severities) {
+  for (const severity of severitiesVulnerability) {
     let statut = sessionStorage.getItem(STORAGE_ERREUR_COLLECT_REPARTITION);
     if (statut === 'true'){
       /**l'appel AJAX a planté on arrête */
@@ -747,7 +749,7 @@ $('#bouton-collecte-code-smell').on('click', async () => {
 
   const total = Number(document.getElementById('nombre-code-smell').dataset.nombreCodeSmell);
 
-  if (total == 0){
+  if (total === 0){
     showMessage('primary', "Il n'y a pas de données à collecter pour la catégorie <strong>Code_Smell</strong>.");
     setTimeout(() => { hideMessage(); }, 3000);
     $jsCollecteCodeSmell.removeClass(CLASSE_DISABLED_WRAPPER);
@@ -757,7 +759,7 @@ $('#bouton-collecte-code-smell').on('click', async () => {
   }
 
   /** On récupère les résultats bindés dans la page */
-  const severities = [
+  const severitiesCodeSmell = [
     { key: 'BLOCKER', value: Number(document.getElementById('code-smell-bloquant').dataset.nombreCodeSmellBlocker) },
     { key: 'CRITICAL', value: Number(document.getElementById('code-smell-critique').dataset.nombreCodeSmellCritical) },
     { key: 'MAJOR', value: Number(document.getElementById('code-smell-majeur').dataset.nombreCodeSmellMajor) },
@@ -765,11 +767,11 @@ $('#bouton-collecte-code-smell').on('click', async () => {
     { key: 'INFO', value: Number(document.getElementById('code-smell-info').dataset.nombreCodeSmellInfo) }
   ];
 
-  if (Number.isNaN(severities[0]['value']) ||
-      Number.isNaN(severities[1]['value']) ||
-      Number.isNaN(severities[2]['value']) ||
-      Number.isNaN(severities[3]['value']) ||
-      Number.isNaN(severities[4]['value'])) {
+  if (Number.isNaN(severitiesCodeSmell[0]['value']) ||
+      Number.isNaN(severitiesCodeSmell[1]['value']) ||
+      Number.isNaN(severitiesCodeSmell[2]['value']) ||
+      Number.isNaN(severitiesCodeSmell[3]['value']) ||
+      Number.isNaN(severitiesCodeSmell[4]['value'])) {
         showMessage('error', MESSAGE_ERREUR_RECUPERATION_CATEGORIE);
         $boutonCollecteCodeSmell.removeClass(CLASSE_CLICKED_TRUE).addClass(CLASSE_CLICKED_FALSE);
         return;
@@ -781,7 +783,7 @@ $('#bouton-collecte-code-smell').on('click', async () => {
   let counter = 0, tempo = 0;
 
   // Parcours des niveaux de sévérité
-  for (const severity of severities) {
+  for (const severity of severitiesCodeSmell) {
     let statut = sessionStorage.getItem(STORAGE_ERREUR_COLLECT_REPARTITION);
     if (statut === 'true'){
       /**l'appel AJAX a planté on arrête */
@@ -840,7 +842,7 @@ $('#bouton-analyse').on('click', async () =>{
   if (check === http_202 ){
     control = sessionStorage.getItem(STORAGE_ERREUR_ANALYSE_REPARTITION);
     // On sort si on a une erreur
-    if ( control == 'true') {
+    if ( control === 'true') {
       sessionStorage.setItem(STORAGE_ERREUR_ANALYSE_REPARTITION, 'false');
       return http_500;
     }
@@ -874,14 +876,15 @@ $('#bouton-analyse').on('click', async () =>{
   }
 
   /** On met à jour */
-  if (phase != 0){
-    void updateRepartition(phase);
+  if (phase !== 0){
+    void updateRepartition();
     showMessage('success', 'Mise à jour de la répartition des anomalies par module effectuée.');
     setTimeout(function() { hideMessage();  }, 5000);
   }
 
   /** On réinitialise le tableau */
   analyseCollecteRepartition = [];
+  return http_200;
 });
 
 /********************************************************/

@@ -18,7 +18,7 @@ import '../../../styles/mon-application/statistique-utilisateur.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -230,7 +230,7 @@ generateChart({
         maintainAspectRatio: false,
         plugins: {
             datalabels: {
-                formatter: (value) => value.y,
+                formatter: value => value.y,
                 align: 'top',
                 anchor: 'end'
             }
@@ -258,7 +258,7 @@ generateChart({
         maintainAspectRatio: false,
         plugins: {
             datalabels: {
-                formatter: (value) => value.y,
+                formatter: value => value.y,
                 align: 'top',
                 anchor: 'end'
             }

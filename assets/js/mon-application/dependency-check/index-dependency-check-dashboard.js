@@ -29,7 +29,7 @@ import '../../../styles/mon-application/dependency-check.css';
 
 /** Integration de jQuery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -40,7 +40,7 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
 import { modalSafe } from '../../common/safeModal.js';
 
 /** MODIF 2026-05-16 : DataTables pour la cartographie projets. */
-import DataTable from 'datatables.net-zf'; //NOSONAR
+import DataTable from 'datatables.net-zf';
 
 /** Chart.js + plugin datalabels */
 import { Chart, registerables } from 'chart.js';
@@ -240,8 +240,8 @@ const buildScatter = function(points) {
         title: { display: true, text: 'Cartographie projets (X=deps, Y=CVE, taille=CRITICAL)' },
         tooltip: {
           callbacks: {
-            label: (ctx) => {
-              const p = ctx.raw;
+            label: chartCtx => {
+              const p = chartCtx.raw;
               return `${p.label} - deps:${p.x} cve:${p.y}`;
             },
           },
@@ -344,8 +344,8 @@ const buildDonut = function(d) {
         datalabels: {
           color: '#fff',
           font: { weight: 'bold' },
-          formatter: (v, ctx) => {
-            const sum = ctx.dataset.data.reduce((a, b) => a + b, 0);
+          formatter: (v, chartCtx) => {
+            const sum = chartCtx.dataset.data.reduce((a, b) => a + b, 0);
             const pct = sum > 0 ? Math.round((v / sum) * 100) : 0;
             return pct >= 5 ? `${pct}%` : '';
           },

@@ -24,7 +24,7 @@ import '../../select2/i18n/fr.js'
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -58,7 +58,7 @@ Chart.register(ChartDataLabels);
 import Chance from 'chance';
 
 /** DataTables pour la t tableau des logger. */
-import DataTable from 'datatables.net-zf'; //NOSONAR
+import DataTable from 'datatables.net-zf';
 
 /**
  * On importe les méthodes pour :
@@ -67,7 +67,7 @@ import DataTable from 'datatables.net-zf'; //NOSONAR
  */
 import { remplissage, afficheHotspotDetails } from './peinture.js';
 import { enregistrement } from './enregistrement.js';
-import { clean_screen } from './clean-screen.js';
+import { cleanScreen } from './clean-screen.js';
 
 /** Littéraux réutilisés dans tout le fichier (SonarQube javascript:S1192) */
 const CANVAS_GRAPHIQUE_AUTRE_VERSION = 'graphique-autre-version';
@@ -78,6 +78,7 @@ const ATTR_ARIA_LABEL = 'aria-label';
 const CLE_SESSION_COLLECTE = 'ma_moulinette_collecte';
 const STATUT_COLLECTE_OK = 'Tout va bien!';
 const VALEUR_SELECT_PROJET_VIDE = 'TheID';
+const MESSAGE_AUCUNE_DONNEE_DISPONIBLE = MESSAGE_AUCUNE_DONNEE_DISPONIBLE;
 const SELECTOR_RESULTAT_SELECTION = '#select-result';
 const ATTR_ACTUATOR_JSON = 'data-actuator-json';
 const SELECTOR_FAVORI_SVG = '.favori-svg';
@@ -99,8 +100,8 @@ const ID_BOUTON_COLLECTE_INDICATEUR = 'bouton-collecte-indicateur';
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 const clean = async function (type) {
-  return new Promise((resolve) => {
-    clean_screen(type);
+  return new Promise(resolve => {
+    cleanScreen(type);
     resolve();
   });
 }
@@ -487,7 +488,7 @@ const errorButton = function (element, aria_label) {
 const projetInformation = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -559,7 +560,7 @@ const projetInformation = async function (maven_key) {
 const projetMesure = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -630,7 +631,7 @@ const projetMesure = async function (maven_key) {
  */
 const projetOwasp = async function (maven_key) {
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -720,7 +721,7 @@ const projetOwasp = async function (maven_key) {
 const projetHotspot = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -796,7 +797,7 @@ const projetHotspot = async function (maven_key) {
 const projetAnomalie = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -864,7 +865,7 @@ const projetAnomalie = async function (maven_key) {
 const projetAnomalieDetails = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -936,7 +937,7 @@ const projetAnomalieDetails = async function (maven_key) {
 const projetHotspotOwasp = async function (maven_key, menace) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -979,11 +980,11 @@ const projetHotspotOwasp = async function (maven_key, menace) {
     if (t.code === http_200 && t.owasp2017 === 0 && t.info === 'enregistrement') {
       log(` -     ✅ Bravo aucune faille OWASP2017 ${menace} potentielle détectée.`);
     }
-    if (t.code === http_200 && t.owasp2021 === 0 && t.info === 'enregistrement' && t.owasp2021 != 'NC') {
+    if (t.code === http_200 && t.owasp2021 === 0 && t.info === 'enregistrement' && t.owasp2021 !== 'NC') {
       log(` -     ✅ Bravo aucune faille OWASP2021 ${menace} potentielle détectée.`);
     }
 
-    if (t.code === http_200 && t.owasp2017 !== 0 && t.info === 'enregistrement' && t.owasp2017 != 'NC') {
+    if (t.code === http_200 && t.owasp2017 !== 0 && t.info === 'enregistrement' && t.owasp2017 !== 'NC') {
       let s = '';
       if (Number(t.owasp2017) > 1) { s = 's'; }
       log(` -     ⚠️ J'ai trouvé ${t.owasp2017} faille${s} OWASP2017 ${menace} potentielle${s}.`);
@@ -1022,7 +1023,7 @@ const projetHotspotOwasp = async function (maven_key, menace) {
 const projetHotspotOwaspDetails = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1093,7 +1094,7 @@ const projetHotspotOwaspDetails = async function (maven_key) {
 const projetNoSonar = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1122,7 +1123,7 @@ const projetNoSonar = async function (maven_key) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 11');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 10');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -1147,9 +1148,9 @@ const projetNoSonar = async function (maven_key) {
     }
   } catch (error) {
     const trace = prepareTechnicalDetails(error);
-    const message = "Une erreur inattendue s'est produite lors de la phase 11.";
+    const message = "Une erreur inattendue s'est produite lors de la phase 10.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 11');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 10');
     log(` - ❌ (10) Collecte des annotations NoSonar/SuppressWarning en échec.`);
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -1174,7 +1175,7 @@ const projetNoSonar = async function (maven_key) {
 const projetTodo = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1221,7 +1222,7 @@ const projetTodo = async function (maven_key) {
     } else {
       log(` -     ✅ Bravo !!! ${t.nombre} ToDo trouvé.`);
     }
-    if (t.nombre == 10000) {
+    if (t.nombre === 10000) {
       log(` -     🤬 Le nombre de Todo présent dans l'application dépasse les 10 000.`);
     }
 
@@ -1254,7 +1255,7 @@ const projetTodo = async function (maven_key) {
 const projetLogger = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1341,7 +1342,7 @@ const projetLogger = async function (maven_key) {
 const projetActuator = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1414,7 +1415,7 @@ const projetActuator = async function (maven_key) {
 const projetRCI = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1448,7 +1449,7 @@ const projetRCI = async function (maven_key) {
       return;
     }
 
-    const isNullish = (v) => v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v));
+    const isNullish = v => v === null || v === undefined || (typeof v === 'number' && Number.isNaN(v));
     const a = isNullish(t.message.rating) ? '--' : t.message.rating;
     const b = isNullish(t.message.frontend_rating) ? '--' : t.message.frontend_rating;
     const c = isNullish(t.message.backend_rating) ? '--' : t.message.backend_rating;
@@ -1498,7 +1499,7 @@ const projetRCI = async function (maven_key) {
 const projetEmpreinteEcologique = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1544,7 +1545,7 @@ const projetEmpreinteEcologique = async function (maven_key) {
 const projetAccessibility = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1782,7 +1783,7 @@ $(SELECTOR_BOUTON_ANALYSE).on('click', function () {
   void clean('collecte');
 
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (!collecte || collecte != STATUT_COLLECTE_OK) {
+  if (!collecte || collecte !== STATUT_COLLECTE_OK) {
     log(` - ❌ Une erreur s'est produite sur le projet ${idProject}.`);
     log(`      Vous ne pouvez pas relancer d'analyse pour ce projet.`);
     showMessage('primary', `<strong>${collecte}</strong> Le processus de collecte a été interrompu !<br>   💡Choisissez un autre projet.`);
@@ -1875,7 +1876,7 @@ $('.js-affiche-result').on('click', async () => {
 
   /** On regarde si tout vas bien ! */
   const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
-  if (collecte === null || collecte != STATUT_COLLECTE_OK) {
+  if (collecte === null || collecte !== STATUT_COLLECTE_OK) {
     log(` - ❌ Une erreur s'est produite sur le projet ${maven_key}.`);
     log(`      Vous ne pouvez pas afficher les données collectées pour ce projet.`);
     showMessage('primary', `Le processus d'affichage des données a été interrompu !<br>Choisissez un autre projet.`);
@@ -1886,12 +1887,12 @@ $('.js-affiche-result').on('click', async () => {
   /** On appelle la fonction de remplissage */
   let p1 = 1, p2 = 1;
   p1 = await remplissage(maven_key);
-  if (p1 == 0) {
+  if (p1 === 0) {
     p2 = await afficheHotspotDetails(maven_key);
   }
 
   /** Si le remplissage et menace n'ont pas d'erreur on affiche un message */
-  if (p1 == 0 && p2 == 0) {
+  if (p1 === 0 && p2 === 0) {
     showMessage('primary', "L'affichage des informations pour le projet est terminée.")
     setTimeout(() => { hideMessage() }, troisMille);
   }
@@ -1935,14 +1936,12 @@ $('.js-tableau-de-bord').on('click', () => {
     const maven_key = $(SELECTOR_RESULTAT_SELECTION).text().trim();
 
     /** on créé un hash avec la méthode reduce() comme clé de salt */
-    const salt = maven_key.split('').reduce((hash, char) => {
-      return char.codePointAt(0) + (hash << 6) + (hash << 16) - hash;
-    }, 0);
+    const salt = maven_key.split('').reduce((hash, char) => char.codePointAt(0) + (hash << 6) + (hash << 16) - hash, 0);
 
     /** on créé un token pour encoder les paramètres */
     const param = `${salt}|${maven_key}`;
     const a = encode(btoa(param));
-    window.location.href = `${serveur()}/suivi/set?token=${a}`;
+    globalThis.location.href = `${serveur()}/suivi/set?token=${a}`;
   } else {
     log(' - ❌ ERROR - [SUIVI] - Vous devez choisir un projet dans la liste !! !');
   }
@@ -1961,9 +1960,7 @@ $('.js-cosui').on('click', () => {
     const maven_key = $(SELECTOR_RESULTAT_SELECTION).text().trim();
 
     /** on créé un hash avec la méthode reduce() comme clé de salt */
-    const salt = maven_key.split('').reduce((hash, char) => {
-      return char.codePointAt(0) + (hash << 6) + (hash << 16) - hash;
-    }, 0);
+    const salt = maven_key.split('').reduce((hash, char) => char.codePointAt(0) + (hash << 6) + (hash << 16) - hash, 0);
 
     /** on créé un token pour encoder les paramètres */
     const param = `${salt}|${maven_key}`;
@@ -1990,9 +1987,7 @@ $('.js-analyse-owasp').on('click', () => {
     sessionStorage.setItem('ma_moulinette_projet', maven_key);
 
     /** on créé un hash avec la méthode reduce() comme clé de salt */
-    const salt = maven_key.split('').reduce((hash, char) => {
-      return char.codePointAt(0) + (hash << 6) + (hash << 16) - hash;
-    }, 0);
+    const salt = maven_key.split('').reduce((hash, char) => char.codePointAt(0) + (hash << 6) + (hash << 16) - hash, 0);
 
     /** on créé un token pour encoder les paramètres */
     const param = `${salt}|${maven_key}`;
@@ -2009,9 +2004,7 @@ $('.js-analyse-clean-code').on('click', () => {
   if ($(SELECTOR_SELECT_PROJET).val() !== '' && $(SELECTOR_SELECT_PROJET).val() !== VALEUR_SELECT_PROJET_VIDE) {
     const maven_key = $(SELECTOR_RESULTAT_SELECTION).text().trim();
     sessionStorage.setItem('ma_moulinette_projet', maven_key);
-    const salt = maven_key.split('').reduce((hash, char) => {
-      return char.codePointAt(0) + (hash << 6) + (hash << 16) - hash;
-    }, 0);
+    const salt = maven_key.split('').reduce((hash, char) => char.codePointAt(0) + (hash << 6) + (hash << 16) - hash, 0);
     const param = `${salt}|${maven_key}`;
     const a = encode(btoa(param));
     location.href = `${serveur()}/clean-code?token=${a}`;
@@ -2028,9 +2021,7 @@ $('.js-repartition-module').on('click', () => {
   if ($(SELECTOR_SELECT_PROJET).val() !== '' && $(SELECTOR_SELECT_PROJET).val() !== VALEUR_SELECT_PROJET_VIDE) {
     const maven_key = $(SELECTOR_RESULTAT_SELECTION).text().trim();
     /** on créé un hash avec la méthode reduce() comme clé de salt */
-    const salt = maven_key.split('').reduce((hash, char) => {
-      return char.codePointAt(0) + (hash << 6) + (hash << 16) - hash;
-    }, 0);
+    const salt = maven_key.split('').reduce((hash, char) => char.codePointAt(0) + (hash << 6) + (hash << 16) - hash, 0);
 
     /** on créé un token pour encoder les paramètres */
     const param = `${salt}|${maven_key}`;
@@ -2061,7 +2052,7 @@ $('#bouton-fermer-information-complexity').on('click', function () {
  */
 $('#js-affiche-severity').on('click', function () {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
   modalSafe.open('#modal-affiche-severity');
@@ -2076,7 +2067,7 @@ $('#bouton-fermer-liste-severity').on('click', function () {
  */
 $('#js-affiche-violations').on('click', function () {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
   modalSafe.open('#modal-affiche-violations-par-severity');
@@ -2091,7 +2082,7 @@ $('#bouton-fermer-liste-violations').on('click', function () {
  */
 $('#js-affiche-modal-menace-potentielle').on('click', function () {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
   modalSafe.open('#modal-menace-potentielle');
@@ -2106,7 +2097,7 @@ $('#bouton-fermer-menace-potentielle').on('click', function () {
  */
 $('#js-affiche-detail-dette').on('click', () => {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
   modalSafe.open('#modal-dette-technique');
@@ -2121,7 +2112,7 @@ $('#bouton-fermer-dette-technique').on('click', function () {
  */
 $('#js-affiche-liste-todo').on('click', function () {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
   modalSafe.open('#modal-affiche-liste-todo');
@@ -2136,7 +2127,7 @@ $('#bouton-fermer-liste-todo').on('click', function () {
  */
 $('#js-affiche-liste-nosonar').on('click', function () {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
   modalSafe.open('#modal-affiche-liste-nosonar');
@@ -2151,7 +2142,7 @@ $('#bouton-fermer-liste-nosonar').on('click', function () {
  */
 $('#js-affiche-logger').on('click', function () {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
   modalSafe.open('#modal-affiche-liste-logger');
@@ -2166,7 +2157,7 @@ $('#bouton-fermer-liste-logger').on('click', function () {
  */
 $('#js-affiche-actuator').on('click', function () {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
   modalSafe.open('#modal-affiche-actuator');
@@ -2199,7 +2190,7 @@ const readRciMesures = function () {
  */
 $('#js-affiche-modal-mesures-rci').on('click', function () {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
 
@@ -2295,7 +2286,7 @@ const readScopeMesures = function () {
 
 $('#js-affiche-modal-scope').on('click', function () {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
 
@@ -2447,7 +2438,7 @@ const collectLoggerFrameworks = function (breakdown) {
  * Délégation sur document : sûr même si l'élément est re-rendu après init. */
 $(document).on('click', '#js-affiche-logger-detail', function () {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
 
@@ -2514,7 +2505,7 @@ $('#bouton-fermer-logger-detail').on('click', function () {
    éviter les fuites Chart.js entre projets. */
 $('#js-affiche-graphique-logger').on('click', function () {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
   const breakdown = readLoggerBreakdown();
@@ -2525,12 +2516,12 @@ $('#js-affiche-graphique-logger').on('click', function () {
 
   const frameworks = collectLoggerFrameworks(breakdown);
   const datasets = frameworks.map((fw, idx) => {
-    const palette = loggerFrameworkPalette[idx % loggerFrameworkPalette.length];
+    const frameworkPalette = loggerFrameworkPalette[idx % loggerFrameworkPalette.length];
     return {
       label: fw,
       data: loggerLevelLabels.map(level => breakdown?.[level]?.[fw] || 0),
-      backgroundColor: palette.bg,
-      borderColor: palette.border,
+      backgroundColor: frameworkPalette.bg,
+      borderColor: frameworkPalette.border,
       borderWidth: 1
     };
   });
@@ -2631,7 +2622,7 @@ $(SELECTOR_FAVORI_SVG).on('click', () => {
  */
 $('#js-graphique-version').on('click', () => {
   if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
-    showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
+    showMessage('warning', MESSAGE_AUCUNE_DONNEE_DISPONIBLE, null);
     return;
   }
 

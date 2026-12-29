@@ -80,8 +80,8 @@ async function fetchPending() {
     postMessage({ type: 'data', data });
     log('↩️ Données reçues', data);
 
-    // Reset retryDelay après succès
-    let retryCount = 0;
+    // Reset retryCount/retryDelay après succès
+    retryCount = 0;
     retryDelay = DELAY;
 
     // Si aucun in_progress et des pending, lancer automatiquement
@@ -118,15 +118,15 @@ async function fetchPending() {
 }
 
 /* === Gestion des commandes du main thread === */
-onmessage = (event) => {
+onmessage = event => {
   const { command, token, value } = event.data || {};
 
   if (!command) { return; }
 
   /* ==== Activation du mode debug et propagation === */
   if (command === 'debug') {
-    self.DEBUG = !!value;
-    postMessage({ type: 'status', message: `Mode DEBUG ${self.DEBUG ? 'activé' : 'désactivé'}` });
+    globalThis.DEBUG = !!value;
+    postMessage({ type: 'status', message: `Mode DEBUG ${globalThis.DEBUG ? 'activé' : 'désactivé'}` });
     return;
   }
 

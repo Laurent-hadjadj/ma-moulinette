@@ -31,7 +31,7 @@ import '../../../styles/mon-application/npm-audit.css';
 
 /** Intégration de jQuery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -141,12 +141,12 @@ const buildStackedSeverityBar = function (canvasId, chartData, titleText) {
   if (!ctx || !chartData || !Array.isArray(chartData.labels) || chartData.labels.length === 0) { return; }
 
   const datasets = Object.keys(SEVERITY_LABELS)
-    .map((sev) => ({
+    .map(sev => ({
       label: SEVERITY_LABELS[sev],
       data: chartData.severities ? chartData.severities[sev] || [] : [],
       backgroundColor: SEVERITY_COLORS[sev],
     }))
-    .filter((ds) => ds.data.some((v) => v > 0));
+    .filter(ds => ds.data.some(v => v > 0));
 
   if (datasets.length === 0) {
     ctx.getContext('2d').fillText('Aucune vulnérabilité à répartir', 10, 20);
@@ -165,7 +165,7 @@ const buildStackedSeverityBar = function (canvasId, chartData, titleText) {
         datalabels: {
           color: '#fff',
           font: { weight: 'bold' },
-          formatter: (v) => (v > 0 ? v : ''),
+          formatter: v => (v > 0 ? v : ''),
         },
       },
       scales: {

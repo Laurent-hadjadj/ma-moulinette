@@ -30,9 +30,9 @@ import {
 import { displayNumber, displayPercent, displayValue } from '../../common/displayHelper.js';
 
 let token;
-import("../../common/secrets.local.js").then((module) => {
+import("../../common/secrets.local.js").then(module => {
   token = module.token;
-}).catch((error) => {
+}).catch(error => {
   const trace = prepareTechnicalDetails(error);
   const message = "Le module n'a pas été chargé correctement (Erreur 500).";
   showMessage('critical', message, trace);
@@ -49,6 +49,7 @@ const CLASSE_NOTE_JAUNE = 'note-jaune';
 const CLASSE_NOTE_ORANGE = 'note-orange';
 const CLASSE_NOTE_ROUGE = 'note-rouge';
 const SELECTOR_RATIO_DETTE_TECHNIQUE = '#js-ratio-dette-technique';
+const SELECTOR_NOMBRE_MAUVAISE_PRATIQUE_REAL = '#js-nombre-mauvaise-pratique-real';
 const LOCALE_FR = 'fr-FR';
 const STYLE_DECIMAL = 'decimal';
 
@@ -90,14 +91,14 @@ const disableButtonAffiche = function () {
 }
 
 /**
- * [Description for ErrorButtonAffiche]
+ * Réactive le bouton "Afficher le résultat" après une erreur de peinture.
  *
  * @return void
  *
  * @author     Laurent HADJADJ <laurent_h@me.com>
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
-const ErrorButtonAffiche = function () {
+const errorButtonAffiche = function () {
   const $buttonAfficheResult = $(SELECTOR_BOUTON_AFFICHE_RESULTAT);
 
   $buttonAfficheResult.removeClass('clicked-true').addClass('clicked-false');
@@ -172,7 +173,7 @@ export const remplissage = async function (maven_key) {
       } else {
         log(' - ❌ [Peinture] Affichage des informations sur les versions en échec.');
       }
-      return;
+      return 1;
     }
 
     /** On affiche les informations du projet */
@@ -203,13 +204,13 @@ export const remplissage = async function (maven_key) {
     t4.dataset.dateVersion = (t.date);
     log(' - 🎨 [Peinture] Affichage des informations sur les versions.');
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage des informations sur les versions (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Informations.');
     log(' - 🔴 [Peinture] Affichage des informations sur les versions en échec.');
-    return;
+    return 1;
   }
 
   /***
@@ -241,7 +242,7 @@ export const remplissage = async function (maven_key) {
       } else {
         log(' - ❌ [Peinture] Affichage des informations NoSonar en échec.');
       }
-      return;
+      return 1;
     }
 
     /**
@@ -305,13 +306,13 @@ export const remplissage = async function (maven_key) {
 
     log(' - 🎨 [Peinture] Affichage des informations NoSonar.');
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage des informations noSonar (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc NoSonar.');
     log(' - 🔴 [Peinture] Affichage des informations NoSonar en échec.');
-    return;
+    return 1;
   }
 
   /** On récupère les to.do tags */
@@ -341,7 +342,7 @@ export const remplissage = async function (maven_key) {
       } else {
         log(' - ❌ [Peinture] Affichage des informations ToDO en échec.');
       }
-      return;
+      return 1;
     }
 
     /**
@@ -372,7 +373,7 @@ export const remplissage = async function (maven_key) {
       let cutComponentArray = element.component.split(':');
 
       /** On raccourci la ligne à l’élément qui nous intéresse. */
-      cutComponent = (cutComponentArray.length == 1) ? cutComponentArray[0] : (cutComponentArray[2] || cutComponentArray[1]);
+      cutComponent = (cutComponentArray.length === 1) ? cutComponentArray[0] : (cutComponentArray[2] || cutComponentArray[1]);
 
       // Tronquer le début pour conserver les 30 derniers caractères
       let truncatedLine = cutComponent.length > maxLength ? '...' + cutComponent.substring(cutComponent.length - maxLength) : cutComponent;
@@ -405,13 +406,13 @@ export const remplissage = async function (maven_key) {
     if (t59) { t59.dataset.ruby = (t.ruby); }
     log(' - 🎨 [Peinture] Affichage des informations sur les todo.');
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage des informations sur les todo (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc todo.');
     log(' - 🔴 [Peinture] Affichage des informations sur les todo en échec.');
-    return;
+    return 1;
   }
 
   /***
@@ -443,7 +444,7 @@ export const remplissage = async function (maven_key) {
       } else {
         log(' - ❌ [Peinture] Affichage des informations sur les loggers JAVA en échec.');
       }
-      return;
+      return 1;
     }
 
     //Historique
@@ -483,13 +484,13 @@ export const remplissage = async function (maven_key) {
 
     log(' - 🎨 [Peinture] Affichage des informations sur les loggers JAVA.');
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage des informations sur les loggers JAVA (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Loggers.');
     log(' - 🔴 [Peinture] Affichage des informations sur les loggers JAVA en échec.');
-    return;
+    return 1;
   }
 
   /**
@@ -521,7 +522,7 @@ export const remplissage = async function (maven_key) {
       } else {
         log(' - ❌ [Peinture] Affichage du détail des informations sur les loggers JAVA en échec.');
       }
-      return;
+      return 1;
     }
 
     // Reconstruit le format { info: {SLF4J: N, ...}, warn: {...}, ... }
@@ -543,13 +544,13 @@ export const remplissage = async function (maven_key) {
 
     log(` - 🎨 [Peinture] Breakdown loggers (level × framework) récupéré : ${t.breakdown_matrix?.length ?? 0} combinaisons.`);
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage des informations sur les loggers JAVA (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Loggers.');
     log(' - 🔴 [Peinture] Affichage des informations sur les loggers JAVA en échec.');
-    return;
+    return 1;
   }
 
   /**
@@ -602,7 +603,7 @@ export const remplissage = async function (maven_key) {
         } else {
           log(' - ❌ [Peinture] Affichage des informations Actuator en échec.');
         }
-        return;
+        return 1;
       }
 
       actuatorStatut = t.statut ?? 'grise';
@@ -614,13 +615,13 @@ export const remplissage = async function (maven_key) {
         $actuatorPastille.removeAttr(ATTR_ACTUATOR_JSON);
       }
     } catch (error) {
-      ErrorButtonAffiche();
+      errorButtonAffiche();
       const trace = prepareTechnicalDetails(error);
       const message = "Une erreur inattendue s'est produite lors l'affichage des informations Actuator (Erreur 500).";
       showMessage('critical', message, trace);
       sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Actuator.');
       log(' - 🔴 [Peinture] Affichage des informations Actuator en échec.');
-      return;
+      return 1;
     }
   }
 
@@ -640,15 +641,15 @@ export const remplissage = async function (maven_key) {
   const $actuatorTableau = $('#tableau-actuator');
   $actuatorTableau.empty();
 
-  const echapper = (valeur) => $('<div>').text(valeur).html();
+  const echapper = valeur => $('<div>').text(valeur).html();
 
   if (actuatorJson) {
     $actuatorMessage.text(actuatorJson.message ?? '--');
-    const cles = Object.keys(actuatorJson).filter((k) => !['date_extraction', 'code', 'message'].includes(k));
+    const cles = Object.keys(actuatorJson).filter(k => !['date_extraction', 'code', 'message'].includes(k));
     if (cles.length === 0) {
       $actuatorTableau.append('<tr><td colspan="2" class="text-center">Aucune clé déclarée.</td></tr>');
     } else {
-      cles.forEach((cle) => {
+      cles.forEach(cle => {
         const valeur = (actuatorJson[cle] === null || actuatorJson[cle] === undefined) ? '—' : actuatorJson[cle];
         $actuatorTableau.append(`<tr><td>${echapper(cle)}</td><td>${echapper(String(valeur))}</td></tr>`);
       });
@@ -689,7 +690,7 @@ export const remplissage = async function (maven_key) {
       } else {
         log(' - ❌ [Peinture] Affichage des informations sur les mesures RCI en échec.');
       }
-      return;
+      return 1;
     }
 
     const colorByRating = {
@@ -730,13 +731,13 @@ export const remplissage = async function (maven_key) {
 
     log(' - 🎨 [Peinture] Affichage des informations sur les mesures RCI.');
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage des informations sur les mesures RCI (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Mesures RCI.');
     log(' - 🔴 [Peinture] Affichage des informations sur les Mesures RCI en échec.');
-    return;
+    return 1;
   }
 
   /**
@@ -769,7 +770,7 @@ export const remplissage = async function (maven_key) {
       } else {
         log(' - ❌ [Peinture] Affichage de l\'Empreinte Écologique en échec.');
       }
-      return;
+      return 1;
     }
 
     $('#js-eco-anomalies').html(displayNumber(t.eco_anomalies));
@@ -788,13 +789,13 @@ export const remplissage = async function (maven_key) {
 
     log(` - 🎨 [Peinture] Affichage de l'Empreinte Écologique.`);
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage de l'Empreinte Écologique (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Empreinte Écologique.');
     log(` - 🔴 [Peinture] Affichage de l'Empreinte Écologique en échec.`);
-    return;
+    return 1;
   }
 
   /**
@@ -828,7 +829,7 @@ export const remplissage = async function (maven_key) {
       } else {
         log(` - ❌ [Peinture] Affichage de l'Accessibilité en échec.`);
       }
-      return;
+      return 1;
     }
 
     const colorByRatingAccessibility = {
@@ -849,7 +850,7 @@ export const remplissage = async function (maven_key) {
     renderAccessibilityRating('#js-accessibility-rating', t.accessibility_rating);
 
     // Détail par langage, affiché directement (pas de modale) — mêmes conventions que le total.
-    ['css', 'web', 'javascript', 'typescript'].forEach((langue) => {
+    ['css', 'web', 'javascript', 'typescript'].forEach(langue => {
       $(`#js-accessibility-${langue}-anomalies`).html(displayNumber(t[`accessibility_${langue}_anomalies`]));
       renderAccessibilityRating(`#js-accessibility-${langue}-rating`, t[`accessibility_${langue}_rating`]);
     });
@@ -859,13 +860,13 @@ export const remplissage = async function (maven_key) {
 
     log(` - 🎨 [Peinture] Affichage de l'Accessibilité.`);
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage de l'Accessibilité (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Accessibilité.');
     log(` - 🔴 [Peinture] Affichage de l'Accessibilité en échec.`);
-    return;
+    return 1;
   }
 
   /**
@@ -897,14 +898,14 @@ export const remplissage = async function (maven_key) {
       } else {
         log(` - ❌ [Peinture] Affichage des informations sur les mesures en échec.`);
       }
-      return;
+      return 1;
     }
 
     /**
      * MODIF 2026-05-06 : on expose la totalité du payload (~80 champs renvoyés par
      * ApiPeintureController::peintureProjetMesures) dans un objet global pour que enregistrement.js
      * puisse l'envoyer en INSERT sans avoir à poser un dataset DOM par valeur. */
-    window.peintureData = t;
+    globalThis.peintureData = t;
 
     /** On affiche les langages supportés */
     const jsonObject = t.ncloc_language_distribution;
@@ -1065,13 +1066,13 @@ export const remplissage = async function (maven_key) {
     t12.dataset.violations = t.violations;
     log(' - 🎨 [Peinture] Affichage des informations sur les mesures.');
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage des informations sur les mesures (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Mesures.');
     log(' - 🔴 [Peinture] Affichage des informations sur les Mesures en échec.');
-    return;
+    return 1;
   }
 
   /**
@@ -1103,7 +1104,7 @@ export const remplissage = async function (maven_key) {
       } else {
         log(' - ❌ [Peinture] Affichage des informations sur les anomalies en échec.');
       }
-      return;
+      return 1;
     }
 
     /* Dette technique */
@@ -1236,7 +1237,7 @@ export const remplissage = async function (maven_key) {
         $(elCount).html(displayNumber(null));
         $(elPercent).html(displayPercent(null));
         setDataOrOmit($(elCount)[0], dataAttr, null);
-        return;
+        return 1;
       }
 
       const value = Number(t[key]);
@@ -1270,7 +1271,7 @@ export const remplissage = async function (maven_key) {
 
     // On ajoute un séparateur entre les deux résultats
     $('#js-separator-code-smell').html('|');
-    $('#js-nombre-mauvaise-pratique-real').html(new Intl.NumberFormat(LOCALE_FR, { style: STYLE_DECIMAL }).format(totalCodeSmellReal));
+    $(SELECTOR_NOMBRE_MAUVAISE_PRATIQUE_REAL).html(new Intl.NumberFormat(LOCALE_FR, { style: STYLE_DECIMAL }).format(totalCodeSmellReal));
 
     const t23 = document.getElementById('js-nombre-violation-bloquant');
     const t24 = document.getElementById('js-nombre-violation-critique');
@@ -1285,13 +1286,13 @@ export const remplissage = async function (maven_key) {
 
     log(' - 🎨 [Peinture] Affichage des informations sur les violations.');
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage des informations sur les violations (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Violation.');
     log(' - 🔴 [Peinture] Affichage des informations sur les Violations en échec.');
-    return;
+    return 1;
   }
 
 
@@ -1324,18 +1325,18 @@ export const remplissage = async function (maven_key) {
       } else {
         log(' - ❌ [Peinture] Affichage des informations sur les menaces potentielles en échec.');
       }
-      return;
+      return 1;
     }
 
     log(' - 🎨 [Peinture] Affichage des informations sur les menaces potentielles.');
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage des informations sur les menaces potentielles (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Anomalie.');
     log(' - 🔴 [Peinture] Affichage des informations sur les menaces potentielles en échec.');
-    return;
+    return 1;
   }
 
   /**
@@ -1367,7 +1368,7 @@ export const remplissage = async function (maven_key) {
       } else {
         log(' - ❌ [Peinture] Affichage des informations sur le détail des anomalies en échec.');
       }
-      return;
+      return 1;
     }
 
     $('#js-bug-blocker').html(displayNumber(t.bugBlocker));
@@ -1428,10 +1429,10 @@ export const remplissage = async function (maven_key) {
 
     if (t.CodeSmellRealTotal > 0) {
       //codeSmell_real = codeSmell_total - codeSmell_info
-      $('#js-nombre-mauvaise-pratique-real').html(`${displayNumber(t.CodeSmellRealTotal)}`);
+      $(SELECTOR_NOMBRE_MAUVAISE_PRATIQUE_REAL).html(`${displayNumber(t.CodeSmellRealTotal)}`);
     }
     else {
-      $('#js-nombre-mauvaise-pratique-real').html('--');
+      $(SELECTOR_NOMBRE_MAUVAISE_PRATIQUE_REAL).html('--');
     }
     const t38 = document.getElementById('js-code-smell-blocker');
     const t39 = document.getElementById('js-code-smell-critical');
@@ -1461,13 +1462,13 @@ export const remplissage = async function (maven_key) {
 
     log(' - 🎨 [Peinture] Affichage des informations sur le détail des anomalies.');
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage des informations sur le détail des anomalies (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Anomalie.');
     log(' - 🔴 [Peinture] Affichage des informations sur le détail des anomalies en échec.');
-    return;
+    return 1;
   }
 
   log(' - ✅ [Peinture] Affichage des informations terminé.');
@@ -1515,7 +1516,7 @@ export const afficheHotspotDetails = async function (maven_key) {
       } else {
         log(' - ❌ [Peinture] Affichage des informations sur le détail des menaces potentielles en échec.');
       }
-      return;
+      return 1;
     }
 
     /* On efface les données.*/
@@ -1559,13 +1560,13 @@ export const afficheHotspotDetails = async function (maven_key) {
     t1.dataset.menacePotentielleTotale = (total);
     log(' - 🎨 [Peinture] Mise à jour du tableau du détail des menaces potentielles.');
   } catch (error) {
-    ErrorButtonAffiche();
+    errorButtonAffiche();
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors l'affichage des informations sur le détail des menaces potentielles (Erreur 500).";
     showMessage('critical', message, trace);
     sessionStorage.setItem('ma_moulinette_peinture', 'Erreur Bloc Menaces potentielles.');
     log(' - ❌ [Peinture] Affichage des informations sur le détail des menaces potentielles en échec.');
-    return;
+    return 1;
   }
 
   log(' - ✅ [Peinture] Mise à jour du tableau terminée.');

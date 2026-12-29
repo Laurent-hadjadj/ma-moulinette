@@ -24,7 +24,7 @@
 */
 
 import $ from 'jquery';
-window.jQuery = $;
+globalThis.jQuery = $;
 
 /** Littéral réutilisé dans tout le fichier (SonarQube javascript:S1192) */
 const CLASSE_PASS_STRENGTH_VISIBLE = 'pass-strength-visible';
@@ -63,7 +63,7 @@ const CLASSE_PASS_STRENGTH_VISIBLE = 'pass-strength-visible';
     options = $.extend({}, defaults, options);
     if ($object.length === 0) {
       sessionStorage.setItem('ma_moulinette_error', 'L’élément $object est introuvable.');
-      return;
+      return undefined;
     }
 
     const patterns = {
@@ -111,7 +111,7 @@ const CLASSE_PASS_STRENGTH_VISIBLE = 'pass-strength-visible';
      * @author     Laurent HADJADJ <laurent_h@me.com>
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
-    Password.prototype.calculateScore = (password) => {
+    Password.prototype.calculateScore = password => {
       let complexity = 0;
       let entropy = 0;
       let bit = 0;
@@ -272,7 +272,7 @@ const CLASSE_PASS_STRENGTH_VISIBLE = 'pass-strength-visible';
         const colors = calculateColorFromPercentage(percent);
         $colorBar.css({
           'background-image': 'none',
-          'background-color': 'rgb(' + colors.red.toString() + ', ' + colors.green.toString() + ', ' + colors.blue.toString() + ')',
+          'background-color': `rgb(${colors.red}, ${colors.green}, ${colors.blue})`,
           width: percent + '%'
         });
       }
@@ -320,7 +320,7 @@ const CLASSE_PASS_STRENGTH_VISIBLE = 'pass-strength-visible';
       const $closest = $object.closest(options.closestSelector);
       if ($closest.length === 0) {
         sessionStorage.setItem('ma_moulinette_error',`Élément parent introuvable avec le sélecteur : ${options.closestSelector}`);
-        return;
+        return undefined;
       }
 
       /** On ajoute les classes d'affichage de la barre de progression. */
@@ -384,7 +384,7 @@ const CLASSE_PASS_STRENGTH_VISIBLE = 'pass-strength-visible';
           const ColorBlue=10;
 
           $percentage.css({
-            'color': 'rgb(' + ColorRed + ', ' + ColorGreen + ', ' + ColorBlue + ')', width: percent + '%'
+            'color': `rgb(${ColorRed}, ${ColorGreen}, ${ColorBlue})`, width: percent + '%'
           });
           $percentage.html(percent + '% ');
         }

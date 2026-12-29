@@ -18,7 +18,7 @@ import '../../../styles/mon-application/cosui.css';
 
 /** Intégration de jquery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
@@ -115,7 +115,7 @@ const dessineMoiUnRadar = function (dataset1, dataset2, label1, label2){
         tooltip: {
           enabled: true,
           callbacks: {
-            label: (context) => {
+            label: context => {
               // Dictionnaire des notations en fonction des labels
               const noteMapping = {
                 'Fiabilité': [

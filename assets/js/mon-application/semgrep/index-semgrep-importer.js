@@ -27,7 +27,7 @@ import '../../select2/i18n/fr.js';
 
 /** Intégration de jQuery */
 import $ from 'jquery';
-window.$ = $;
+globalThis.$ = $;
 
 import 'what-input';
 import 'foundation-sites';
