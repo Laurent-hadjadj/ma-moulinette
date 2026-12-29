@@ -34,6 +34,23 @@ import { showMessage,  hideMessage, prepareTechnicalDetails } from '../../common
 /** On importe les constantes */
 import { dateOptions, content_type, cent, mille, http_200, http_201, http_202, http_404, http_500} from '../../common/constante.js';
 
+const CLASSE_TEXTE_ROUGE = 'texte-rouge';
+const CLASSE_TEXTE_VERT = 'texte-vert';
+const STORAGE_ERREUR_ANALYSE_REPARTITION = 'ma_moulinette_erreur-analyse-repartition';
+const STORAGE_ERREUR_HISTORIQUE_REPARTITION = 'ma_moulinette_erreur-historique-repartition';
+const SELECTEUR_ANALYSE_ANIMATION = '#analyse-animation';
+const STORAGE_ERREUR_COLLECT_REPARTITION = 'ma_moulinette_erreur-collect-repartition';
+const CLASSE_DISABLED_WRAPPER = 'disabled-wrapper';
+const CLASSE_DISABLED_BOUTON_CLICKED_TRUE = 'disabled-bouton clicked-true';
+const ATTRIBUT_ARIA_DISABLED = 'aria-disabled';
+const ATTRIBUT_ARIA_LABEL = 'aria-label';
+const MESSAGE_COLLECTE_INDISPONIBLE = "Collecte indisponible pour le moment.";
+const MESSAGE_ERREUR_RECUPERATION_CATEGORIE = "Impossible de récupérer les informations concernant cette catégorie.";
+const CLASSE_CLICKED_TRUE = 'clicked-true';
+const CLASSE_CLICKED_FALSE = 'clicked-false';
+const CLASSE_CLICKED_TRUE_DISABLED_BOUTON = 'clicked-true disabled-bouton';
+const ATTRIBUTS_ARIA_DISABLED_TABINDEX = 'aria-disabled tabindex';
+
 /** On récupère la clé maven de la clé de l'application. */
 const maven_key = $('#titre-repartition').data('application');
 const setup = $('#js-setup').text().trim();
@@ -83,10 +100,10 @@ const tabGlobal =
   };
 
   const severities = [
-    { css: 'texte-rouge', severity: 'blocker' },
-    { css: 'texte-rouge', severity: 'critical' },
+    { css: CLASSE_TEXTE_ROUGE, severity: 'blocker' },
+    { css: CLASSE_TEXTE_ROUGE, severity: 'critical' },
     { css: 'texte-orange', severity: 'major' },
-    { css: 'texte-vert', severity: 'minor' },
+    { css: CLASSE_TEXTE_VERT, severity: 'minor' },
     { css: 'texte-bleu', severity: 'info' }
   ];
 
@@ -96,8 +113,8 @@ let analyseCollecteRepartition = [];
 
 /** On initialise le control des erreurs à l'ouverture de la page  */
 sessionStorage.setItem('ma_moulinette_erreur-collecte-repartition', 'false');
-sessionStorage.setItem('ma_moulinette_erreur-analyse-repartition', 'false');
-sessionStorage.setItem('ma_moulinette_erreur-historique-repartition', 'false');
+sessionStorage.setItem(STORAGE_ERREUR_ANALYSE_REPARTITION, 'false');
+sessionStorage.setItem(STORAGE_ERREUR_HISTORIQUE_REPARTITION, 'false');
 
 /**
  * [Description for buildTabHistorique]
@@ -121,7 +138,7 @@ const buildTabHistorique = function(css, severity, frontend, backend, autre, inc
     if (calculIdc !== 0) {
         idc = new Intl.NumberFormat('fr-FR', { style: 'percent' }).format(calculIdc);
     }
-    const alertClass = (calculIdc * cent != 100 && idc.trim() !== '---') ? 'texte-rouge' : 'texte-vert';
+    const alertClass = (calculIdc * cent != 100 && idc.trim() !== '---') ? CLASSE_TEXTE_ROUGE : CLASSE_TEXTE_VERT;
 
     return `
     <tr>
@@ -184,11 +201,11 @@ const analyse = async function (maven_key, category, severity, css, setup) {
    * 🏁 Animation de démarrage et de fin
    */
   const startAnalyse = () => {
-    $('#analyse-animation').addClass('sp-volume');
+    $(SELECTEUR_ANALYSE_ANIMATION).addClass('sp-volume');
   };
 
   const stopAnalyse = () => {
-    $('#analyse-animation').removeClass('sp-volume');
+    $(SELECTEUR_ANALYSE_ANIMATION).removeClass('sp-volume');
   };
 
   // 📌 Configuration AJAX
@@ -218,7 +235,7 @@ const analyse = async function (maven_key, category, severity, css, setup) {
         const hasTrace = !!t.trace;
         const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
         showMessage(t.type, t.message, trace);
-        sessionStorage.setItem('ma_moulinette_erreur-analyse-repartition', 'true');
+        sessionStorage.setItem(STORAGE_ERREUR_ANALYSE_REPARTITION, 'true');
         return http_500;
   }
 
@@ -255,7 +272,7 @@ const analyse = async function (maven_key, category, severity, css, setup) {
           calculIdc = Number(nombreTotalModule) / Number(element.dataset[`nombre${capitalizeCategory}${capitalizeSeverity}`]);
           idc = new Intl.NumberFormat('fr-FR', { style: 'percent' }).format(calculIdc);
       }
-      const alertClass = (calculIdc * cent != 100 && idc.trim() !== '---') ? 'texte-rouge' : 'texte-vert';
+      const alertClass = (calculIdc * cent != 100 && idc.trim() !== '---') ? CLASSE_TEXTE_ROUGE : CLASSE_TEXTE_VERT;
 
       let tableId;
 
@@ -306,11 +323,11 @@ const historique = async function (maven_key) {
    * 🏁 Animation de démarrage et de fin
    */
   const startHistorique = () => {
-    $('#analyse-animation').addClass('sp-volume');
+    $(SELECTEUR_ANALYSE_ANIMATION).addClass('sp-volume');
   };
 
   const stopHistorique = () => {
-    $('#analyse-animation').removeClass('sp-volume');
+    $(SELECTEUR_ANALYSE_ANIMATION).removeClass('sp-volume');
   };
 
   // 📌 Configuration AJAX
@@ -343,7 +360,7 @@ const historique = async function (maven_key) {
         * jamais l'API : il affichait le message générique « Erreur 500 » indéfiniment, même * après une Collecte Analyse + Enregistrement réussis entre-temps — seul un
         * rechargement de page en sortait. Seule une vraie erreur serveur verrouille désormais. */
         if ((t.code ? t.code : null) !== http_404) {
-          sessionStorage.setItem('ma_moulinette_erreur-historique-repartition', 'true');
+          sessionStorage.setItem(STORAGE_ERREUR_HISTORIQUE_REPARTITION, 'true');
         }
         return Number(t.code);
   }
@@ -352,7 +369,7 @@ const historique = async function (maven_key) {
         const hasTrace = !!t.trace;
         const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
         showMessage(t.type, t.message, trace);
-        sessionStorage.setItem('ma_moulinette_erreur-historique-repartition', 'false');
+        sessionStorage.setItem(STORAGE_ERREUR_HISTORIQUE_REPARTITION, 'false');
   }
 
   /** On affiche les données historisées */
@@ -456,7 +473,7 @@ const collecte = async function (maven_key, category, severity, counter, timer) 
   };
 
   // Configuration de la requête AJAX
-  sessionStorage.setItem('ma_moulinette_erreur-collect-repartition', 'false');
+  sessionStorage.setItem(STORAGE_ERREUR_COLLECT_REPARTITION, 'false');
   const data = JSON.stringify({ maven_key, category, severity, setup });
 
   const options = {
@@ -498,7 +515,7 @@ const collecte = async function (maven_key, category, severity, counter, timer) 
         const hasTrace = !!response.trace;
         const trace = hasTrace ? prepareTechnicalDetails(response.trace) : null;
         showMessage(response.type, response.message, trace);
-        sessionStorage.setItem('ma_moulinette_erreur-collect-repartition', 'true')
+        sessionStorage.setItem(STORAGE_ERREUR_COLLECT_REPARTITION, 'true')
         $collecteAnimation1.removeClass('sp-volume');
         return 99;
       }
@@ -508,12 +525,12 @@ const collecte = async function (maven_key, category, severity, counter, timer) 
       // Mise à jour du timer dataset
       timerElement.dataset.timer = response.temps;
   } catch(error) {
-      sessionStorage.setItem('ma_moulinette_erreur-collect-repartition', 'true');
+      sessionStorage.setItem(STORAGE_ERREUR_COLLECT_REPARTITION, 'true');
       $collecteAnimation1.removeClass('sp-volume');
       const message = `Une erreur inconnue s'est produite (Erreur 500).`;
       const techDetails = prepareTechnicalDetails(error);
       showMessage('critical', message, techDetails);
-      sessionStorage.setItem('ma_moulinette_erreur-collect-repartition', `Erreur lors de la collecte [${category}, ${severity}] : ${error.message}`);
+      sessionStorage.setItem(STORAGE_ERREUR_COLLECT_REPARTITION, `Erreur lors de la collecte [${category}, ${severity}] : ${error.message}`);
       return 99;
   }
 };
@@ -565,10 +582,10 @@ $('#bouton-collecte-bug').on('click', async () => {
   const $jsCollecteBug = $('#js-collecte-bug');
 
   /** On désactive le bouton */
-  $jsCollecteBug.addClass('disabled-wrapper');
-  $boutonCollecteBug.addClass('disabled-bouton clicked-true');
-  $boutonCollecteBug.attr('aria-disabled', 'true');
-  $boutonCollecteBug.attr('aria-label', "Collecte indisponible pour le moment.");
+  $jsCollecteBug.addClass(CLASSE_DISABLED_WRAPPER);
+  $boutonCollecteBug.addClass(CLASSE_DISABLED_BOUTON_CLICKED_TRUE);
+  $boutonCollecteBug.attr(ATTRIBUT_ARIA_DISABLED, 'true');
+  $boutonCollecteBug.attr(ATTRIBUT_ARIA_LABEL, MESSAGE_COLLECTE_INDISPONIBLE);
   $boutonCollecteBug.attr('tabindex', '-1');
 
   /** On récupère le total et le setup */
@@ -577,9 +594,9 @@ $('#bouton-collecte-bug').on('click', async () => {
   if (total == 0){
     showMessage('primary', "Il n'y a pas de données à collecter pour la catégorie <strong>Bug</strong>.");
     setTimeout(() => { hideMessage(); }, 3000);
-    $jsCollecteBug.removeClass('disabled-wrapper');
+    $jsCollecteBug.removeClass(CLASSE_DISABLED_WRAPPER);
     $boutonCollecteBug.removeClass('disabled-wrapper clicked-true');
-    $boutonCollecteBug.attr('aria-disabled', 'false');
+    $boutonCollecteBug.attr(ATTRIBUT_ARIA_DISABLED, 'false');
     return;
   }
 
@@ -597,8 +614,8 @@ $('#bouton-collecte-bug').on('click', async () => {
       Number.isNaN(severities[2]['value']) ||
       Number.isNaN(severities[3]['value']) ||
       Number.isNaN(severities[4]['value'])) {
-        showMessage('error', "Impossible de récupérer les informations concernant cette catégorie.");
-        $boutonCollecteBug.removeClass('clicked-true').addClass('clicked-false');
+        showMessage('error', MESSAGE_ERREUR_RECUPERATION_CATEGORIE);
+        $boutonCollecteBug.removeClass(CLASSE_CLICKED_TRUE).addClass(CLASSE_CLICKED_FALSE);
       return;
     }
 
@@ -610,11 +627,11 @@ $('#bouton-collecte-bug').on('click', async () => {
 
   // Parcours des niveaux de sévérité
   for (const severity of severities) {
-    let statut = sessionStorage.getItem('ma_moulinette_erreur-collect-repartition');
+    let statut = sessionStorage.getItem(STORAGE_ERREUR_COLLECT_REPARTITION);
     if (statut === 'true'){
       /**l'appel AJAX a planté on arrête */
-      $boutonCollecteBug.removeClass('clicked-true').addClass('clicked-false');
-      sessionStorage.setItem('ma_moulinette_erreur-collect-repartition', 'false');
+      $boutonCollecteBug.removeClass(CLASSE_CLICKED_TRUE).addClass(CLASSE_CLICKED_FALSE);
+      sessionStorage.setItem(STORAGE_ERREUR_COLLECT_REPARTITION, 'false');
       return;
     }
 
@@ -628,9 +645,9 @@ $('#bouton-collecte-bug').on('click', async () => {
 
   /** On réactive le bouton à la fin */
   setTimeout(function() {
-        $boutonCollecteBug.removeClass('clicked-true disabled-bouton');
-        $boutonCollecteBug.attr('aria-label', "Lance la collecte des anomalies SonarQube de type fiabilité.");
-        $boutonCollecteBug.removeAttr('aria-disabled tabindex');
+        $boutonCollecteBug.removeClass(CLASSE_CLICKED_TRUE_DISABLED_BOUTON);
+        $boutonCollecteBug.attr(ATTRIBUT_ARIA_LABEL, "Lance la collecte des anomalies SonarQube de type fiabilité.");
+        $boutonCollecteBug.removeAttr(ATTRIBUTS_ARIA_DISABLED_TABINDEX);
         $('#etape-1').css('color', '#c45d4e');
   }, 3000);
 
@@ -644,10 +661,10 @@ $('#bouton-collecte-vulnerability').on('click', async () => {
   const $jsCollecteVulnerability = $('#js-collecte-vulnerability');
 
   /** On désactive le bouton */
-  $jsCollecteVulnerability.addClass('disabled-wrapper');
-  $boutonCollecteVulnerability.addClass('disabled-bouton clicked-true');
-  $boutonCollecteVulnerability.attr('aria-disabled', 'true');
-  $boutonCollecteVulnerability.attr('aria-label', "Collecte indisponible pour le moment.");
+  $jsCollecteVulnerability.addClass(CLASSE_DISABLED_WRAPPER);
+  $boutonCollecteVulnerability.addClass(CLASSE_DISABLED_BOUTON_CLICKED_TRUE);
+  $boutonCollecteVulnerability.attr(ATTRIBUT_ARIA_DISABLED, 'true');
+  $boutonCollecteVulnerability.attr(ATTRIBUT_ARIA_LABEL, MESSAGE_COLLECTE_INDISPONIBLE);
   $boutonCollecteVulnerability.attr('tabindex', '-1');
 
   const total = Number(document.getElementById('nombre-vulnerability').dataset.nombreVulnerability);
@@ -655,9 +672,9 @@ $('#bouton-collecte-vulnerability').on('click', async () => {
   if (total == 0){
     showMessage('primary', "Il n'y a pas de données à collecter pour la catégorie <strong>Vulnerability</strong>.");
     setTimeout(() => { hideMessage(); }, 3000);
-    $jsCollecteVulnerability.removeClass('disabled-wrapper');
-    $boutonCollecteVulnerability.removeClass('disabled-bouton clicked-true');
-    $boutonCollecteVulnerability.attr('aria-disabled', 'false');
+    $jsCollecteVulnerability.removeClass(CLASSE_DISABLED_WRAPPER);
+    $boutonCollecteVulnerability.removeClass(CLASSE_DISABLED_BOUTON_CLICKED_TRUE);
+    $boutonCollecteVulnerability.attr(ATTRIBUT_ARIA_DISABLED, 'false');
     return;
   }
 
@@ -675,8 +692,8 @@ $('#bouton-collecte-vulnerability').on('click', async () => {
       Number.isNaN(severities[2]['value']) ||
       Number.isNaN(severities[3]['value']) ||
       Number.isNaN(severities[4]['value'])) {
-        showMessage('error', "Impossible de récupérer les informations concernant cette catégorie.");
-        $boutonCollecteVulnerability.removeClass('clicked-true').addClass('clicked-false');
+        showMessage('error', MESSAGE_ERREUR_RECUPERATION_CATEGORIE);
+        $boutonCollecteVulnerability.removeClass(CLASSE_CLICKED_TRUE).addClass(CLASSE_CLICKED_FALSE);
       return;
     }
 
@@ -687,11 +704,11 @@ $('#bouton-collecte-vulnerability').on('click', async () => {
 
   // Parcours des niveaux de sévérité
   for (const severity of severities) {
-    let statut = sessionStorage.getItem('ma_moulinette_erreur-collect-repartition');
+    let statut = sessionStorage.getItem(STORAGE_ERREUR_COLLECT_REPARTITION);
     if (statut === 'true'){
       /**l'appel AJAX a planté on arrête */
-      $boutonCollecteVulnerability.removeClass('clicked-true').addClass('clicked-false');
-      sessionStorage.setItem('ma_moulinette_erreur-collect-repartition', 'false');
+      $boutonCollecteVulnerability.removeClass(CLASSE_CLICKED_TRUE).addClass(CLASSE_CLICKED_FALSE);
+      sessionStorage.setItem(STORAGE_ERREUR_COLLECT_REPARTITION, 'false');
       return;
     }
 
@@ -705,9 +722,9 @@ $('#bouton-collecte-vulnerability').on('click', async () => {
 
     /** On réactive le bouton à la fin */
     setTimeout(function() {
-        $boutonCollecteVulnerability.removeClass('clicked-true disabled-bouton');
-        $boutonCollecteVulnerability.attr('aria-label', "Lance la collecte des anomalies SonarQube de type vulnérabilité.");
-        $boutonCollecteVulnerability.removeAttr('aria-disabled tabindex');
+        $boutonCollecteVulnerability.removeClass(CLASSE_CLICKED_TRUE_DISABLED_BOUTON);
+        $boutonCollecteVulnerability.attr(ATTRIBUT_ARIA_LABEL, "Lance la collecte des anomalies SonarQube de type vulnérabilité.");
+        $boutonCollecteVulnerability.removeAttr(ATTRIBUTS_ARIA_DISABLED_TABINDEX);
       $('#etape-2').css('color', '#c45d4e');
     }, 3000);
 
@@ -722,10 +739,10 @@ $('#bouton-collecte-code-smell').on('click', async () => {
   const $jsCollecteCodeSmell = $('#js-collecte-code-smell');
 
   /** On désactive le bouton */
-  $jsCollecteCodeSmell.addClass('disabled-wrapper');
-  $boutonCollecteCodeSmell.addClass('disabled-bouton clicked-true');
-  $boutonCollecteCodeSmell.attr('aria-disabled', 'true');
-  $boutonCollecteCodeSmell.attr('aria-label', "Collecte indisponible pour le moment.");
+  $jsCollecteCodeSmell.addClass(CLASSE_DISABLED_WRAPPER);
+  $boutonCollecteCodeSmell.addClass(CLASSE_DISABLED_BOUTON_CLICKED_TRUE);
+  $boutonCollecteCodeSmell.attr(ATTRIBUT_ARIA_DISABLED, 'true');
+  $boutonCollecteCodeSmell.attr(ATTRIBUT_ARIA_LABEL, MESSAGE_COLLECTE_INDISPONIBLE);
   $boutonCollecteCodeSmell.attr('tabindex', '-1');
 
   const total = Number(document.getElementById('nombre-code-smell').dataset.nombreCodeSmell);
@@ -733,9 +750,9 @@ $('#bouton-collecte-code-smell').on('click', async () => {
   if (total == 0){
     showMessage('primary', "Il n'y a pas de données à collecter pour la catégorie <strong>Code_Smell</strong>.");
     setTimeout(() => { hideMessage(); }, 3000);
-    $jsCollecteCodeSmell.removeClass('disabled-wrapper');
-    $boutonCollecteCodeSmell.removeClass('disabled-bouton clicked-true');
-    $boutonCollecteCodeSmell.attr('aria-disabled', 'false');
+    $jsCollecteCodeSmell.removeClass(CLASSE_DISABLED_WRAPPER);
+    $boutonCollecteCodeSmell.removeClass(CLASSE_DISABLED_BOUTON_CLICKED_TRUE);
+    $boutonCollecteCodeSmell.attr(ATTRIBUT_ARIA_DISABLED, 'false');
     return;
   }
 
@@ -753,8 +770,8 @@ $('#bouton-collecte-code-smell').on('click', async () => {
       Number.isNaN(severities[2]['value']) ||
       Number.isNaN(severities[3]['value']) ||
       Number.isNaN(severities[4]['value'])) {
-        showMessage('error', "Impossible de récupérer les informations concernant cette catégorie.");
-        $boutonCollecteCodeSmell.removeClass('clicked-true').addClass('clicked-false');
+        showMessage('error', MESSAGE_ERREUR_RECUPERATION_CATEGORIE);
+        $boutonCollecteCodeSmell.removeClass(CLASSE_CLICKED_TRUE).addClass(CLASSE_CLICKED_FALSE);
         return;
     }
 
@@ -765,12 +782,12 @@ $('#bouton-collecte-code-smell').on('click', async () => {
 
   // Parcours des niveaux de sévérité
   for (const severity of severities) {
-    let statut = sessionStorage.getItem('ma_moulinette_erreur-collect-repartition');
+    let statut = sessionStorage.getItem(STORAGE_ERREUR_COLLECT_REPARTITION);
     if (statut === 'true'){
       /**l'appel AJAX a planté on arrête */
-      $boutonCollecteCodeSmell.removeClass('clicked-true').addClass('clicked-false');
-      $boutonCollecteCodeSmell.attr('aria-disabled', 'false');
-      sessionStorage.setItem('ma_moulinette_erreur-collect-repartition', 'false');
+      $boutonCollecteCodeSmell.removeClass(CLASSE_CLICKED_TRUE).addClass(CLASSE_CLICKED_FALSE);
+      $boutonCollecteCodeSmell.attr(ATTRIBUT_ARIA_DISABLED, 'false');
+      sessionStorage.setItem(STORAGE_ERREUR_COLLECT_REPARTITION, 'false');
       return;
     }
 
@@ -784,9 +801,9 @@ $('#bouton-collecte-code-smell').on('click', async () => {
     }
     /** On réactive le bouton à la fin */
     setTimeout(function() {
-        $boutonCollecteCodeSmell.removeClass('clicked-true disabled-bouton');
-        $boutonCollecteCodeSmell.attr('aria-label', "Lance la collecte des anomalies SonarQube de type maintenabilité.");
-        $boutonCollecteCodeSmell.removeAttr('aria-disabled tabindex');
+        $boutonCollecteCodeSmell.removeClass(CLASSE_CLICKED_TRUE_DISABLED_BOUTON);
+        $boutonCollecteCodeSmell.attr(ATTRIBUT_ARIA_LABEL, "Lance la collecte des anomalies SonarQube de type maintenabilité.");
+        $boutonCollecteCodeSmell.removeAttr(ATTRIBUTS_ARIA_DISABLED_TABINDEX);
       $('#etape-3').css('color', '#c45d4e');
     }, 3000);
 });
@@ -797,34 +814,34 @@ $('#bouton-collecte-code-smell').on('click', async () => {
 $('#bouton-analyse').on('click', async () =>{
   let control, phase = 0;
 
-  control = sessionStorage.getItem('ma_moulinette_erreur-analyse-repartition');
+  control = sessionStorage.getItem(STORAGE_ERREUR_ANALYSE_REPARTITION);
 
   if (control === 'true') {
     showMessage('critical', 'Une erreur générale lors du calcul de la répartition a été rencontrée (Erreur 500).');
     return http_500;
   } else {
-    sessionStorage.setItem('ma_moulinette_erreur-analyse-repartition', 'false');
+    sessionStorage.setItem(STORAGE_ERREUR_ANALYSE_REPARTITION, 'false');
   }
 
   /** On lance la fonction asynchrone d'analyse pour la category*/
   async function analyseCategory(category) {
-    const a1 = await analyse(maven_key, category, 'BLOCKER', 'texte-rouge', setup);
-    const a2 = await analyse(maven_key, category, 'CRITICAL', 'texte-rouge', setup);
+    const a1 = await analyse(maven_key, category, 'BLOCKER', CLASSE_TEXTE_ROUGE, setup);
+    const a2 = await analyse(maven_key, category, 'CRITICAL', CLASSE_TEXTE_ROUGE, setup);
     const a3 = await analyse(maven_key, category, 'MAJOR','texte-orange', setup);
-    const a4 = await analyse(maven_key, category, 'MINOR', 'texte-vert', setup);
+    const a4 = await analyse(maven_key, category, 'MINOR', CLASSE_TEXTE_VERT, setup);
     const a5 = await analyse(maven_key, category, 'INFO', 'texte-bleu', setup);
     return [Number(a1), Number(a2), Number(a3), Number(a4), Number(a5)];
   }
 
   /** On vérifie so on a déjà une analyse complète pour ce projet  */
-  const check = await analyse(maven_key, 'CHECK', 'INFO', 'texte-vert', setup);
+  const check = await analyse(maven_key, 'CHECK', 'INFO', CLASSE_TEXTE_VERT, setup);
 
   /** On lance l'analyse par catégorie et sévérité */
   if (check === http_202 ){
-    control = sessionStorage.getItem('ma_moulinette_erreur-analyse-repartition');
+    control = sessionStorage.getItem(STORAGE_ERREUR_ANALYSE_REPARTITION);
     // On sort si on a une erreur
     if ( control == 'true') {
-      sessionStorage.setItem('ma_moulinette_erreur-analyse-repartition', 'false');
+      sessionStorage.setItem(STORAGE_ERREUR_ANALYSE_REPARTITION, 'false');
       return http_500;
     }
 
@@ -871,7 +888,7 @@ $('#bouton-analyse').on('click', async () =>{
 /********                Historique              ********/
 /********************************************************/
 $('#bouton-historique').on('click', async () =>{
-  const control = sessionStorage.getItem('ma_moulinette_erreur-historique-repartition');
+  const control = sessionStorage.getItem(STORAGE_ERREUR_HISTORIQUE_REPARTITION);
   if (control === 'true'){
     showMessage('critical', 'Une erreur générale lors de la récupération des données historisées a été rencontrée (Erreur 500).');
     return;
@@ -879,9 +896,9 @@ $('#bouton-historique').on('click', async () =>{
 
   const result = await historique(maven_key);
   if (result !== http_201){
-    sessionStorage.setItem('ma_moulinette_erreur-historique-repartition', 'true');
+    sessionStorage.setItem(STORAGE_ERREUR_HISTORIQUE_REPARTITION, 'true');
   } else {
     setTimeout( ()=>{ hideMessage(); }, 5000);
-    sessionStorage.setItem('ma_moulinette_erreur-historique-repartition', 'false');
+    sessionStorage.setItem(STORAGE_ERREUR_HISTORIQUE_REPARTITION, 'false');
   }
 });

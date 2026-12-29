@@ -69,6 +69,21 @@ import { remplissage, afficheHotspotDetails } from './peinture.js';
 import { enregistrement } from './enregistrement.js';
 import { clean_screen } from './clean-screen.js';
 
+/** Littéraux réutilisés dans tout le fichier (SonarQube javascript:S1192) */
+const CANVAS_GRAPHIQUE_AUTRE_VERSION = 'graphique-autre-version';
+const SELECTOR_SELECT_PROJET = 'select[name="projet"]';
+const SELECTOR_BOUTON_ANALYSE = '.js-analyse';
+const ARIA_LABEL_COLLECTE_INTERROMPUE = 'La collecte est interrompue.';
+const ATTR_ARIA_LABEL = 'aria-label';
+const CLE_SESSION_COLLECTE = 'ma_moulinette_collecte';
+const STATUT_COLLECTE_OK = 'Tout va bien!';
+const VALEUR_SELECT_PROJET_VIDE = 'TheID';
+const SELECTOR_RESULTAT_SELECTION = '#select-result';
+const ATTR_ACTUATOR_JSON = 'data-actuator-json';
+const SELECTOR_FAVORI_SVG = '.favori-svg';
+const CLASSE_FAVORI_SVG_SELECT = 'favori-svg-select';
+const ID_BOUTON_COLLECTE_INDICATEUR = 'bouton-collecte-indicateur';
+
 /***************************************************************************/
 /***                                                                     ***/
 /***                       Variables globales                            ***/
@@ -177,12 +192,12 @@ const dessineMoiUnMouton = function (label, dataset) {
     }
   };
 
-  const chartStatus = Chart.getChart('graphique-autre-version');
+  const chartStatus = Chart.getChart(CANVAS_GRAPHIQUE_AUTRE_VERSION);
   if (chartStatus !== undefined) {
     chartStatus.destroy();
   }
 
-  const ctx = document.getElementById('graphique-autre-version').getContext('2d');
+  const ctx = document.getElementById(CANVAS_GRAPHIQUE_AUTRE_VERSION).getContext('2d');
   const charts = new Chart(ctx, { type: 'doughnut', data, options });
   if (charts === null) {
     sessionStorage.setItem('ma_moulinette_info', 'Pour éviter une erreur SonarQube !!!');
@@ -316,7 +331,7 @@ const updateProjetCompteurs = function () {
   $('#projet-compteurs-collectes').text(collectes);
   $('#projet-compteurs-a-collecter').text(aCollecter);
   $('#projet-compteurs')
-    .attr('aria-label', `${total} projet${total > 1 ? 's' : ''} : ${collectes} collecté${collectes > 1 ? 's' : ''}, ${aCollecter} à collecter`)
+    .attr(ATTR_ARIA_LABEL, `${total} projet${total > 1 ? 's' : ''} : ${collectes} collecté${collectes > 1 ? 's' : ''}, ${aCollecter} à collecter`)
     .prop('hidden', false);
 };
 
@@ -424,7 +439,7 @@ const enableButton = function (element, aria_label) {
   const $button = $(element);
 
   $button.removeClass('clicked-true clicked-false disabled-bouton');
-  $button.attr('aria-label', aria_label);
+  $button.attr(ATTR_ARIA_LABEL, aria_label);
   $button.removeAttr('aria-disabled tabindex');
 }
 
@@ -432,7 +447,7 @@ const enableLink = function (element, aria_label) {
   const $link = $(element);
 
   $link.removeClass('disabled-bouton');
-  $link.attr('aria-label', aria_label);
+  $link.attr(ATTR_ARIA_LABEL, aria_label);
   $link.removeAttr('aria-disabled tabindex');
 }
 
@@ -444,7 +459,7 @@ const disableButton = function (element, aria_label) {
 
   $button.addClass('disabled-bouton clicked-true');
   $button.attr('aria-disabled', 'true');
-  $button.attr('aria-label', aria_label);
+  $button.attr(ATTR_ARIA_LABEL, aria_label);
   $button.attr('tabindex', '-1');
 }
 
@@ -452,7 +467,7 @@ const errorButton = function (element, aria_label) {
   const $button = $(element);
 
   $button.removeClass('clicked-true').addClass('clicked-false');
-  $button.attr('aria-label', aria_label);
+  $button.attr(ATTR_ARIA_LABEL, aria_label);
 }
 
 /**
@@ -471,8 +486,8 @@ const errorButton = function (element, aria_label) {
  */
 const projetInformation = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -489,8 +504,8 @@ const projetInformation = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -500,7 +515,7 @@ const projetInformation = async function (maven_key) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 01');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 01');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -520,7 +535,7 @@ const projetInformation = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 01.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 01');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 01');
     log(` - 🔴 (01) Collecte des informations pour la version en échec.`);
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -543,8 +558,8 @@ const projetInformation = async function (maven_key) {
  */
 const projetMesure = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -561,8 +576,8 @@ const projetMesure = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -572,7 +587,7 @@ const projetMesure = async function (maven_key) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 02');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 02');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -586,7 +601,7 @@ const projetMesure = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 02.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 02');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 02');
     log(` - ❌ (02) Collecte des mesures en échec.`);
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -614,8 +629,8 @@ const projetMesure = async function (maven_key) {
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 const projetOwasp = async function (maven_key) {
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -632,8 +647,8 @@ const projetOwasp = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -643,7 +658,7 @@ const projetOwasp = async function (maven_key) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 04');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 04');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -678,7 +693,7 @@ const projetOwasp = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 04.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 04');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 04');
     log(' - ❌ (03) Collecte des menaces OWASP en échec.');
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -704,8 +719,8 @@ const projetOwasp = async function (maven_key) {
  */
 const projetHotspot = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -722,8 +737,8 @@ const projetHotspot = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -733,7 +748,7 @@ const projetHotspot = async function (maven_key) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 05');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 05');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -755,7 +770,7 @@ const projetHotspot = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 05.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 05');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 05');
     log(' - ❌ (04) Collecte des menaces potentielles en échec.');
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -780,8 +795,8 @@ const projetHotspot = async function (maven_key) {
  */
 const projetAnomalie = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -798,8 +813,8 @@ const projetAnomalie = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -809,7 +824,7 @@ const projetAnomalie = async function (maven_key) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 06');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 06');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -824,7 +839,7 @@ const projetAnomalie = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 06.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 06');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 06');
     log(' - ❌ (05) Collecte des anomalies en échec.');
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -848,8 +863,8 @@ const projetAnomalie = async function (maven_key) {
 */
 const projetAnomalieDetails = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -866,8 +881,8 @@ const projetAnomalieDetails = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -877,7 +892,7 @@ const projetAnomalieDetails = async function (maven_key) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 07');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 07');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -891,7 +906,7 @@ const projetAnomalieDetails = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 07.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 07');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 07');
     log(` - ❌ (06) Je n'ai pas réussi à collecter les données.`);
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -920,8 +935,8 @@ const projetAnomalieDetails = async function (maven_key) {
 */
 const projetHotspotOwasp = async function (maven_key, menace) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -938,8 +953,8 @@ const projetHotspotOwasp = async function (maven_key, menace) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -949,7 +964,7 @@ const projetHotspotOwasp = async function (maven_key, menace) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 08/09');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 08/09');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -982,7 +997,7 @@ const projetHotspotOwasp = async function (maven_key, menace) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 08/09.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 08/09');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 08/09');
     log(` - ❌ (08/09) Collecte des menaces potentielles Owasp en échec.`);
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -1006,8 +1021,8 @@ const projetHotspotOwasp = async function (maven_key, menace) {
 */
 const projetHotspotOwaspDetails = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1024,8 +1039,8 @@ const projetHotspotOwaspDetails = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -1035,7 +1050,7 @@ const projetHotspotOwaspDetails = async function (maven_key) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 10');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 10');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -1053,7 +1068,7 @@ const projetHotspotOwaspDetails = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 10.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 10');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 10');
     log(` - ❌ (09) Collecte des informations détaillées pour les hotspots en échec.`);
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -1077,8 +1092,8 @@ const projetHotspotOwaspDetails = async function (maven_key) {
 */
 const projetNoSonar = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1095,8 +1110,8 @@ const projetNoSonar = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -1107,7 +1122,7 @@ const projetNoSonar = async function (maven_key) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 11');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 11');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -1134,7 +1149,7 @@ const projetNoSonar = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 11.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 11');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 11');
     log(` - ❌ (10) Collecte des annotations NoSonar/SuppressWarning en échec.`);
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -1158,8 +1173,8 @@ const projetNoSonar = async function (maven_key) {
 */
 const projetTodo = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1176,8 +1191,8 @@ const projetTodo = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -1188,7 +1203,7 @@ const projetTodo = async function (maven_key) {
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
       log(` - ❌ (11) Collecte des commentaires Todo en échec (Erreur ${t.code}).`);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 11');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 11');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -1214,7 +1229,7 @@ const projetTodo = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 11.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 11');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 11');
     log(` - ❌ (11) Collecte des commentaires Todo.`);
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -1238,8 +1253,8 @@ const projetTodo = async function (maven_key) {
 */
 const projetLogger = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1256,8 +1271,8 @@ const projetLogger = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -1267,7 +1282,7 @@ const projetLogger = async function (maven_key) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 13');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 13');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -1299,7 +1314,7 @@ const projetLogger = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 13.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 13');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 13');
     log(` - ❌ (12) Collecte des Loggers en échec.`);
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -1325,8 +1340,8 @@ const projetLogger = async function (maven_key) {
 */
 const projetActuator = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1359,13 +1374,13 @@ const projetActuator = async function (maven_key) {
 
     if (t.code === http_200) {
       log(' - ℹ️ (13) Collecte des informations Actuator.');
-      $actuatorPastille.attr('data-actuator-json', JSON.stringify(t.json ?? {}));
+      $actuatorPastille.attr(ATTR_ACTUATOR_JSON, JSON.stringify(t.json ?? {}));
     } else if (t.code === http_404) {
       log(` - 📌 (13) Aucun point d'accès Actuator déclaré pour ce projet.`);
-      $actuatorPastille.removeAttr('data-actuator-json');
+      $actuatorPastille.removeAttr(ATTR_ACTUATOR_JSON);
     } else {
       log(` - ⚠️ (13) Collecte des informations Actuator en échec (Erreur ${t.code}) — non bloquant.`);
-      $actuatorPastille.attr('data-actuator-json', JSON.stringify({
+      $actuatorPastille.attr(ATTR_ACTUATOR_JSON, JSON.stringify({
         code: t.code,
         message: t.message ?? 'Erreur lors de la collecte Actuator.',
         date_extraction: new Date().toISOString(),
@@ -1375,7 +1390,7 @@ const projetActuator = async function (maven_key) {
     // Cette exception est volontairement absorbée : Actuator est facultatif et son échec ne doit pas bloquer la collecte du projet.
     log(' - ⚠️ (13) Collecte des informations Actuator en échec (exception) — non bloquant.');
     $actuatorPastille.attr('data-actuator-maven-key', maven_key);
-    $actuatorPastille.attr('data-actuator-json', JSON.stringify({
+    $actuatorPastille.attr(ATTR_ACTUATOR_JSON, JSON.stringify({
       code: 500,
       message: "Une erreur inattendue s'est produite lors de la collecte Actuator.",
       date_extraction: new Date().toISOString(),
@@ -1398,8 +1413,8 @@ const projetActuator = async function (maven_key) {
 */
 const projetRCI = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1416,8 +1431,8 @@ const projetRCI = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -1428,7 +1443,7 @@ const projetRCI = async function (maven_key) {
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
       log(` - ❌ (14) Collecte des mesures RCI en échec (Erreur ${t.code}).`);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 14');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 14');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -1454,7 +1469,7 @@ const projetRCI = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 14.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 14');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 14');
     log(` - ❌ (14) Collecte des mesures RCI en échec.`);
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -1482,8 +1497,8 @@ const projetRCI = async function (maven_key) {
 */
 const projetEmpreinteEcologique = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1528,8 +1543,8 @@ const projetEmpreinteEcologique = async function (maven_key) {
 */
 const projetAccessibility = async function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     return;
   }
 
@@ -1546,8 +1561,8 @@ const projetAccessibility = async function (maven_key) {
     },
   };
 
-  const $boutonCollecteIndicateur = $('.js-analyse');
-  const aria_label = 'La collecte est interrompue.';
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
+  const aria_label = ARIA_LABEL_COLLECTE_INTERROMPUE;
 
   try {
     const t = await $.ajax(options);
@@ -1559,7 +1574,7 @@ const projetAccessibility = async function (maven_key) {
       const hasTrace = !!t.trace;
       const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
       showMessage(t.type, t.message, trace);
-      sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 16');
+      sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 16');
       errorButton($boutonCollecteIndicateur, aria_label);
       return;
     }
@@ -1568,7 +1583,7 @@ const projetAccessibility = async function (maven_key) {
     const trace = prepareTechnicalDetails(error);
     const message = "Une erreur inattendue s'est produite lors de la phase 16.";
     showMessage('critical', message, trace);
-    sessionStorage.setItem('ma_moulinette_collecte', 'Erreur phase 16');
+    sessionStorage.setItem(CLE_SESSION_COLLECTE, 'Erreur phase 16');
     log(` - ❌ (16) Collecte des indicateurs WCAG en échec.`);
     errorButton($boutonCollecteIndicateur, aria_label);
     return;
@@ -1586,11 +1601,11 @@ const projetAccessibility = async function (maven_key) {
 */
 const finCollecte = function (maven_key) {
   /** On vérifie s'il n'y a pas d'erreur lors du traitement */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  const $boutonCollecteIndicateur = $('.js-analyse');
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
   const aria_label = 'Lancer la collecte des indicateurs SonarQube';
 
-  if (collecte === 'Tout va bien!') {
+  if (collecte === STATUT_COLLECTE_OK) {
     log(` - ℹ️ (17) La collecte des données est terminée.`);
     showMessage('success', `<strong>${collecte}</strong> Le processus de collecte a été réalisé avec success pour le projet ${maven_key} !`);
     setTimeout(() => { hideMessage(); }, troisMille);
@@ -1635,20 +1650,20 @@ $('.gomme-svg').on('click', function () {
  * description
  * Événement : Affiche le nom de la clé du projet, active le bouton pour l'analyse.
  */
-$('select[name="projet"]').on('change', function () {
+$(SELECTOR_SELECT_PROJET).on('change', function () {
   /** si la selection est null alors on ne fait rien */
-  if ($('select[name="projet"]').val() === null) { return; }
-  const normalizeSelectProjet = $('select[name="projet"]').val().trim();
-  $('#select-result').html(`<strong>${normalizeSelectProjet}</strong>`);
+  if ($(SELECTOR_SELECT_PROJET).val() === null) { return; }
+  const normalizeSelectProjet = $(SELECTOR_SELECT_PROJET).val().trim();
+  $(SELECTOR_RESULTAT_SELECTION).html(`<strong>${normalizeSelectProjet}</strong>`);
 
   /** On enregistre la clé maven dans le session storage (utile pour la page Owasp) */
   sessionStorage.setItem('ma_moulinette_projet', normalizeSelectProjet);
 
   /** On supprime la clé de collecte */
-  sessionStorage.setItem('ma_moulinette_collecte', 'Tout va bien!');
+  sessionStorage.setItem(CLE_SESSION_COLLECTE, STATUT_COLLECTE_OK);
 
   /* On regarde si le projet est en favori */
-  const data = { maven_key: $('#select-result').text().trim() };
+  const data = { maven_key: $(SELECTOR_RESULTAT_SELECTION).text().trim() };
   const options = {
     url: `${serveur()}/api/secure/favori/check`,
     type: 'POST',
@@ -1674,19 +1689,19 @@ $('select[name="projet"]').on('change', function () {
 
     /* 0 (false) and 1 (true). */
     if (t.code === http_200 && (t.favori === 0 || t.favori === false)) {
-      $('.favori-svg').removeClass('favori-svg-select');
+      $(SELECTOR_FAVORI_SVG).removeClass(CLASSE_FAVORI_SVG_SELECT);
     }
     if (t.code === http_200 && (t.favori === 1 || t.favori === true)) {
-      $('.favori-svg').addClass('favori-svg-select');
+      $(SELECTOR_FAVORI_SVG).addClass(CLASSE_FAVORI_SVG_SELECT);
     } else {
-      $('.favori-svg').removeClass('favori-svg-select');
+      $(SELECTOR_FAVORI_SVG).removeClass(CLASSE_FAVORI_SVG_SELECT);
     }
   });
 
   /* On débloque les boutons si besoin. */
 
   /** Pas la peine de réactivé tous les bouton si le bouton est déjà enable */
-  const $boutonCollecteIndicateur = $('.js-analyse');
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
   const $boutonAfficheIndicateur = $('.js-analyse-result');
   const $boutonEnregistreIndicateur = $('.js-enregistrement');
 
@@ -1697,7 +1712,7 @@ $('select[name="projet"]').on('change', function () {
   const $boutonOuvreCosui = $('.js-cosui');
   const $boutonOuvreSuivi = $('.js-tableau-de-bord');
 
-  if (document.getElementById("bouton-collecte-indicateur") && !$boutonCollecteIndicateur.hasClass('disabled-bouton')) {
+  if (document.getElementById(ID_BOUTON_COLLECTE_INDICATEUR) && !$boutonCollecteIndicateur.hasClass('disabled-bouton')) {
     $boutonCollecteIndicateur.removeClass('clicked-true clicked-false');
     return;
   }
@@ -1705,19 +1720,19 @@ $('select[name="projet"]').on('change', function () {
 
   let aria_label;
 
-  if (document.getElementById("bouton-collecte-indicateur")) {
+  if (document.getElementById(ID_BOUTON_COLLECTE_INDICATEUR)) {
     aria_label = 'Lancer la collecte pour ce projet.';
     enableButton($boutonCollecteIndicateur, aria_label);
   }
   aria_label = 'Affiche les données collectées.';
   enableButton($boutonAfficheIndicateur, aria_label);
 
-  if (document.getElementById("bouton-collecte-indicateur")) {
+  if (document.getElementById(ID_BOUTON_COLLECTE_INDICATEUR)) {
     aria_label = 'Enregistre les données collectées.';
     enableButton($boutonEnregistreIndicateur, aria_label);
   }
 
-  if (document.getElementById("bouton-collecte-indicateur")) {
+  if (document.getElementById(ID_BOUTON_COLLECTE_INDICATEUR)) {
     aria_label = 'Ouvre la page de calcul de la répartition.';
     enableLink($boutonOuvreRepartition, aria_label);
   }
@@ -1745,11 +1760,11 @@ $('select[name="projet"]').on('change', function () {
  * Lance la collecte des données du projet sélectionné.
  * rework de la méthode : utilisation des promises
  */
-$('.js-analyse').on('click', function () {
+$(SELECTOR_BOUTON_ANALYSE).on('click', function () {
   /** On vérifie le rôle */
   const userRating = document.querySelector('.js-user-rating');
   const roles = JSON.parse(userRating.dataset.user);
-  const $boutonCollecteIndicateur = $('.js-analyse');
+  const $boutonCollecteIndicateur = $(SELECTOR_BOUTON_ANALYSE);
 
   if (!roles.includes('ROLE_COLLECTE')) {
     showMessage('error', 'Vous devez avoir au moins le rôle COLLECTE pour lancer la collecte des données.');
@@ -1757,7 +1772,7 @@ $('.js-analyse').on('click', function () {
   }
 
   /* On récupère la clé du projet qui est affichée. */
-  const idProject = $('#select-result').text().trim();
+  const idProject = $(SELECTOR_RESULTAT_SELECTION).text().trim();
   if (idProject === 'N.C') {
     log(' - ❌ Vous devez choisir un projet !!!');
     return;
@@ -1766,8 +1781,8 @@ $('.js-analyse').on('click', function () {
   /* On clean les données */
   void clean('collecte');
 
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (!collecte || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (!collecte || collecte != STATUT_COLLECTE_OK) {
     log(` - ❌ Une erreur s'est produite sur le projet ${idProject}.`);
     log(`      Vous ne pouvez pas relancer d'analyse pour ce projet.`);
     showMessage('primary', `<strong>${collecte}</strong> Le processus de collecte a été interrompu !<br>   💡Choisissez un autre projet.`);
@@ -1856,11 +1871,11 @@ $('.js-affiche-result').on('click', async () => {
   void clean('peinture');
 
   /* On récupère la clé du projet. */
-  const maven_key = $('#select-result').text().trim();
+  const maven_key = $(SELECTOR_RESULTAT_SELECTION).text().trim();
 
   /** On regarde si tout vas bien ! */
-  const collecte = sessionStorage.getItem('ma_moulinette_collecte');
-  if (collecte === undefined || collecte != 'Tout va bien!') {
+  const collecte = sessionStorage.getItem(CLE_SESSION_COLLECTE);
+  if (collecte === undefined || collecte != STATUT_COLLECTE_OK) {
     log(` - ❌ Une erreur s'est produite sur le projet ${maven_key}.`);
     log(`      Vous ne pouvez pas afficher les données collectées pour ce projet.`);
     showMessage('primary', `Le processus d'affichage des données a été interrompu !<br>Choisissez un autre projet.`);
@@ -1902,7 +1917,7 @@ $('.js-enregistrement').on('click', () => {
   }
 
   /* On récupère la clé du projet. */
-  const maven_key = $('#select-result').text().trim();
+  const maven_key = $(SELECTOR_RESULTAT_SELECTION).text().trim();
   // On renvoie la maven_key en miniscule pour éviter les problèmes de casse dans le batch d'enregistrement.
   void enregistrement(maven_key);
 });
@@ -1916,8 +1931,8 @@ $('.js-enregistrement').on('click', () => {
  * On génère la route et on ouvre la page des tableau de suivi
  */
 $('.js-tableau-de-bord').on('click', () => {
-  if ($('select[name="projet"]').val() !== '' && $('select[name="projet"]').val() !== 'TheID') {
-    const maven_key = $('#select-result').text().trim();
+  if ($(SELECTOR_SELECT_PROJET).val() !== '' && $(SELECTOR_SELECT_PROJET).val() !== VALEUR_SELECT_PROJET_VIDE) {
+    const maven_key = $(SELECTOR_RESULTAT_SELECTION).text().trim();
 
     /** on créé un hash avec la méthode reduce() comme clé de salt */
     const salt = maven_key.split('').reduce((hash, char) => {
@@ -1942,8 +1957,8 @@ $('.js-tableau-de-bord').on('click', () => {
  * On ouvre la page COSUI
  */
 $('.js-cosui').on('click', () => {
-  if ($('select[name="projet"]').val() !== '' && $('select[name="projet"]').val() !== 'TheID') {
-    const maven_key = $('#select-result').text().trim();
+  if ($(SELECTOR_SELECT_PROJET).val() !== '' && $(SELECTOR_SELECT_PROJET).val() !== VALEUR_SELECT_PROJET_VIDE) {
+    const maven_key = $(SELECTOR_RESULTAT_SELECTION).text().trim();
 
     /** on créé un hash avec la méthode reduce() comme clé de salt */
     const salt = maven_key.split('').reduce((hash, char) => {
@@ -1968,8 +1983,8 @@ $('.js-cosui').on('click', () => {
  * On génère la route et on ouvre la page de répartition des indicateurs par module
  */
 $('.js-analyse-owasp').on('click', () => {
-  if ($('select[name="projet"]').val() !== '' && $('select[name="projet"]').val() !== 'TheID') {
-    const maven_key = $('#select-result').text().trim();
+  if ($(SELECTOR_SELECT_PROJET).val() !== '' && $(SELECTOR_SELECT_PROJET).val() !== VALEUR_SELECT_PROJET_VIDE) {
+    const maven_key = $(SELECTOR_RESULTAT_SELECTION).text().trim();
 
     /* on écrase la clé maven au cas ou */
     sessionStorage.setItem('ma_moulinette_projet', maven_key);
@@ -1991,8 +2006,8 @@ $('.js-analyse-owasp').on('click', () => {
 
 /* MODIF 2026-05-17 : navigation vers la page Clean Code Taxonomy */
 $('.js-analyse-clean-code').on('click', () => {
-  if ($('select[name="projet"]').val() !== '' && $('select[name="projet"]').val() !== 'TheID') {
-    const maven_key = $('#select-result').text().trim();
+  if ($(SELECTOR_SELECT_PROJET).val() !== '' && $(SELECTOR_SELECT_PROJET).val() !== VALEUR_SELECT_PROJET_VIDE) {
+    const maven_key = $(SELECTOR_RESULTAT_SELECTION).text().trim();
     sessionStorage.setItem('ma_moulinette_projet', maven_key);
     const salt = maven_key.split('').reduce((hash, char) => {
       return char.codePointAt(0) + (hash << 6) + (hash << 16) - hash;
@@ -2010,8 +2025,8 @@ $('.js-analyse-clean-code').on('click', () => {
  * On génère la route et on ouvre la page de répartition des indicateurs par module
  */
 $('.js-repartition-module').on('click', () => {
-  if ($('select[name="projet"]').val() !== '' && $('select[name="projet"]').val() !== 'TheID') {
-    const maven_key = $('#select-result').text().trim();
+  if ($(SELECTOR_SELECT_PROJET).val() !== '' && $(SELECTOR_SELECT_PROJET).val() !== VALEUR_SELECT_PROJET_VIDE) {
+    const maven_key = $(SELECTOR_RESULTAT_SELECTION).text().trim();
     /** on créé un hash avec la méthode reduce() comme clé de salt */
     const salt = maven_key.split('').reduce((hash, char) => {
       return char.codePointAt(0) + (hash << 6) + (hash << 16) - hash;
@@ -2045,7 +2060,7 @@ $('#bouton-fermer-information-complexity').on('click', function () {
  * On affiche la liste des types d'anomalies par sévérité.
  */
 $('#js-affiche-severity').on('click', function () {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2060,7 +2075,7 @@ $('#bouton-fermer-liste-severity').on('click', function () {
  * On affiche la liste des violations par sévérité.
  */
 $('#js-affiche-violations').on('click', function () {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2075,7 +2090,7 @@ $('#bouton-fermer-liste-violations').on('click', function () {
  * On affiche la liste des hotspots
  */
 $('#js-affiche-modal-menace-potentielle').on('click', function () {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2090,7 +2105,7 @@ $('#bouton-fermer-menace-potentielle').on('click', function () {
  * Événement : Ouvre la fenêtre modale de la distribution de la dette technique.
  */
 $('#js-affiche-detail-dette').on('click', () => {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2105,7 +2120,7 @@ $('#bouton-fermer-dette-technique').on('click', function () {
  * On affiche la liste des tags to do par langage.
  */
 $('#js-affiche-liste-todo').on('click', function () {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2120,7 +2135,7 @@ $('#bouton-fermer-liste-todo').on('click', function () {
  * Ouverture de la modale Detail NoSonar / @SuppressWarnings / NoPMD / Checkstyle.
  */
 $('#js-affiche-liste-nosonar').on('click', function () {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2135,7 +2150,7 @@ $('#bouton-fermer-liste-nosonar').on('click', function () {
  * On affiche la liste des logger par méthode
  */
 $('#js-affiche-logger').on('click', function () {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2150,7 +2165,7 @@ $('#bouton-fermer-liste-logger').on('click', function () {
  * On affiche la fenêtre modale Actuator (pastille grise/verte/rouge).
  */
 $('#js-affiche-actuator').on('click', function () {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2183,7 +2198,7 @@ const readRciMesures = function () {
  * On affiche la fenêtre modale du détail des mesures RCI par module.
  */
 $('#js-affiche-modal-mesures-rci').on('click', function () {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2279,7 +2294,7 @@ const readScopeMesures = function () {
 };
 
 $('#js-affiche-modal-scope').on('click', function () {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2431,7 +2446,7 @@ const collectLoggerFrameworks = function (breakdown) {
 /* Ouverture modale Détail.
  * Délégation sur document : sûr même si l'élément est re-rendu après init. */
 $(document).on('click', '#js-affiche-logger-detail', function () {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2498,7 +2513,7 @@ $('#bouton-fermer-logger-detail').on('click', function () {
   Le canvas est ré-instancié à chaque ouverture (destroy puis new) pour
    éviter les fuites Chart.js entre projets. */
 $('#js-affiche-graphique-logger').on('click', function () {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2565,17 +2580,17 @@ $('#bouton-fermer-logger-graphique').on('click', function () {
  * description
  * Événement : on marque le projet comme favori.
  */
-$('.favori-svg').on('click', () => {
+$(SELECTOR_FAVORI_SVG).on('click', () => {
 
   /* On regarde si le projet est déjà en favori. */
-  if ($('select[name="projet"]').val() !== '' && $('select[name="projet"]').val() !== 'TheID') {
-    if ($('.favori-svg').hasClass('favori-svg-select')) {
-      $('.favori-svg').removeClass('favori-svg-select');
+  if ($(SELECTOR_SELECT_PROJET).val() !== '' && $(SELECTOR_SELECT_PROJET).val() !== VALEUR_SELECT_PROJET_VIDE) {
+    if ($(SELECTOR_FAVORI_SVG).hasClass(CLASSE_FAVORI_SVG_SELECT)) {
+      $(SELECTOR_FAVORI_SVG).removeClass(CLASSE_FAVORI_SVG_SELECT);
     } else {
-      $('.favori-svg').addClass('favori-svg-select');
+      $(SELECTOR_FAVORI_SVG).addClass(CLASSE_FAVORI_SVG_SELECT);
     }
 
-    const data = { maven_key: $('#select-result').text().trim() };
+    const data = { maven_key: $(SELECTOR_RESULTAT_SELECTION).text().trim() };
     const options = {
       url: `${serveur()}/api/secure/favori`,
       type: 'POST',
@@ -2615,7 +2630,7 @@ $('.favori-svg').on('click', () => {
  * On affiche la répartition des versions
  */
 $('#js-graphique-version').on('click', () => {
-  if ($('select[name="projet"]').val() === '' || $('select[name="projet"]').val() === 'TheID') {
+  if ($(SELECTOR_SELECT_PROJET).val() === '' || $(SELECTOR_SELECT_PROJET).val() === VALEUR_SELECT_PROJET_VIDE) {
     showMessage('warning', 'Aucune donnée disponible. Relancez une collecte ou afficher les derniers résultats.', null);
     return;
   }
@@ -2627,25 +2642,25 @@ $('#js-graphique-version').on('click', () => {
   if (version.dataset.label !== undefined) {
     ({ label, dataset } = version.dataset);
   }
-  const canvasId = 'graphique-autre-version';
+  const canvasId = CANVAS_GRAPHIQUE_AUTRE_VERSION;
   const canvas = document.getElementById(canvasId);
   const emptyMessage = canvas?.nextElementSibling;
   const hasNoData = !label?.length || !dataset?.length;
 
   // Cas sans données : on affiche le message HTML
   if (hasNoData) {
-    if (canvas) canvas.style.display = 'none';
-    if (emptyMessage) emptyMessage.style.display = 'flex';
+    if (canvas) { canvas.style.display = 'none'; }
+    if (emptyMessage) { emptyMessage.style.display = 'flex'; }
     return;
   }
 
   // Cas avec données : on cache le message HTML
-  if (canvas) canvas.style.display = 'block';
-  if (emptyMessage) emptyMessage.style.display = 'none';
+  if (canvas) { canvas.style.display = 'block'; }
+  if (emptyMessage) { emptyMessage.style.display = 'none'; }
 
   // Détruit l'ancien graphique si existant
   const oldChart = Chart.getChart(canvasId);
-  if (oldChart) oldChart.destroy();
+  if (oldChart) { oldChart.destroy(); }
 
   dessineMoiUnMouton(JSON.parse(label), JSON.parse(dataset));
 });
@@ -2668,5 +2683,5 @@ if (leDernierBidule !== null) {
   const $newOption = $("<option selected='selected'></option>").val(leDernierBidule).text(nom);
 
   /* On  active le projet */
-  $('select[name="projet"]').append($newOption).trigger('change');
+  $(SELECTOR_SELECT_PROJET).append($newOption).trigger('change');
 }

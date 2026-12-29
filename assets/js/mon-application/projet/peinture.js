@@ -39,6 +39,19 @@ import("../../common/secrets.local.js").then((module) => {
   sessionStorage.setItem('ma_moulinette_error', 'Error loading the module');
 });
 
+/** Littéraux réutilisés dans tout le fichier (SonarQube javascript:S1192) */
+const SELECTOR_BOUTON_AFFICHE_RESULTAT = '.js-affiche-result';
+const ATTR_ARIA_LABEL = 'aria-label';
+const ATTR_ACTUATOR_JSON = 'data-actuator-json';
+const CLASSE_NOTE_VERT1 = 'note-vert1';
+const CLASSE_NOTE_VERT2 = 'note-vert2';
+const CLASSE_NOTE_JAUNE = 'note-jaune';
+const CLASSE_NOTE_ORANGE = 'note-orange';
+const CLASSE_NOTE_ROUGE = 'note-rouge';
+const SELECTOR_RATIO_DETTE_TECHNIQUE = '#js-ratio-dette-technique';
+const LOCALE_FR = 'fr-FR';
+const STYLE_DECIMAL = 'decimal';
+
 /**
  * [Description for enableButtonAnalyse]
  *
@@ -48,11 +61,11 @@ import("../../common/secrets.local.js").then((module) => {
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
 */
 const enableButtonAnalyse = function () {
-  const $buttonAfficheResult = $('.js-affiche-result');
+  const $buttonAfficheResult = $(SELECTOR_BOUTON_AFFICHE_RESULTAT);
 
   // ✅ Réactivation propre du bouton
   $buttonAfficheResult.removeClass('clicked-true disabled-bouton');
-  $buttonAfficheResult.attr('aria-label', "Afficher les résultats.");
+  $buttonAfficheResult.attr(ATTR_ARIA_LABEL, "Afficher les résultats.");
   $buttonAfficheResult.removeAttr('aria-disabled tabindex');
 }
 
@@ -65,14 +78,14 @@ const enableButtonAnalyse = function () {
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 const disableButtonAffiche = function () {
-  const $buttonAfficheResult = $('.js-affiche-result');
+  const $buttonAfficheResult = $(SELECTOR_BOUTON_AFFICHE_RESULTAT);
 
   /** Réinitialisation préalable de toutes les classes liées à l'état */
   $buttonAfficheResult.removeClass('clicked-false clicked-true');
 
   $buttonAfficheResult.addClass('disabled-bouton clicked-true');
   $buttonAfficheResult.attr('aria-disabled', 'true');
-  $buttonAfficheResult.attr('aria-label', "Affiche des informations en cours.");
+  $buttonAfficheResult.attr(ATTR_ARIA_LABEL, "Affiche des informations en cours.");
   $buttonAfficheResult.attr('tabindex', '-1');
 }
 
@@ -85,7 +98,7 @@ const disableButtonAffiche = function () {
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 const ErrorButtonAffiche = function () {
-  const $buttonAfficheResult = $('.js-affiche-result');
+  const $buttonAfficheResult = $(SELECTOR_BOUTON_AFFICHE_RESULTAT);
 
   $buttonAfficheResult.removeClass('clicked-true').addClass('clicked-false');
 }
@@ -388,9 +401,9 @@ export const remplissage = async function (maven_key) {
     t54.dataset.html = (t.html);
     t55.dataset.xml = (t.xml);
     t56.dataset.listeFichier = (t.details);
-    if (t57) t57.dataset.php = (t.php);
-    if (t58) t58.dataset.python = (t.python);
-    if (t59) t59.dataset.ruby = (t.ruby);
+    if (t57) { t57.dataset.php = (t.php); }
+    if (t58) { t58.dataset.python = (t.python); }
+    if (t59) { t59.dataset.ruby = (t.ruby); }
     log(' - 🎨 [Peinture] Affichage des informations sur les todo.');
   } catch (error) {
     ErrorButtonAffiche();
@@ -550,9 +563,9 @@ export const remplissage = async function (maven_key) {
   let actuatorJson = null;
   let actuatorStatut = 'grise';
 
-  if ($actuatorPastille.attr('data-actuator-maven-key') === maven_key && $actuatorPastille.attr('data-actuator-json')) {
+  if ($actuatorPastille.attr('data-actuator-maven-key') === maven_key && $actuatorPastille.attr(ATTR_ACTUATOR_JSON)) {
     try {
-      actuatorJson = JSON.parse($actuatorPastille.attr('data-actuator-json'));
+      actuatorJson = JSON.parse($actuatorPastille.attr(ATTR_ACTUATOR_JSON));
       actuatorStatut = (actuatorJson && actuatorJson.code === 200) ? 'verte' : 'rouge';
     } catch (e) {
       // JSON invalide : l'erreur est volontairement ignorée, car le bloc suivant relit les données côté serveur.
@@ -597,9 +610,9 @@ export const remplissage = async function (maven_key) {
       actuatorJson = t.data ?? null;
       $actuatorPastille.attr('data-actuator-maven-key', maven_key);
       if (actuatorJson) {
-        $actuatorPastille.attr('data-actuator-json', JSON.stringify(actuatorJson));
+        $actuatorPastille.attr(ATTR_ACTUATOR_JSON, JSON.stringify(actuatorJson));
       } else {
-        $actuatorPastille.removeAttr('data-actuator-json');
+        $actuatorPastille.removeAttr(ATTR_ACTUATOR_JSON);
       }
     } catch (error) {
       ErrorButtonAffiche();
@@ -621,7 +634,7 @@ export const remplissage = async function (maven_key) {
     verte: 'Données Actuator disponibles.',
     rouge: 'Une erreur est survenue lors de la dernière collecte Actuator.',
   };
-  $actuatorPastille.attr('aria-label', actuatorLibelles[actuatorStatut] ?? actuatorLibelles.grise);
+  $actuatorPastille.attr(ATTR_ARIA_LABEL, actuatorLibelles[actuatorStatut] ?? actuatorLibelles.grise);
   $actuatorPastille.attr('title', actuatorLibelles[actuatorStatut] ?? actuatorLibelles.grise);
 
   const $actuatorMessage = $('#js-actuator-message');
@@ -681,11 +694,11 @@ export const remplissage = async function (maven_key) {
     }
 
     const colorByRating = {
-      'A': 'note-vert1',
-      'B': 'note-vert2',
-      'C': 'note-jaune',
-      'D': 'note-orange',
-      'E': 'note-rouge'
+      'A': CLASSE_NOTE_VERT1,
+      'B': CLASSE_NOTE_VERT2,
+      'C': CLASSE_NOTE_JAUNE,
+      'D': CLASSE_NOTE_ORANGE,
+      'E': CLASSE_NOTE_ROUGE
     };
     const rciClass = colorByRating[t.alert_status] ?? '';
     $('#js-rci-alert-status').html(`<span class="stat-note stat-note-width ${rciClass}">${displayValue(t.alert_status)}</span>`);
@@ -762,11 +775,11 @@ export const remplissage = async function (maven_key) {
 
     $('#js-eco-anomalies').html(displayNumber(t.eco_anomalies));
     const colorByRatingEco = {
-      'A': 'note-vert1',
-      'B': 'note-vert2',
-      'C': 'note-jaune',
-      'D': 'note-orange',
-      'E': 'note-rouge'
+      'A': CLASSE_NOTE_VERT1,
+      'B': CLASSE_NOTE_VERT2,
+      'C': CLASSE_NOTE_JAUNE,
+      'D': CLASSE_NOTE_ORANGE,
+      'E': CLASSE_NOTE_ROUGE
     };
     if (t.eco_rating) {
       $('#js-eco-rating').html(`<span class="stat-note stat-note-width ${colorByRatingEco[t.eco_rating] ?? ''}">${displayValue(t.eco_rating)}</span>`);
@@ -820,11 +833,11 @@ export const remplissage = async function (maven_key) {
     }
 
     const colorByRatingAccessibility = {
-      'A': 'note-vert1',
-      'B': 'note-vert2',
-      'C': 'note-jaune',
-      'D': 'note-orange',
-      'E': 'note-rouge'
+      'A': CLASSE_NOTE_VERT1,
+      'B': CLASSE_NOTE_VERT2,
+      'C': CLASSE_NOTE_JAUNE,
+      'D': CLASSE_NOTE_ORANGE,
+      'E': CLASSE_NOTE_ROUGE
     };
     // Note grisée ('-') quand le ratio n'est pas calculable (ex : langage absent du
     // projet) — à distinguer visuellement d'une vraie note A-E.
@@ -915,7 +928,7 @@ export const remplissage = async function (maven_key) {
         i++;
         const value = Number.parseFloat(jsonObject[key]);
         const percentage = (value / total) * 100;
-        const ligne = new Intl.NumberFormat('fr-FR', { style: 'decimal' }).format(jsonObject[key])
+        const ligne = new Intl.NumberFormat(LOCALE_FR, { style: STYLE_DECIMAL }).format(jsonObject[key])
         const item = `<span tabindex="${i}" class="nasa label-langage tool-tip-langage">
                       ${key}&nbsp;
                       <span class="tool-tip-text-langage">${ligne} (${percentage.toFixed(2)}%)</span>
@@ -943,24 +956,24 @@ export const remplissage = async function (maven_key) {
     $('#js-branch-coverage').html(displayPercent(t.branch_coverage));
     $('#js-uncovered-conditions').html(displayNumber(t.uncovered_conditions));
     $('#js-conditions-to-cover').html(displayNumber(t.conditions_to_cover));
-    $('#js-ratio-dette-technique').html(displayPercent(t.sqale_debt_ratio));
+    $(SELECTOR_RATIO_DETTE_TECHNIQUE).html(displayPercent(t.sqale_debt_ratio));
 
     /** On colorise le résultat */
     if (t.sqale_debt_ratio <= 30) {
       /** La dette technique est soutenable */
-      $('#js-ratio-dette-technique').addClass('couleur-vert');
+      $(SELECTOR_RATIO_DETTE_TECHNIQUE).addClass('couleur-vert');
     }
     if (t.sqale_debt_ratio > 30 && t.sqale_debt_ratio <= 60) {
       /** La dette technique est importante, il faut absolument commencer à la réduire */
-      $('#js-ratio-dette-technique').addClass('couleur-orange');
+      $(SELECTOR_RATIO_DETTE_TECHNIQUE).addClass('couleur-orange');
     }
     if (t.sqale_debt_ratio > 60 && t.sqale_debt_ratio <= 100) {
       /** La dette technique n'est plus soutenable, il faut envisager de réécrire l'application ! */
-      $('#js-ratio-dette-technique').addClass('couleur-rouge');
+      $(SELECTOR_RATIO_DETTE_TECHNIQUE).addClass('couleur-rouge');
     }
     if (t.sqale_debt_ratio > 60 && t.sqale_debt_ratio > 100) {
       /** l'application est mauvaise, le ration est > à 100% */
-      $('#js-ratio-dette-technique').addClass('couleur-bordeaux');
+      $(SELECTOR_RATIO_DETTE_TECHNIQUE).addClass('couleur-bordeaux');
     }
 
     $('#js-duplicated-lines-density').html(displayPercent(t.duplicated_lines_density));
@@ -978,11 +991,11 @@ export const remplissage = async function (maven_key) {
      * couleur.
      */
     const colorByRating = {
-      'A': 'note-vert1',
-      'B': 'note-vert2',
-      'C': 'note-jaune',
-      'D': 'note-orange',
-      'E': 'note-rouge'
+      'A': CLASSE_NOTE_VERT1,
+      'B': CLASSE_NOTE_VERT2,
+      'C': CLASSE_NOTE_JAUNE,
+      'D': CLASSE_NOTE_ORANGE,
+      'E': CLASSE_NOTE_ROUGE
     };
     const renderRating = (selector, rating) => {
       const cssClass = colorByRating[rating] ?? '';
@@ -1000,9 +1013,9 @@ export const remplissage = async function (maven_key) {
 
     /** Quality Gate : OK / WARN / ERROR */
     const colorByQualityGate = {
-      'OK': 'note-vert1',
-      'WARN': 'note-jaune',
-      'ERROR': 'note-rouge'
+      'OK': CLASSE_NOTE_VERT1,
+      'WARN': CLASSE_NOTE_JAUNE,
+      'ERROR': CLASSE_NOTE_ROUGE
     };
     const qgClass = colorByQualityGate[t.alert_status] ?? '';
     $('#js-qg-alert-status').html(`<span class="stat-note stat-note-qg ${qgClass}">${displayValue(t.alert_status)}</span>`);
@@ -1205,7 +1218,7 @@ export const remplissage = async function (maven_key) {
       ? Number(t.frontend) + Number(t.backend) + Number(t.autre) + Number(t.inconnu)
       : 0;
 
-    const fmtPercent = new Intl.NumberFormat('fr-FR', { style: 'percent' });
+    const fmtPercent = new Intl.NumberFormat(LOCALE_FR, { style: 'percent' });
     const htmlPad1 = '<span style="color:#fff;">0</span>';
     const htmlPad2 = '<span style="color:#fff;">00</span>';
 
@@ -1214,8 +1227,8 @@ export const remplissage = async function (maven_key) {
      */
     const percentPadding = function (ratio) {
       const pct = ratio * 100;
-      if (pct < 10) return htmlPad2;
-      if (pct < 100) return htmlPad1;
+      if (pct < 10) { return htmlPad2; }
+      if (pct < 100) { return htmlPad1; }
       return '';
     }
 
@@ -1258,7 +1271,7 @@ export const remplissage = async function (maven_key) {
 
     // On ajoute un séparateur entre les deux résultats
     $('#js-separator-code-smell').html('|');
-    $('#js-nombre-mauvaise-pratique-real').html(new Intl.NumberFormat('fr-FR', { style: 'decimal' }).format(totalCodeSmellReal));
+    $('#js-nombre-mauvaise-pratique-real').html(new Intl.NumberFormat(LOCALE_FR, { style: STYLE_DECIMAL }).format(totalCodeSmellReal));
 
     const t23 = document.getElementById('js-nombre-violation-bloquant');
     const t24 = document.getElementById('js-nombre-violation-critique');
@@ -1536,9 +1549,9 @@ export const afficheHotspotDetails = async function (maven_key) {
     if (total > 0) {
       calcul = 1 - (reviewed_total / Number(t.to_review_total));
     }
-    const repartition = new Intl.NumberFormat('fr-FR', { style: 'percent' }).format(calcul);
+    const repartition = new Intl.NumberFormat(LOCALE_FR, { style: 'percent' }).format(calcul);
 
-    $('#js-menace-potentielle-totale').html(`<span class="stat">${new Intl.NumberFormat('fr-FR', { style: 'decimal' }).format(total)}</span> <span>(${repartition})`);
+    $('#js-menace-potentielle-totale').html(`<span class="stat">${new Intl.NumberFormat(LOCALE_FR, { style: STYLE_DECIMAL }).format(total)}</span> <span>(${repartition})`);
     if (Number(t.to_review_total) > 0) {
       $('.menace-potentielle-s').html('s');
     }

@@ -104,7 +104,7 @@ $(function () {
         tooltip: {
           callbacks: {
             title: (items) => {
-              if (!items.length) return '';
+              if (!items.length) { return ''; }
               const idx = items[0].dataIndex;
               const date = items[0].label;
               const version = versions[idx] ? ` (v${versions[idx]})` : '';

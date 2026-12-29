@@ -124,7 +124,7 @@ const getColor = function(label) {
 }
 
 function adjustFill(color, enabled) {
-    if (!enabled) return color;
+    if (!enabled) { return color; }
 
     return color.replace('0.2', '0.15');
 }
@@ -219,7 +219,7 @@ const createChart = function(ctx, data, type = 'line', datasetKey = 'datasetsTim
                         const raw = ctx.raw;
 
                         // pas de valeur → on ne montre pas
-                        if (raw === null || raw === undefined) return null;
+                        if (raw === null || raw === undefined) { return null; }
 
                         const value = Number(raw).toFixed(1);
                         const unit = ctx.dataset.label.toLowerCase().includes('mémoire')
@@ -290,7 +290,7 @@ const createChart = function(ctx, data, type = 'line', datasetKey = 'datasetsTim
                     },
                     suggestedMax: (ctx) => {
                       const all = ctx.chart.data.datasets.flatMap(ds => ds.data.filter(v => v != null));
-                      if (!all.length) return undefined;
+                      if (!all.length) { return undefined; }
                       const max = Math.max(...all);
                       return max * 1.15; // marge 15%
                     }

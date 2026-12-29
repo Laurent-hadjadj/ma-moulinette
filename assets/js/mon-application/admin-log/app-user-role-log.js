@@ -38,6 +38,8 @@ import { http_200, content_type } from '../../common/constante.js';
 /** On importe le gestionnaire de message */
 import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper.js';
 
+const SELECTEUR_ROLE_LOG_LOADING = '#role-log-loading';
+
 const DT_LANG_FR = {
     emptyTable:   'Aucune donnée disponible',
     processing:   'Traitement...',
@@ -179,7 +181,7 @@ const loadJournal = async function(params = {}) {
         }
     };
 
-    $('#role-log-loading').removeClass('hide');
+    $(SELECTEUR_ROLE_LOG_LOADING).removeClass('hide');
 
     if (dataTable) {
         dataTable.destroy();
@@ -195,14 +197,14 @@ const loadJournal = async function(params = {}) {
             const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
             const message = t.message || t.error || "Une erreur inconnue est survenue (Erreur 500).";
             showMessage(t.type || 'error', message, trace);
-            $('#role-log-loading').addClass('hide');
+            $(SELECTEUR_ROLE_LOG_LOADING).addClass('hide');
             return;
         }
 
         const tbody = $('#role-log-table tbody');
         tbody.empty();
 
-        $('#role-log-loading').addClass('hide');
+        $(SELECTEUR_ROLE_LOG_LOADING).addClass('hide');
 
         if (!t.count) {
             tbody.append(`
@@ -252,7 +254,7 @@ const loadJournal = async function(params = {}) {
             language: DT_LANG_FR,
         });
     } catch (error) {
-        $('#role-log-loading').addClass('hide');
+        $(SELECTEUR_ROLE_LOG_LOADING).addClass('hide');
         const trace = prepareTechnicalDetails(error);
         const message = `Une erreur inattendue a interrompu l'affichage du journal (Erreur 500).`;
         showMessage('critical', message, trace);

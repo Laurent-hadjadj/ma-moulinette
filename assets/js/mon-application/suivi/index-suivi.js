@@ -52,6 +52,14 @@ Chart.register(ChartDataLabels);
 import { http_200, http_201, http_400, http_401, http_403, http_404, http_500, http_503, http_504, chartColors, zero, un, deux, soixante, cent, dateOptions, content_type } from '../../common/constante.js';
 import { modalSafe } from '../../common/safeModal.js';
 
+/** Littéraux réutilisés dans tout le fichier (SonarQube javascript:S1192) */
+const DATE_FORMAT_TOOLTIP = 'dd LLL yyyy';
+const SELECTOR_TITRE_MAVEN = '#titre-js-nom';
+const MESSAGE_CLE_MAVEN_INVALIDE = "La clé maven n'est pas valide !";
+const SELECTOR_SELECT_VERSION = 'select[name="version"]';
+const SELECTOR_COMPTEUR_SUIVI = '#compteur-suivi';
+const HTML_FERMETURE_LABEL_SWITCH = '</label></div>';
+
 /**
  * [Description for dessineMoiUnMouton]
  * Affiche le graphique des sources
@@ -133,13 +141,13 @@ const dessineMoiUnMouton= function( labels, data1, data2, data3) {
         time: {
           unit: 'day',
           unitStepSize: 1,
-          tooltipFormat: 'dd LLL yyyy',
+          tooltipFormat: DATE_FORMAT_TOOLTIP,
           displayFormats: { 'day': 'dd/MM/yyyy' }
         },
         ticks: {
           callback: function(value, index, values) {
             // Utilise date-fns pour formater la date en français
-            const formattedDate = format(new Date(value), 'dd LLL yyyy', { locale: fr });
+            const formattedDate = format(new Date(value), DATE_FORMAT_TOOLTIP, { locale: fr });
             return formattedDate;  // Retourner la date formatée
           }
         },
@@ -286,10 +294,10 @@ if (rciScopeDataEl && rciScopeCanvas) {
           scales: {
             x: {
               type: 'timeseries',
-              time: { unit: 'day', unitStepSize: 1, tooltipFormat: 'dd LLL yyyy', displayFormats: { 'day': 'dd/MM/yyyy' } },
+              time: { unit: 'day', unitStepSize: 1, tooltipFormat: DATE_FORMAT_TOOLTIP, displayFormats: { 'day': 'dd/MM/yyyy' } },
               ticks: {
                 callback: function(value) {
-                  return format(new Date(value), 'dd LLL yyyy', { locale: fr });
+                  return format(new Date(value), DATE_FORMAT_TOOLTIP, { locale: fr });
                 }
               }
             },
@@ -381,11 +389,11 @@ const versionSonarQubeListe = async function (maven_key) {
  * On affiche la liste des projets
  */
 $('.js-ajouter-analyse').on('click', async function () {
-  const mavenKey = $('#titre-js-nom').data('maven');
+  const mavenKey = $(SELECTOR_TITRE_MAVEN).data('maven');
 
   /** Si la clé mavenKey n'est pas definie on n'ouvre pas la fenêtre modale */
   if (mavenKey === undefined || mavenKey === null || mavenKey === '') {
-    showMessage('warning', "La clé maven n'est pas valide !", null);
+    showMessage('warning', MESSAGE_CLE_MAVEN_INVALIDE, null);
     return;
   }
 
@@ -394,7 +402,7 @@ $('.js-ajouter-analyse').on('click', async function () {
 
   /* On charge la liste du formulaire d'ajout */
   const t = await versionSonarQubeListe(mavenKey);
-  if (!t) return;
+  if (!t) { return; }
 
   $('.js-version').select2({
     placeholder: 'Cliquez pour ouvrir la liste',
@@ -652,9 +660,9 @@ const populerMetriques = function (data) {
  * description
  * On charge les donnees de la version selectionnee depuis la fenetre "ajouter".
  */
-$('select[name="version"]').on('change', async function () {
+$(SELECTOR_SELECT_VERSION).on('change', async function () {
   /** Si la valeur selectionnee est TheID alors on sort */
-  const selection = $('select[name="version"]').val();
+  const selection = $(SELECTOR_SELECT_VERSION).val();
   if (selection === 'TheID' || selection === undefined) {
     return;
   }
@@ -663,7 +671,7 @@ $('select[name="version"]').on('change', async function () {
   donneesAjoutValides = false;
 
   /* On affiche la clé */
-  const mavenKey = $('#titre-js-nom').data('maven').trim();
+  const mavenKey = $(SELECTOR_TITRE_MAVEN).data('maven').trim();
   $('#key-maven').html(mavenKey);
 
   /* On affiche le nom */
@@ -684,7 +692,7 @@ $('select[name="version"]').on('change', async function () {
 
   /* On appelle l'API de recuperation des metriques */
   const t = await versionDataGet(mavenKey, dateBrute);
-  if (!t) return;
+  if (!t) { return; }
 
   if (t.code !== http_200) {
     showMessage(t.type ?? 'warning', t.message ?? `Erreur ${t.code} lors du chargement des metriques.`, null);
@@ -759,7 +767,7 @@ const historiqueAjouter = async function (data) {
  * Ajouter/enregistrer les donnees d'une analyse.
 */
 $('.js-enregistrer-analyse').on('click', async () => {
-  const selectionVersion = $('select[name="version"]').val();
+  const selectionVersion = $(SELECTOR_SELECT_VERSION).val();
 
   /** Si le projet n'a pas ete selectionne */
   if (selectionVersion === undefined || selectionVersion === 'TheID') {
@@ -786,7 +794,7 @@ $('.js-enregistrer-analyse').on('click', async () => {
    *  fields enrichis par metricsRebuild) puis on override avec les méta de
    *  la version sélectionnée. Le backend ne retient que les colonnes connues
    *  via la whitelist du repo. */
-  const mavenKey = $('#titre-js-nom').data('maven').trim();
+  const mavenKey = $(SELECTOR_TITRE_MAVEN).data('maven').trim();
   const data = {
     ...dernieresMetriques,
     maven_key: mavenKey,
@@ -797,7 +805,7 @@ $('.js-enregistrer-analyse').on('click', async () => {
   };
 
   const t = await historiqueAjouter(data);
-  if (!t) return;
+  if (!t) { return; }
 
   /** Doublon : warning explicite (la version existe deja). */
   if (t.code === 23505) {
@@ -840,7 +848,7 @@ const versionListe = async function(){
   </svg>`;
 
   /* On récupère la clé maven */
-  const data = { maven_key: $('#titre-js-nom').data('maven') };
+  const data = { maven_key: $(SELECTOR_TITRE_MAVEN).data('maven') };
 
   const options = {
     url: `${serveur()}/api/secure/suivi/version/liste`,
@@ -882,7 +890,7 @@ const versionListe = async function(){
   // MODIF 2026-06-11 [suivi-version-selection] : compteur suivi courant
   let ligne = 0 , html = '', switchFavori = '', switchReference = '', switchSuivi = '';
   let compteurSuivi = t.suivi_version_count ?? zero;
-  $('#compteur-suivi').text(`(${compteurSuivi}/15)`);
+  $(SELECTOR_COMPTEUR_SUIVI).text(`(${compteurSuivi}/15)`);
 
   $('#tableau-liste-version').html(html);
 
@@ -893,21 +901,21 @@ const versionListe = async function(){
     switchFavori += `<input class="switch-input" id="switch-favori-${ligne}" type="checkbox" name="switch-favori-${ligne}">`;
     switchFavori += `<label class="switch-paddle" for="switch-favori-${ligne}">`;
     switchFavori += '<span class="show-for-sr">Projet favori</span>';
-    switchFavori += '</label></div>';
+    switchFavori += HTML_FERMETURE_LABEL_SWITCH;
 
     /* On défini le switch pour la référence (checkbox : type="radio" empêchait le toggle off → "renvoie toujours true") */
     switchReference = '<div class="switch custom-switch-reference js-switch-reference">';
     switchReference += `<input class="switch-input" id="switch-reference-${ligne}" type="checkbox" name="switch-reference-${ligne}">`;
     switchReference += `<label class="switch-paddle" for="switch-reference-${ligne}">`;
     switchReference += '<span class="show-for-sr">Projet de référence</span>';
-    switchReference += '</label></div>';
+    switchReference += HTML_FERMETURE_LABEL_SWITCH;
 
     /* MODIF 2026-06-11 : switch Suivi */
     switchSuivi = '<div class="switch custom-switch-suivi js-switch-suivi">';
     switchSuivi += `<input class="switch-input" id="switch-suivi-${ligne}" type="checkbox" name="switch-suivi-${ligne}">`;
     switchSuivi += `<label class="switch-paddle" for="switch-suivi-${ligne}">`;
     switchSuivi += '<span class="show-for-sr">Version à suivre</span>';
-    switchSuivi += '</label></div>';
+    switchSuivi += HTML_FERMETURE_LABEL_SWITCH;
 
     /*  On construit le tableau */
     const date_version=new Intl.DateTimeFormat('default', dateOptions).format(new Date(version.date));
@@ -1141,20 +1149,22 @@ $('.js-modifier-analyse').on('click', async function () {
     /** 0 (false) and 1 (true). */
     const favori = $(`#${id}:checked`).length === un ? un : zero;
 
-    const maven_key = $('#titre-js-nom').data('maven');
+    const maven_key = $(SELECTOR_TITRE_MAVEN).data('maven');
     if (maven_key === undefined) {
-      showMessage('warning', "La clé maven n'est pas valide !", null);
+      showMessage('warning', MESSAGE_CLE_MAVEN_INVALIDE, null);
       return;
     }
 
     const t = await versionFavoriUpdate(maven_key, favori, version, formatted_date);
-    if (!t) return;
+    if (!t) { return; }
 
     if (t.code === http_200) {
       showMessage('info', "Mise a jour du favori effectuée.", null);
       setTimeout(() => { hideMessage(); }, 3000);
     } else if (t.code === http_201) {
       showMessage('warning', "Cette version a ete supprimée des favoris.", null);
+    } else {
+      showMessage(t.type ?? 'warning', t.message ?? `Erreur ${t.code} lors de la mise à jour du favori.`, null);
     }
   });
 
@@ -1168,9 +1178,9 @@ $('.js-modifier-analyse').on('click', async function () {
     /** On lit la date brute (TIMESTAMPTZ PG) depuis data-date pour éviter les pièges de format/locale */
     const formatted_date = $(`#date-${l[deux]}`).data('date');
 
-    const maven_key = $('#titre-js-nom').data('maven');
+    const maven_key = $(SELECTOR_TITRE_MAVEN).data('maven');
     if (maven_key === undefined) {
-      showMessage('warning', "La clé maven n'est pas valide !", null);
+      showMessage('warning', MESSAGE_CLE_MAVEN_INVALIDE, null);
       return;
     }
 
@@ -1214,10 +1224,10 @@ $('.js-modifier-analyse').on('click', async function () {
     const id = $(e.currentTarget).attr('id');
     const l = id.split('-');
     const version = $(`#version-${l[deux]}`).text().trim();
-    const maven_key = $('#titre-js-nom').data('maven');
+    const maven_key = $(SELECTOR_TITRE_MAVEN).data('maven');
 
     if (maven_key === undefined) {
-      showMessage('warning', "La clé maven n'est pas valide !", null);
+      showMessage('warning', MESSAGE_CLE_MAVEN_INVALIDE, null);
       return;
     }
 
@@ -1225,7 +1235,7 @@ $('.js-modifier-analyse').on('click', async function () {
 
     // Bloquer l'ajout si on dépasse 15
     if (suivi === un) {
-      const compteurTexte = $('#compteur-suivi').text(); // "(N/15)"
+      const compteurTexte = $(SELECTOR_COMPTEUR_SUIVI).text(); // "(N/15)"
       const match = compteurTexte.match(/\((\d+)\/15\)/);
       const current = match ? Number(match[1]) : zero;
       if (current >= 15) {
@@ -1244,7 +1254,7 @@ $('.js-modifier-analyse').on('click', async function () {
 
     if (t.code === http_200) {
       // Mettre à jour le compteur
-      $('#compteur-suivi').text(`(${t.suivi_version_count ?? zero}/15)`);
+      $(SELECTOR_COMPTEUR_SUIVI).text(`(${t.suivi_version_count ?? zero}/15)`);
       showMessage('info', "Mise a jour du suivi effectuée.", null);
       setTimeout(() => { hideMessage(); }, 3000);
     } else {
@@ -1262,13 +1272,13 @@ $('.js-modifier-analyse').on('click', async function () {
     /** On lit la date brute (TIMESTAMPTZ PG) depuis data-date pour éviter les pièges de format/locale */
     const formatted_date = $(`#date-${l[un]}`).data('date');
 
-    let maven_key = $('#titre-js-nom').data('maven');
+    let maven_key = $(SELECTOR_TITRE_MAVEN).data('maven');
     if (maven_key === undefined || maven_key === null) {
       maven_key = 'null';
     }
 
     const t = await versionPoubelleDelete(maven_key, version, formatted_date);
-    if (!t) return;
+    if (!t) { return; }
 
     if (t.code === http_200) {
       const tail = t.message ? ` ${t.message}` : '';

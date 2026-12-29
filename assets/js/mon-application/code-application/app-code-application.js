@@ -42,6 +42,8 @@ import { content_type, http_400, http_401, http_403, http_404, http_500 } from '
 /* On importe les paramètres serveur. */
 import { serveur } from '../../common/properties.js';
 
+const SELECTEUR_CODE_APPLICATION_MODAL_SAISIE = '#code-application-modal-saisie';
+
 const DT_LANG_FR = {
   emptyTable: "Aucune donnée disponible",
   processing:     'Traitement...',
@@ -282,7 +284,7 @@ const ouvrirModale = function(mavenKey, name, codeApp) {
   pendingMavenKey = mavenKey;
   $('#code-application-modal-cible').text(`${name} (${mavenKey})`);
   $('#code-application-modal-actuel').text(codeApp !== '' ? codeApp : '—');
-  $('#code-application-modal-saisie').val(codeApp);
+  $(SELECTEUR_CODE_APPLICATION_MODAL_SAISIE).val(codeApp);
   $('#code-application-modal-apercu').text(sanitizeTagApercu(codeApp));
   $('#code-application-modal-erreur').addClass('hide');
   modalSafe.open('#modal-code-application');
@@ -309,7 +311,7 @@ $('#code-application-filtre-tag').on('input', function() {
 });
 
 /* Filtre en direct des caractères non autorisés + aperçu de la valeur telle que sanitizeTag() la poussera. */
-$('#code-application-modal-saisie').on('input', function() {
+$(SELECTEUR_CODE_APPLICATION_MODAL_SAISIE).on('input', function() {
   const filtre = $(this).val().replace(/[^a-zA-Z \-]/g, '');
   if (filtre !== $(this).val()) { $(this).val(filtre); }
   $('#code-application-modal-apercu').text(sanitizeTagApercu(filtre));
@@ -318,7 +320,7 @@ $('#code-application-modal-saisie').on('input', function() {
 $('#bouton-annuler-code-application').on('click', () => { fermerModale(); });
 
 $('#bouton-confirmer-code-application').on('click', () => {
-  const valeur = $('#code-application-modal-saisie').val().trim();
+  const valeur = $(SELECTEUR_CODE_APPLICATION_MODAL_SAISIE).val().trim();
   if (valeur !== '' && !/^[a-zA-Z \-]{1,12}$/.test(valeur)) {
     $('#code-application-modal-erreur').removeClass('hide');
     return;

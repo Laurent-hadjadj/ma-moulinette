@@ -36,6 +36,9 @@ import { http_200, content_type } from '../../common/constante.js';
 /** On importe le gestionnaire de message */
 import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper.js';
 
+/** Littéral réutilisé dans tout le fichier (SonarQube javascript:S1192) */
+const SELECTOR_LOGS_LOADING = '#logs-loading';
+
 // Appliquer les filtres sélectionnés
     $('#bouton-apply-filters').on('click', function () {
         void loadLogs(getFilters());
@@ -96,8 +99,8 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     const formatSize = function(bytes) {
-        if (bytes < 1024) return bytes + ' B';
-        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+        if (bytes < 1024) { return bytes + ' B'; }
+        if (bytes < 1048576) { return (bytes / 1024).toFixed(1) + ' KB'; }
         return (bytes / 1048576).toFixed(2) + ' MB';
     }
 
@@ -124,7 +127,7 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
                 }
         };
 
-        $('#logs-loading').removeClass('hide');
+        $(SELECTOR_LOGS_LOADING).removeClass('hide');
 
         try {
             const t = await $.ajax(options);
@@ -134,14 +137,14 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
                 const trace = hasTrace ? prepareTechnicalDetails(t.trace) : null;
                 const message = t.message || t.error || "Une erreur inconnue est survenue (Erreur 500).";
                 showMessage(t.type || 'error', message, trace);
-                $('#logs-loading').addClass('hide');
+                $(SELECTOR_LOGS_LOADING).addClass('hide');
                 return;
             }
 
             const tbody = $('#logs-table tbody');
             tbody.empty();
 
-            $('#logs-loading').addClass('hide');
+            $(SELECTOR_LOGS_LOADING).addClass('hide');
 
             if (!t.count) {
                 tbody.append(`
@@ -175,7 +178,7 @@ import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper
                 `);
             });
         } catch (error) {
-            $('#logs-loading').addClass('hide');
+            $(SELECTOR_LOGS_LOADING).addClass('hide');
             // Gestion d'erreurs génériques
             const trace = prepareTechnicalDetails(error);
             const message = `Une erreur inattendue a interrompu l'affichage des journaux (Erreur 500).`;

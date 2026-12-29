@@ -26,6 +26,9 @@
 import $ from 'jquery';
 window.jQuery = $;
 
+/** Littéral réutilisé dans tout le fichier (SonarQube javascript:S1192) */
+const CLASSE_PASS_STRENGTH_VISIBLE = 'pass-strength-visible';
+
 (function($) {
   'use strict';
 
@@ -117,7 +120,7 @@ window.jQuery = $;
       let exigence = 0;
 
       /** Si le mot de passe est < à la longueur minimale alors on sort */
-      if (password.length < options.minimumLength) return 0;
+      if (password.length < options.minimumLength) { return 0; }
 
       /* nombre de caractères : un mot de passe de 20 caractère à 100 %*/
       const NombreChars = password.length;
@@ -181,9 +184,9 @@ window.jQuery = $;
       }
 
       /** Lettres uniquement */
-      if (/^[a-zA-Z]+$/.test(password)) biais += NombreChars;
+      if (/^[a-zA-Z]+$/.test(password)) { biais += NombreChars; }
       /** Chiffres uniquement */
-      if (/^\d+$/.test(password)) biais += NombreChars;
+      if (/^\d+$/.test(password)) { biais += NombreChars; }
 
       /** Règle de caractère consécutifs et de séquences */
       const sequences = {
@@ -329,11 +332,11 @@ window.jQuery = $;
         $grayBar.append($colorBar));
 
         /** Ajoute une pseudo class pour l'affichage de la barre de progression*/
-      $object.closest(options.closestSelector).addClass('pass-strength-visible');
+      $object.closest(options.closestSelector).addClass(CLASSE_PASS_STRENGTH_VISIBLE);
       if (options.animate) {
         $insert.css('display', 'none');
         shown = false;
-        $object.closest(options.closestSelector).removeClass('pass-strength-visible');
+        $object.closest(options.closestSelector).removeClass(CLASSE_PASS_STRENGTH_VISIBLE);
       }
 
       /** initialisation de l'affichage du pourcentage */
@@ -405,7 +408,7 @@ window.jQuery = $;
         if (!shown) {
           $insert.slideDown(options.animateSpeed, function () {
             shown = true;
-            $object.closest(options.closestSelector).addClass('pass-strength-visible');
+            $object.closest(options.closestSelector).addClass(CLASSE_PASS_STRENGTH_VISIBLE);
           });
         }
       });
@@ -414,7 +417,7 @@ window.jQuery = $;
         if (!$object.val().length && shown) {
           $insert.slideUp(options.animateSpeed, function () {
             shown = false;
-            $object.closest(options.closestSelector).removeClass('pass-strength-visible')
+            $object.closest(options.closestSelector).removeClass(CLASSE_PASS_STRENGTH_VISIBLE)
           });
         }
       });

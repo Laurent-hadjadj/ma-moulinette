@@ -42,6 +42,9 @@ import { showMessage,  hideMessage, prepareTechnicalDetails } from '../../common
 /** On importe les constantes */
 import { http_400, http_401, http_403, http_404, http_500, http_504, content_type } from '../../common/constante.js';
 
+const SELECTEUR_BOUTON_MISE_A_JOUR_REFERENTIAL = '#bouton-mise-a-jour-referential';
+const CLASSE_BOUTON_DISABLED = 'bouton-disabled';
+
 // on contrôle si le module secrets.local.js est bien chargé pour récupérer le token
 let token;
 try {
@@ -63,7 +66,7 @@ try {
   */
 const sonarIsUp = async function() {
   /**  si le bouton de mise à jour des projets est désactivé on sort */
-  if ($('#bouton-mise-a-jour-referential').hasClass('bouton-disabled')){
+  if ($(SELECTEUR_BOUTON_MISE_A_JOUR_REFERENTIAL).hasClass(CLASSE_BOUTON_DISABLED)){
     return { code: http_401 };
   }
 
@@ -103,7 +106,7 @@ const sonarIsUp = async function() {
   *
   */
 const miseAJourListe = async function() {
-  if ($('#bouton-mise-a-jour-referential').hasClass('bouton-disabled') === true){
+  if ($(SELECTEUR_BOUTON_MISE_A_JOUR_REFERENTIAL).hasClass(CLASSE_BOUTON_DISABLED) === true){
     return;
   }
 
@@ -180,7 +183,7 @@ const miseAJourListe = async function() {
  * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
  */
 const miseAJourTags = async function() {
-  if ($('#bouton-mise-a-jour-referential').hasClass('bouton-disabled') === true){
+  if ($(SELECTEUR_BOUTON_MISE_A_JOUR_REFERENTIAL).hasClass(CLASSE_BOUTON_DISABLED) === true){
     return;
   }
 
@@ -233,7 +236,7 @@ const miseAJourTags = async function() {
  * description
  * Événement : on recharge la liste des projets.
  */
-$('#bouton-mise-a-jour-referential').on('click', ()=> {
+$(SELECTEUR_BOUTON_MISE_A_JOUR_REFERENTIAL).on('click', ()=> {
   void sonarIsUp()
     .then((t)=> {
       /** On regarde si le serveur SonarQube est disponible */

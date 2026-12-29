@@ -48,6 +48,8 @@ Chart.register(...registerables);
 Chart.register(ChartDataLabels);
 Chart.register(zoomPlugin);
 
+const CLASSE_DISPLAY_NONE = 'display-none';
+
 /**
  * refreshActivity
  * On met à jour la table des activité pour l'année courante
@@ -61,7 +63,7 @@ const refreshActivity=async function() {
     let str = '';
 
   // Afficher le spinner
-  $spinner.removeClass('display-none');
+  $spinner.removeClass(CLASSE_DISPLAY_NONE);
 
   try {
         // Configuration de l'appel Ajax
@@ -122,7 +124,7 @@ const refreshActivity=async function() {
         showMessage('critical', 'Une erreur globale est survenue lors de la mise à jour (Erreur 500).');
       } finally {
         // Cacher le spinner
-        $spinner.addClass('display-none');
+        $spinner.addClass(CLASSE_DISPLAY_NONE);
       }
     };
 
@@ -147,7 +149,7 @@ $('.js-activity-refresh').on('click', () => {
  */
 const lancerCollecteManuelle = async function() {
   const $spinner = $('.js-spinner');
-  $spinner.removeClass('display-none');
+  $spinner.removeClass(CLASSE_DISPLAY_NONE);
 
   try {
     const options = {
@@ -180,7 +182,7 @@ const lancerCollecteManuelle = async function() {
     sessionStorage.setItem('ma_moulinette_error', `Erreur lors du lancement de la collecte : ${JSON.stringify(error, null, 2)}`);
     showMessage('critical', 'Une erreur globale est survenue lors du lancement de la collecte (Erreur 500).');
   } finally {
-    $spinner.addClass('display-none');
+    $spinner.addClass(CLASSE_DISPLAY_NONE);
   }
 };
 

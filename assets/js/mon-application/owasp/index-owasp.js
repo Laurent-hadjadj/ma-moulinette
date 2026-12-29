@@ -55,6 +55,13 @@ import ChartDataLabels from 'chartjs-plugin-datalabels';
 Chart.register(...registerables);
 Chart.register(ChartDataLabels);
 
+const SELECTEUR_JS_HOTSPOT_KPI_TILE = '#js-hotspot-kpi-tile';
+const SELECTEUR_JS_TBODY_OWASP_DETAILS = '#js-tbody-owasp-details';
+const SELECTEUR_JS_TBODY_HOTSPOT_DETAILS = '#js-tbody-hotspot-details';
+const SELECTEUR_DETAILS_TITRE = '.details-titre';
+const CLASSE_DISPLAY_OFF = 'display-off';
+const SELECTEUR_SELECT_OWASP = 'select[name="owasp"]';
+
 /**
  * [Description for calculNoteHotspot]
  * Calcul la note des hotpots
@@ -138,14 +145,14 @@ const noteHotspotFromTaux = function (taux) {
 const renderOwaspHotspotRating = function (selector, taux) {
   if (taux === null || taux === undefined || Number.isNaN(taux)) {
     $(selector).html(`<span class="stat-note-kpi stat-note-width note-gris">${displayValue(null)}</span>`);
-    setTileBorderColor('#js-hotspot-kpi-tile', null);
+    setTileBorderColor(SELECTEUR_JS_HOTSPOT_KPI_TILE, null);
     return;
   }
   const rating = noteHotspotFromTaux(taux);
   const cssClass = colorByRatingNote[rating] ?? '';
   $(`${selector}-percent`).html(`${displayPercent(taux * cent)}`)
   $(`${selector}`).html(`<span class="stat-note-kpi stat-note-width ${cssClass}">${rating}</span>`);
-  setTileBorderColor('#js-hotspot-kpi-tile', rating);
+  setTileBorderColor(SELECTEUR_JS_HOTSPOT_KPI_TILE, rating);
 };
 
 /* MODIF 28/10/2026 : note A-E de la tuile compteur Vulnérabilités OWASP
@@ -262,7 +269,7 @@ const videLeTableau = function() {
   $('#js-nombre-hotspot-medium').html(placeholder);
   $('#js-nombre-hotspot-low').html(placeholder);
   $('#js-hotspot-rating').html(placeholder);
-  setTileBorderColor('#js-hotspot-kpi-tile', null);
+  setTileBorderColor(SELECTEUR_JS_HOTSPOT_KPI_TILE, null);
 
   /* Tableau de synthèse (failles) + Hotspot */
   for (let id=1; id<11; id++) {
@@ -271,7 +278,7 @@ const videLeTableau = function() {
   }
 
   /** tableau de détail des vulnérabilités OWASP */
-  $('#js-tbody-owasp-details').html('');
+  $(SELECTEUR_JS_TBODY_OWASP_DETAILS).html('');
   $('#js-owasp-details-show').text(placeholder);
   $('#js-owasp-details-total').text(placeholder);
 
@@ -916,7 +923,7 @@ const injectionHotspotDetails = function(number,url,color,rule,severity,file,lin
                   <td>${message}</td>
                   <td>${status}</td>
                 </tr>`;
-  $('#js-tbody-hotspot-details').append(ligne);
+  $(SELECTEUR_JS_TBODY_HOTSPOT_DETAILS).append(ligne);
 };
 
 /**
@@ -969,10 +976,10 @@ const remplissageHotspotDetails = async function(maven_key, referential_owasp) {
         ligne = `<tr class="text-center">
                   <td>N.C</td><td>N.C</td><td>N.C</td><td>N.C</td><td>N.C</td><td>N.C</td><td>Pas de faille.</td>
                 </tr>`;
-        $('#js-tbody-hotspot-details').html(ligne);
+        $(SELECTEUR_JS_TBODY_HOTSPOT_DETAILS).html(ligne);
       } else {
       /** On efface le tableau et on ajoute les lignes */
-      $('#js-tbody-hotspot-details').html('');
+      $(SELECTEUR_JS_TBODY_HOTSPOT_DETAILS).html('');
       for (const detail of r.details.menaces){
         number++;
         if (number < dix) {
@@ -1024,7 +1031,7 @@ const injectionOwaspDetailsRow = function (number, url, rule, severity, categori
                   <td>${line ?? '—'}</td>
                   <td>${message}</td>
                 </tr>`;
-  $('#js-tbody-owasp-details').append(ligne);
+  $(SELECTEUR_JS_TBODY_OWASP_DETAILS).append(ligne);
 };
 
 /**
@@ -1073,9 +1080,9 @@ const remplissageOwaspDetails = async function (maven_key, referential_owasp) {
     const ligne = `<tr class="text-center">
                     <td>N.C</td><td>N.C</td><td>N.C</td><td>N.C</td><td>N.C</td><td>N.C</td><td>Pas de vulnérabilité.</td>
                   </tr>`;
-    $('#js-tbody-owasp-details').html(ligne);
+    $(SELECTEUR_JS_TBODY_OWASP_DETAILS).html(ligne);
   } else {
-    $('#js-tbody-owasp-details').html('');
+    $(SELECTEUR_JS_TBODY_OWASP_DETAILS).html('');
     let number = 0;
     for (const detail of r.details) {
       number++;
@@ -1130,7 +1137,7 @@ const remplissageDetailsHotspotOwasp = async function(maven_key, menace, titre) 
     /**
      * MODIF 28/10/2026 : sans ça, le spinner posé par showDetailsModalSpinner() restait affiché indéfiniment
      * dans la modale déjà ouverte en cas d'erreur. */
-    $('.details-titre').text('Erreur lors du chargement du détail.');
+    $(SELECTEUR_DETAILS_TITRE).text('Erreur lors du chargement du détail.');
     return;
   }
 
@@ -1140,13 +1147,13 @@ const remplissageDetailsHotspotOwasp = async function(maven_key, menace, titre) 
     if (x === undefined || x == null || x == '') { return; }
 
     if (x === "2017") {
-      $('.details-titre').html(listeOwasp2017[titre]);
+      $(SELECTEUR_DETAILS_TITRE).html(listeOwasp2017[titre]);
     }
     if (x === "2021") {
-      $('.details-titre').html(listeOwasp2021[titre]);
+      $(SELECTEUR_DETAILS_TITRE).html(listeOwasp2021[titre]);
     }
     if (x === "2025") {
-      $('.details-titre').html(listeOwasp2025[titre]);
+      $(SELECTEUR_DETAILS_TITRE).html(listeOwasp2025[titre]);
     }
 
     $('#detail-haut').html(new Intl.NumberFormat('fr-FR', { style: 'decimal' }).format(r.high));
@@ -1237,19 +1244,19 @@ const selectReferentialOwasp = function(version){
    * affichés en même temps. Seule la branche 2021 était correcte (sans le `!` en trop) —
    * les 3 branches suivent maintenant ce même schéma : masquer si PAS déjà masqué. */
   if (version === "2017") {
-    if ($version_2021.hasClass('display-off') === false) { $version_2021.addClass('display-off')}
-    if ($version_2025.hasClass('display-off') === false) { $version_2025.addClass('display-off')}
-    $version_2017.removeClass('display-off');
+    if ($version_2021.hasClass(CLASSE_DISPLAY_OFF) === false) { $version_2021.addClass(CLASSE_DISPLAY_OFF)}
+    if ($version_2025.hasClass(CLASSE_DISPLAY_OFF) === false) { $version_2025.addClass(CLASSE_DISPLAY_OFF)}
+    $version_2017.removeClass(CLASSE_DISPLAY_OFF);
   }
   if (version === "2021") {
-    if ($version_2017.hasClass('display-off') === false) { $version_2017.addClass('display-off')}
-    if ($version_2025.hasClass('display-off') === false) { $version_2025.addClass('display-off')}
-    $version_2021.removeClass('display-off');
+    if ($version_2017.hasClass(CLASSE_DISPLAY_OFF) === false) { $version_2017.addClass(CLASSE_DISPLAY_OFF)}
+    if ($version_2025.hasClass(CLASSE_DISPLAY_OFF) === false) { $version_2025.addClass(CLASSE_DISPLAY_OFF)}
+    $version_2021.removeClass(CLASSE_DISPLAY_OFF);
   }
   if (version === "2025") {
-    if ($version_2017.hasClass('display-off') === false) { $version_2017.addClass('display-off')}
-    if ($version_2021.hasClass('display-off') === false) { $version_2021.addClass('display-off')}
-    $version_2025.removeClass('display-off');
+    if ($version_2017.hasClass(CLASSE_DISPLAY_OFF) === false) { $version_2017.addClass(CLASSE_DISPLAY_OFF)}
+    if ($version_2021.hasClass(CLASSE_DISPLAY_OFF) === false) { $version_2021.addClass(CLASSE_DISPLAY_OFF)}
+    $version_2025.removeClass(CLASSE_DISPLAY_OFF);
   }
 }
 
@@ -1410,8 +1417,8 @@ $owasp_2025.on('click', ()=>{
   }
 });
 
-$('select[name="owasp"]').on('change', function () {
-  const version = $('select[name="owasp"]').val();
+$(SELECTEUR_SELECT_OWASP).on('change', function () {
+  const version = $(SELECTEUR_SELECT_OWASP).val();
   selectReferentialOwasp(version);
 });
 
@@ -1420,7 +1427,7 @@ $('select[name="owasp"]').on('change', function () {
  * (referentiel_affiche_defaut -> <select> + bouton marqué "active", cf. templates/owasp/index.html.twig) —
  * avant, aucune donnée ne s'affichait tant qu'on n'avait pas cliqué sur un bouton de référentiel.
  * Les boutons restent utilisables pour en changer ensuite. */
-const referentielParDefaut = $('select[name="owasp"]').val();
+const referentielParDefaut = $(SELECTEUR_SELECT_OWASP).val();
 if (referentielParDefaut) {
   sessionStorage.setItem('ma_moulinette_referential_owasp', referentielParDefaut);
   selectAnalyseVersion(maven_key, referentielParDefaut);
@@ -1450,7 +1457,7 @@ $('#bouton-ouvrir-rapport-owasp').on('click', () => {
 let detailsModalLoading = false;
 
 const showDetailsModalSpinner = function () {
-  $('.details-titre').html('<span class="avatar-loading-spinner" role="status" aria-label="Chargement du détail de la catégorie"></span> Chargement…');
+  $(SELECTEUR_DETAILS_TITRE).html('<span class="avatar-loading-spinner" role="status" aria-label="Chargement du détail de la catégorie"></span> Chargement…');
   const placeholder = '--';
   $('#detail-violation-bloquant, #detail-violation-critique, #detail-violation-majeur, #detail-violation-mineur').html(placeholder);
   $('#detail-haut, #detail-moyen, #detail-faible').html(placeholder);

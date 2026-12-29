@@ -31,7 +31,7 @@ export const modalSafe = (() => {
      * @copyright  Licensed Ma-Moulinette - GNU AGPL 3.0 ou ultérieure (AGPL-3.0-or-later).
      */
     function normalise(selector) {
-        if (typeof selector !== 'string' || selector === '') return selector;
+        if (typeof selector !== 'string' || selector === '') { return selector; }
         return /^[#.[]/.test(selector) ? selector : `#${selector}`;
     }
 
@@ -47,7 +47,7 @@ export const modalSafe = (() => {
      */
     function safeOpen(selector) {
         const modal = document.querySelector(normalise(selector));
-        if (!modal) return;
+        if (!modal) { return; }
 
         lastTrigger = document.activeElement;
 
@@ -56,7 +56,7 @@ export const modalSafe = (() => {
 
         requestAnimationFrame(() => {
             const closeBtn = modal.querySelector('[data-close], .close-button');
-            if (closeBtn) closeBtn.focus();
+            if (closeBtn) { closeBtn.focus(); }
         });
     }
 
@@ -72,7 +72,7 @@ export const modalSafe = (() => {
      */
     function safeClose(selector) {
         const modal = document.querySelector(normalise(selector));
-        if (!modal) return;
+        if (!modal) { return; }
 
         const trigger = getTrigger(modal.id) || lastTrigger || document.body;
 

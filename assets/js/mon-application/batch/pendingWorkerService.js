@@ -13,6 +13,11 @@
 import $ from 'jquery';
 window.$ = $;
 
+/** Littéraux réutilisés dans tout le fichier (SonarQube javascript:S1192) */
+const CLASSE_BULLE_ERROR = 'bulle-error';
+const CLASSE_DEBUG_HIDDEN = 'debug-hidden';
+const CLASSE_DEBUG_VISIBLE = 'debug-visible';
+
 /**
  * pendingWorkerService
  *
@@ -50,7 +55,7 @@ export const pendingWorkerService = {
       // si un leader répond
       if (msg.type === 'pong' && msg.from !== this.instanceId) {
         leaderPresent = true;
-        if (pongTimer) clearTimeout(pongTimer);
+        if (pongTimer) { clearTimeout(pongTimer); }
       }
 
       // si on est leader et qu’un autre onglet fait un ping → on répond
@@ -65,12 +70,12 @@ export const pendingWorkerService = {
     // attends 250 ms avant de décider si on devient leader
     pongTimer = setTimeout(() => {
       if (leaderPresent) {
-        if (debug) console.warn('[pendingWorkerService] 🔕 Leader détecté → pas de worker ici');
+        if (debug) { console.warn('[pendingWorkerService] 🔕 Leader détecté → pas de worker ici'); }
         return; // stop ici, pas de worker dans cet onglet
       }
 
       // === On devient leader ===
-      if (this.worker) return;
+      if (this.worker) { return; }
       this.lastUpdate = Date.now();
       this.worker = new Worker('/workers/pendingWorker.js', { name: 'pending-worker' });
       this.token = crypto.randomUUID();
@@ -88,12 +93,12 @@ export const pendingWorkerService = {
         this.lastUpdate = Date.now();
 
         const payload = event.data || {};
-        if (payload.command === 'debug') return;
+        if (payload.command === 'debug') { return; }
 
         let { type, data, message } = payload;
         if (!type && payload.pending !== undefined) { type='data'; data=payload; }
 
-        if (debug) console.log('[pendingWorkerService] 🧩 Message brut reçu', payload);
+        if (debug) { console.log('[pendingWorkerService] 🧩 Message brut reçu', payload); }
 
         switch (type) {
           case 'data':
@@ -111,17 +116,19 @@ export const pendingWorkerService = {
             if (typeof message === 'string' && message.includes('Tentative')) {
               $(this.infoBulleWorkers).removeClass('bulle-ok bulle-error').addClass('bulle-retry').attr('title', message);
             } else if (typeof message === 'string' && message.includes('Échec après')) {
-              $(this.infoBulleWorkers).removeClass('bulle-ok bulle-retry').addClass('bulle-error').attr('title', message);
+              $(this.infoBulleWorkers).removeClass('bulle-ok bulle-retry').addClass(CLASSE_BULLE_ERROR).attr('title', message);
+            } else {
+              // Statut normal (ni tentative de relance, ni échec) : pas de changement de classe CSS.
             }
             break;
           case 'error':
             this.updateDebugPanel({ status: '❌ Erreur', error: message });
             $(this.infoBulleWorkers).addClass('bulle-info-error').attr('title', "Une erreur s'est  produite.");
-            if (debug) console.error('[pendingWorkerService] ⚠️', message);
+            if (debug) { console.error('[pendingWorkerService] ⚠️', message); }
             sessionStorage.setItem('ma_moulinette_pendingWorkerService', `[❌] ${message}`);
             break;
           default:
-            if (debug) console.warn('[pendingWorkerService] Message inconnu', event.data);
+            if (debug) { console.warn('[pendingWorkerService] Message inconnu', event.data); }
         }
       };
 
@@ -129,7 +136,7 @@ export const pendingWorkerService = {
       this.worker.postMessage({ command: 'debug', value: debug, token: this.token });
       this.worker.postMessage({ command: 'start', token: this.token });
 
-      if (debug) console.log('[pendingWorkerService] ✅ Service démarré');
+      if (debug) { console.log('[pendingWorkerService] ✅ Service démarré'); }
       sessionStorage.setItem('ma_moulinette_pendingWorkerService', '[pendingWorkerService] ✅ Service démarré.');
 
       // On annonce qu’on est le leader
@@ -141,7 +148,7 @@ export const pendingWorkerService = {
   },
 
   pause({ debug = false } = {}) {
-    if (!this.worker && !this.monitorId) return;
+    if (!this.worker && !this.monitorId) { return; }
 
     if (this.worker) {
       this.worker.postMessage({ command: 'stop', token: this.token });
@@ -162,7 +169,7 @@ export const pendingWorkerService = {
   },
 
   resume({ debug = false } = {}) {
-    if (!this.worker) this.start({ debug });
+    if (!this.worker) { this.start({ debug }); }
     if (debug) {
         console.error('[pendingWorkerService] ▶️ Reprise (onglet actif).');
         this.updateDebugPanel({ status: '▶️ Reprise (onglet actif)' });
@@ -203,15 +210,15 @@ export const pendingWorkerService = {
     const $infoBulleWip = $(this.infoBulleWip);
 
     if (t?.pending === undefined) {
-      $infoBulleWip.removeClass('bulle-ok').addClass('bulle-error').text('!').attr('title', 'Erreur de communication avec le worker.');
-      $infoBulleWorkers.removeClass('bulle-ok bulle-retry').addClass('bulle-error').text('!').attr('title', 'Erreur de communication avec le worker.');
+      $infoBulleWip.removeClass('bulle-ok').addClass(CLASSE_BULLE_ERROR).text('!').attr('title', 'Erreur de communication avec le worker.');
+      $infoBulleWorkers.removeClass('bulle-ok bulle-retry').addClass(CLASSE_BULLE_ERROR).text('!').attr('title', 'Erreur de communication avec le worker.');
 
-      if (debug) console.warn('[pendingWorkerService] Données invalides :', t);
+      if (debug) { console.warn('[pendingWorkerService] Données invalides :', t); }
       return;
     }
 
     $infoBulleWorkers.addClass('loading').removeClass('bulle-retry bulle-error');
-    $infoBulleWip.addClass('loading').removeClass('bulle-error');
+    $infoBulleWip.addClass('loading').removeClass(CLASSE_BULLE_ERROR);
     setTimeout(() => {
       $infoBulleWorkers.removeClass('loading');
       $infoBulleWip.removeClass('loading');
@@ -232,7 +239,7 @@ export const pendingWorkerService = {
           .text('0')
           .attr('title', 'Aucun projets en attente de traitement.');
         $infoBulleWip
-          .removeClass('bulle-error')
+          .removeClass(CLASSE_BULLE_ERROR)
           .addClass('bulle-ok')
           .text('0')
           .attr('title', 'Aucun traitement en cours.');
@@ -240,13 +247,13 @@ export const pendingWorkerService = {
 
     if (t.in_progress > 0) {
         $infoBulleWip
-          .removeClass('bulle-error')
+          .removeClass(CLASSE_BULLE_ERROR)
           .addClass('bulle-ok')
           .text(t.in_progress)
           .attr('title', 'Un projet est en cours de traitement.');
       } else {
           $infoBulleWip
-          .removeClass('bulle-error')
+          .removeClass(CLASSE_BULLE_ERROR)
           .addClass('bulle-ok')
           .text(t.in_progress)
           .attr('title', 'Aucun projet en cours de traitement.');
@@ -262,24 +269,24 @@ export const pendingWorkerService = {
   /* === Auto-reconnexion si worker silencieux (>60s) === */
   monitorWorker({ debug = false } = {}) {
     // évite doublons
-    if (this.monitorId) return;
+    if (this.monitorId) { return; }
 
     const firstDelay = 2 * 15_000; // 30 s (2 cycles du polling à 15 s)
 
     // on diffère le premier check pour laisser le worker envoyer ses 1ers messages
     setTimeout(() => {
       // sécurise: si un monitor a déjà été posé entre-temps, on ne double pas
-      if (this.monitorId) return;
+      if (this.monitorId) { return; }
 
       this.monitorId = setInterval(() => {
-        if (!this.worker) return; // rien à faire si worker absent
+        if (!this.worker) { return; } // rien à faire si worker absent
 
         const delta = Date.now() - this.lastUpdate;
-        if (debug) console.log('[pendingWorkerService] ⏱️ delta=', delta, 'ms');
+        if (debug) { console.log('[pendingWorkerService] ⏱️ delta=', delta, 'ms'); }
 
         if (delta > this.silentThreshold) {
           // le worker n'a rien envoyé depuis > 60 s -> restart propre
-          if (debug) console.warn('[pendingWorkerService] ⚠️ Worker silencieux → redémarrage');
+          if (debug) { console.warn('[pendingWorkerService] ⚠️ Worker silencieux → redémarrage'); }
           this.stop({ debug });   // stop coupe aussi le monitorId
           this.start({ debug });  // redémarre worker + rebranche 1 monitor (unique)
         }
@@ -289,19 +296,19 @@ export const pendingWorkerService = {
 
   initDebugPanel(debug = false) {
     const $panel = $('#pending-debug-monitor');
-    if (!$panel.length) return;
+    if (!$panel.length) { return; }
 
     // Active / désactive l'affichage en fonction du debug
     if (debug) {
-      $panel.removeClass('debug-hidden').addClass('debug-visible');
+      $panel.removeClass(CLASSE_DEBUG_HIDDEN).addClass(CLASSE_DEBUG_VISIBLE);
       this.logDebug('🔧 Debug Monitor activé');
     } else {
-      $panel.removeClass('debug-visible').addClass('debug-hidden');
+      $panel.removeClass(CLASSE_DEBUG_VISIBLE).addClass(CLASSE_DEBUG_HIDDEN);
     }
 
     // Bouton de fermeture
     $('#debug-close').off('click').on('click', () => {
-      $panel.removeClass('debug-visible').addClass('debug-hidden');
+      $panel.removeClass(CLASSE_DEBUG_VISIBLE).addClass(CLASSE_DEBUG_HIDDEN);
     });
   },
 
@@ -310,15 +317,15 @@ export const pendingWorkerService = {
     const $log = $('#debug-log');
     $log.prepend(`[${now}] ${message}\n`);
     const logs = $log.text().split('\n');
-    if (logs.length > 50) $log.text(logs.slice(0, 50).join('\n'));
+    if (logs.length > 50) { $log.text(logs.slice(0, 50).join('\n')); }
   },
 
   updateDebugPanel({ status, data, error } = {}) {
     const $panel = $('#pending-debug-monitor');
-    if (!$panel.length) return; // rien à faire si panneau absent
+    if (!$panel.length) { return; } // rien à faire si panneau absent
 
     // Toujours mettre à jour, même s'il est caché
-    if (status) $('#debug-status').text(status);
+    if (status) { $('#debug-status').text(status); }
 
     if (data) {
       $('#debug-last-check').text(new Date().toLocaleTimeString());
