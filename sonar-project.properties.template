@@ -11,12 +11,161 @@ sonar.sources=.
 sonar.sourceEncoding=UTF-8
 
 # Seulement si le dossier tests et les rapports existent
-sonar.tests=tests
-# sonar.exclusions ne s'applique pas aux fichiers déclarés comme sonar.tests : exclusion dédiée, sinon
-# les règles de qualité du code (BUG/CODE_SMELL) s'appliquent quand même aux fichiers de test.
-sonar.test.exclusions=tests/**
+# sonar.tests déclare les fichiers comme tests mais ne les exclut pas des règles BUG/CODE_SMELL
+# (seul sonar.test.exclusions le ferait) : laissé commenté, sonar.exclusions (**/tests/**) suffit
+# à les exclure complètement. Le déclarer ici fait réapparaître les règles de fiabilité sur du
+# code de test (ex. assertions PHPUnit vues comme des comparaisons toujours vraies).
+#sonar.tests=tests
 sonar.php.coverage.reportPaths=var/coverage/coverage.xml
 sonar.coverage.exclusions=assets/**, semgrep/**, config/**
 sonar.php.tests.reportPath=var/coverage/junit.xml
 
-sonar.exclusions=semgrep/**, config/reference.php, vendor/**, assets/vendor/**, bin/**, var/**, public/**, **/node_modules/**, **/*.min.js, **/*.min.css, importmap.php, **/.env*, **/*.md, **/*.xml, **/*.yml, **/*.yaml, **/*.json, **/*.lock, **/Test/**, **/Tests/**, **/test/**, **/tests/**, src/DataFixtures/**, **/Fixture/**, **/Fixtures/**, **/fixture/**, **/fixtures/**, **/*.png, **/*.jpg, **/*.jpeg, **/*.gif, **/*.ico, **/*.ttf, **/*.otf, **/*.eot, **/*.woff, **/*.woff2, **/*.mp4,
+sonar.exclusions=semgrep/**, config/reference.php, vendor/**, assets/vendor/**, bin/**, var/**, public/**, **/node_modules/**, **/*.min.js, **/*.min.css, importmap.php, **/.env*, **/*.md, **/*.xml, **/*.yml, **/*.yaml, **/*.json, **/*.lock, **/Test/**, **/Tests/**, **/test/**, **/tests/**, src/DataFixtures/**, **/Fixture/**, **/Fixtures/**, **/fixture/**, **/fixtures/**, **/*.png, **/*.jpg, **/*.jpeg, **/*.gif, **/*.ico, **/*.ttf, **/*.otf, **/*.eot, **/*.woff, **/*.woff2, **/*.mp4, docker/etc/nginx/**
+# docker/etc/nginx/**/*.inc : config nginx pure (directives, commentaires '#'), pas du code - exclu
+# car l'extension .inc fait croire à l'analyseur PHP qu'il s'agit de code source PHP.
+
+# Faux positifs confirmés (analyseur HTML statique ne résout pas les Twig include()/macro,
+# ou règle inadaptée à un usage légitime) : exclusions durables, à ne pas reporter uniquement
+# dans l'UI Sonar (perdu si le projet d'analyse est recréé).
+sonar.issue.ignore.multicriteria=e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13,e14,e15,e16,e17,e18,e19,e20,e21,e22,e23,e24,e25,e26,e27,e28,e29,e30,e31,e32,e33,e34,e35,e36,e37,e38,e39,e40,e41,e42,e43,e44,e45
+
+# Favicon déclaré une seule fois dans head.html.twig, inclus via {{ include() }} dans
+# chaque page : l'analyseur ne résout pas l'include, croit chaque page dépourvue de favicon.
+sonar.issue.ignore.multicriteria.e1.ruleKey=Web:PageWithoutFaviconCheck
+sonar.issue.ignore.multicriteria.e1.resourceKey=**/*.html.twig
+
+# <canvas role="img" aria-label="..."> : pattern WAI-ARIA standard pour un graphique Chart.js
+# non interactif (aucun gestionnaire de clic/focus) — canvas n'a pas de sémantique native.
+sonar.issue.ignore.multicriteria.e2.ruleKey=Web:S6819
+sonar.issue.ignore.multicriteria.e2.resourceKey=templates/semgrep/dashboard.html.twig
+sonar.issue.ignore.multicriteria.e3.ruleKey=Web:S6843
+sonar.issue.ignore.multicriteria.e3.resourceKey=templates/semgrep/dashboard.html.twig
+sonar.issue.ignore.multicriteria.e4.ruleKey=Web:S6819
+sonar.issue.ignore.multicriteria.e4.resourceKey=templates/npm_audit/dashboard.html.twig
+sonar.issue.ignore.multicriteria.e5.ruleKey=Web:S6843
+sonar.issue.ignore.multicriteria.e5.resourceKey=templates/npm_audit/dashboard.html.twig
+sonar.issue.ignore.multicriteria.e6.ruleKey=Web:S6819
+sonar.issue.ignore.multicriteria.e6.resourceKey=templates/npm_audit/paquets.html.twig
+sonar.issue.ignore.multicriteria.e7.ruleKey=Web:S6843
+sonar.issue.ignore.multicriteria.e7.resourceKey=templates/npm_audit/paquets.html.twig
+
+# <table> utilisé en grille de mise en page (tuiles KPI, histogramme en barres CSS) : pas de
+# données tabulaires, donc pas de <th> pertinent ; ou en-têtes générés par une macro Twig
+# locale (helpers.thead_versions), non résolue par l'analyseur statique.
+sonar.issue.ignore.multicriteria.e8.ruleKey=Web:S5256
+sonar.issue.ignore.multicriteria.e8.resourceKey=templates/rapport/npm-audit/_part1-portrait.html.twig
+sonar.issue.ignore.multicriteria.e9.ruleKey=Web:S5256
+sonar.issue.ignore.multicriteria.e9.resourceKey=templates/rapport/suivi/_part3-landscape.html.twig
+sonar.issue.ignore.multicriteria.e10.ruleKey=Web:S5256
+sonar.issue.ignore.multicriteria.e10.resourceKey=templates/rapport/rapport-owasp.html.twig
+
+# FROM php résolu via docker-compose.e2e.yml (additional_contexts: php: service:php-fpm-e2e),
+# pas une image de registre : aucun tag à épingler.
+sonar.issue.ignore.multicriteria.e11.ruleKey=docker:S6596
+sonar.issue.ignore.multicriteria.e11.resourceKey=docker/e2e/supercronic-e2e.dockerfile
+
+# @ (gzdecode/inflate_add/unlink/iconv...) systématiquement suivi d'un contrôle explicite du
+# retour (=== false) avec exception/log dédié, ou opération best-effort documentée comme telle
+# (cleanup temporaire, heartbeat cron qui ne doit jamais faire échouer la commande) : lever le @
+# ajouterait un warning redondant avec le traitement déjà en place, ou du bruit sur un échec
+# attendu et sans conséquence.
+sonar.issue.ignore.multicriteria.e12.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e12.resourceKey=src/Service/PdfExportService.php
+sonar.issue.ignore.multicriteria.e13.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e13.resourceKey=src/Service/Semgrep/SemgrepReportDecoder.php
+sonar.issue.ignore.multicriteria.e14.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e14.resourceKey=src/Service/NpmAudit/NpmAuditPayloadDecoder.php
+sonar.issue.ignore.multicriteria.e15.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e15.resourceKey=src/Service/CronSupervision/CronSupervisionGuard.php
+sonar.issue.ignore.multicriteria.e16.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e16.resourceKey=src/Service/DependencyCheck/PayloadDecoder.php
+sonar.issue.ignore.multicriteria.e17.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e17.resourceKey=src/Service/NpmAudit/NpmAuditIngester.php
+sonar.issue.ignore.multicriteria.e18.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e18.resourceKey=src/Service/Zap/ZapPayloadDecoder.php
+sonar.issue.ignore.multicriteria.e19.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e19.resourceKey=src/Service/Zap/ZapIngester.php
+sonar.issue.ignore.multicriteria.e20.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e20.resourceKey=src/Service/DependencyCheck/DependencyCheckIngester.php
+sonar.issue.ignore.multicriteria.e21.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e21.resourceKey=src/Command/Prod/DependencyCheckProcessCommand.php
+sonar.issue.ignore.multicriteria.e22.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e22.resourceKey=src/Command/Dev/TestCompteRenduSampleCommand.php
+sonar.issue.ignore.multicriteria.e23.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e23.resourceKey=src/Entity/BatchExecutionJournal.php
+sonar.issue.ignore.multicriteria.e24.ruleKey=php:S2002
+sonar.issue.ignore.multicriteria.e24.resourceKey=src/Controller/Batch/BatchController.php
+
+# COUNT(*) (fonction d'agrégation SQL légitime) détecté à tort comme SELECT * : la règle ne
+# matche que le caractère * après SELECT, sans distinguer count(*) d'une projection de colonnes.
+sonar.issue.ignore.multicriteria.e25.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e25.resourceKey=src/Controller/Statistique/StatistiqueController.php
+sonar.issue.ignore.multicriteria.e26.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e26.resourceKey=src/Repository/SemgrepFindingRepository.php
+sonar.issue.ignore.multicriteria.e27.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e27.resourceKey=src/Command/Dev/DemoPreparerCommand.php
+sonar.issue.ignore.multicriteria.e28.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e28.resourceKey=src/Repository/ActivityHistoriqueRepository.php
+sonar.issue.ignore.multicriteria.e29.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e29.resourceKey=src/Repository/ActivityRepository.php
+sonar.issue.ignore.multicriteria.e30.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e30.resourceKey=src/Repository/UserAgentAnalysisRepository.php
+sonar.issue.ignore.multicriteria.e31.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e31.resourceKey=src/Repository/UserAgentEventRepository.php
+sonar.issue.ignore.multicriteria.e32.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e32.resourceKey=src/Repository/UserRoleLogRepository.php
+sonar.issue.ignore.multicriteria.e33.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e33.resourceKey=src/Repository/BatchProfilingRepository.php
+sonar.issue.ignore.multicriteria.e34.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e34.resourceKey=src/Repository/UtilisateurRepository.php
+sonar.issue.ignore.multicriteria.e35.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e35.resourceKey=src/Controller/Admin/PortefeuilleCrudController.php
+sonar.issue.ignore.multicriteria.e36.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e36.resourceKey=src/Command/Maintenance/DcRecomputeLatestCommand.php
+sonar.issue.ignore.multicriteria.e37.ruleKey=creedengo-php:GCI74
+sonar.issue.ignore.multicriteria.e37.resourceKey=src/Command/Dev/SeedProjetFixtureCommand.php
+
+# incrementCategory() : chaque bras du match incrémente 2 propriétés indépendantes et sans
+# rapport d'ordre entre elles (total + détail par sévérité) ; le tableau construit n'est jamais
+# lu, seul l'effet de bord compte. Restructurer en 44 blocs if/else ou en accès dynamique
+# ($this->$prop++) ajouterait un risque réel de faute de frappe sur le calcul des scores OWASP
+# pour un gain de lisibilité nul.
+sonar.issue.ignore.multicriteria.e38.ruleKey=php:S881
+sonar.issue.ignore.multicriteria.e38.resourceKey=src/Entity/OwaspDast.php
+
+# $count ici est une valeur de foreach (int simple), pas un appel count() : la règle matche
+# l'identifiant "count" dans la condition d'un for, pas un vrai appel de fonction.
+sonar.issue.ignore.multicriteria.e39.ruleKey=creedengo-php:GCI3
+sonar.issue.ignore.multicriteria.e39.resourceKey=src/Command/Dev/SeedProjetFixtureCommand.php
+sonar.issue.ignore.multicriteria.e40.ruleKey=creedengo-php:GCI3
+sonar.issue.ignore.multicriteria.e40.resourceKey=src/Service/Zap/ZapIngester.php
+
+# Tous les cas rencontrés sont des messages utilisateur longs coupés volontairement sur
+# plusieurs lignes pour la lisibilité (io->error/warning, sprintf) : les fusionner les
+# rendrait moins lisibles sans aucun gain fonctionnel. Exclusion globale.
+sonar.issue.ignore.multicriteria.e41.ruleKey=php:S2005
+sonar.issue.ignore.multicriteria.e41.resourceKey=**/*.php
+
+# Les 4 méthodes mergeXxxSubPdfs() définissent chacune une classe anonyme "extends Fpdi" avec
+# ses propres méthodes (dont un retour void à sortie anticipée) : l'analyseur associe ces
+# retours imbriqués à la méthode englobante au lieu de la classe anonyme, et la croit à tort
+# incohérente (confirmé : chaque mergeXxxSubPdfs() n'a en réalité qu'un seul vrai retour).
+sonar.issue.ignore.multicriteria.e42.ruleKey=php:S3801
+sonar.issue.ignore.multicriteria.e42.resourceKey=src/Service/PdfExportService.php
+
+# $_ENV direct légitime : exécuté avant la construction du conteneur DI (ContainerConfigurator
+# statique, $this indisponible) donc getParameter() impossible.
+sonar.issue.ignore.multicriteria.e43.ruleKey=php:S2043
+sonar.issue.ignore.multicriteria.e43.resourceKey=config/packages/test/framework.php
+
+# $_ENV direct légitime : la fonction parcourt TOUTES les variables d'environnement pour
+# masquer celles à préfixe sensible dans les logs - impossible à faire via des paramètres
+# injectés un par un (le but est justement de ne pas connaître la liste à l'avance).
+sonar.issue.ignore.multicriteria.e44.ruleKey=php:S2043
+sonar.issue.ignore.multicriteria.e44.resourceKey=src/Monolog/Processor/MaskSensitiveEnvVariablesProcessor.php
+
+# Commande de diagnostic réservée à dev (voir commentaire en tête d'execute()) : lit les
+# identifiants LDAP bruts à la demande pour tester un bind, indépendamment du service Ldap
+# déjà câblé par l'application - l'accès direct est le but de l'outil, pas un oubli.
+sonar.issue.ignore.multicriteria.e45.ruleKey=php:S2043
+sonar.issue.ignore.multicriteria.e45.resourceKey=src/Command/Dev/LdapTestCommand.php
