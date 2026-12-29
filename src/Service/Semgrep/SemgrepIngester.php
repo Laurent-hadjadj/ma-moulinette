@@ -90,7 +90,13 @@ class SemgrepIngester
                 $metadata = is_array($result['extra']['metadata'] ?? null) ? $result['extra']['metadata'] : [];
 
                 $ruleReference = is_string($metadata['rule-reference'] ?? null) ? $metadata['rule-reference'] : $result['check_id'];
-                $ruleFamily = is_string($metadata['rule-family'] ?? null) ? $metadata['rule-family'] : (is_string($metadata['famille'] ?? null) ? $metadata['famille'] : null);
+                if (is_string($metadata['rule-family'] ?? null)) {
+                    $ruleFamily = $metadata['rule-family'];
+                } elseif (is_string($metadata['famille'] ?? null)) {
+                    $ruleFamily = $metadata['famille'];
+                } else {
+                    $ruleFamily = null;
+                }
                 $ruleSeverity = is_string($metadata['rule-severity'] ?? null) ? $metadata['rule-severity'] : null;
                 $outils = is_string($metadata['outils'] ?? null) ? substr($metadata['outils'], 0, 255) : null;
 

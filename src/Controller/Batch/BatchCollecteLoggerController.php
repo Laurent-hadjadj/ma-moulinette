@@ -140,9 +140,13 @@ class BatchCollecteLoggerController extends AbstractController
 
         // `line` est absent (jamais null, absent de la clé) sur certaines issues ;
         // la ligne reste exposée via `textRange.startLine`, repli avant d'abandonner.
-        $lineNumber = isset($issue['line'])
-            ? (int) $issue['line']
-            : (isset($issue['textRange']['startLine']) ? (int) $issue['textRange']['startLine'] : null);
+        if (isset($issue['line'])) {
+            $lineNumber = (int) $issue['line'];
+        } elseif (isset($issue['textRange']['startLine'])) {
+            $lineNumber = (int) $issue['textRange']['startLine'];
+        } else {
+            $lineNumber = null;
+        }
         $sonarIssueKey = isset($issue['key']) ? (string) $issue['key'] : null;
 
         return [

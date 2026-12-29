@@ -288,7 +288,15 @@ class RapportInsightService
     {
         $cov = $last['coverage'] ?? null;
         $covF = $cov === null ? null : (float) $cov;
-        $sev = $covF === null ? 'na' : ($covF >= 80.0 ? 'ok' : ($covF >= 50.0 ? 'warn' : 'error'));
+        if ($covF === null) {
+            $sev = 'na';
+        } elseif ($covF >= 80.0) {
+            $sev = 'ok';
+        } elseif ($covF >= 50.0) {
+            $sev = 'warn';
+        } else {
+            $sev = 'error';
+        }
         $value = $covF === null ? null : number_format($covF, 1, ',', ' ') . ' %';
 
         $delta = null;
@@ -297,7 +305,13 @@ class RapportInsightService
         if ($covF !== null && $prevCov !== null) {
             $diff = $covF - (float) $prevCov;
             $delta = sprintf('%s%s pts', $diff >= 0 ? '+' : '', number_format($diff, 1, ',', ' '));
-            $trend = $diff > 0 ? 'up' : ($diff < 0 ? 'down' : 'flat');
+            if ($diff > 0) {
+                $trend = 'up';
+            } elseif ($diff < 0) {
+                $trend = 'down';
+            } else {
+                $trend = 'flat';
+            }
         }
         return [
             'label' => 'Couverture',
@@ -408,10 +422,13 @@ class RapportInsightService
         if ($current !== null && $previous !== null) {
             $diff = (float) $current - (float) $previous;
             $delta = sprintf('%s%s', $diff >= 0 ? '+' : '', number_format($diff, 0, ',', ' '));
-            if ($higherIsBetter) {
-                $trend = $diff > 0 ? 'up' : ($diff < 0 ? 'down' : 'flat');
+            $effectiveDiff = $higherIsBetter ? $diff : -$diff;
+            if ($effectiveDiff > 0) {
+                $trend = 'up';
+            } elseif ($effectiveDiff < 0) {
+                $trend = 'down';
             } else {
-                $trend = $diff < 0 ? 'up' : ($diff > 0 ? 'down' : 'flat');
+                $trend = 'flat';
             }
         }
         $noteU = $note === null ? null : strtoupper($note);
@@ -487,7 +504,13 @@ class RapportInsightService
         if ($f === null || $l === null) {
             return 'na';
         }
-        return $l < $f ? 'up' : ($l > $f ? 'down' : 'flat');
+        if ($l < $f) {
+            return 'up';
+        }
+        if ($l > $f) {
+            return 'down';
+        }
+        return 'flat';
     }
 
     /**

@@ -440,12 +440,16 @@ class DevSeedDcScansCommand extends Command
             // decision : NETWORK -> Upgrade, LOCAL/PHYSICAL -> minoration).
             $attackVector = ['NETWORK', 'NETWORK', 'NETWORK', 'ADJACENT_NETWORK', 'LOCAL', 'PHYSICAL'][random_int(0, 5)];
 
+            $severityValue = match ($severity) {
+                'CRITICAL' => DcCve::SEVERITY_CRITICAL,
+                'HIGH' => DcCve::SEVERITY_HIGH,
+                'MEDIUM' => DcCve::SEVERITY_MEDIUM,
+                default => DcCve::SEVERITY_LOW,
+            };
             $cve = (new DcCve())
                 ->setCveId($cveId)
                 ->setSource('NVD')
-                ->setSeverity($severity === 'CRITICAL' ? DcCve::SEVERITY_CRITICAL
-                    : ($severity === 'HIGH' ? DcCve::SEVERITY_HIGH
-                        : ($severity === 'MEDIUM' ? DcCve::SEVERITY_MEDIUM : DcCve::SEVERITY_LOW)))
+                ->setSeverity($severityValue)
                 ->setCvssV3Score(self::CVSS_BY_SEVERITY[$severity] ?? '5.0')
                 ->setCvssV3Severity($severity)
                 ->setCvssV3AttackVector($attackVector)

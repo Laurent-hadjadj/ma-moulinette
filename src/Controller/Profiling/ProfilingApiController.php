@@ -82,8 +82,9 @@ class ProfilingApiController extends AbstractController
             $memoryRaw = $row[strtolower($yKeys[1])] ?? null;
 
             // null conservé tel quel (pas de cast 0) pour distinguer "absent" de "zéro".
-            $timeValue = ($timeRaw !== null) ? ($round ? round((float)$timeRaw, 2) : (float)$timeRaw) : null;
-            $memoryValue = ($memoryRaw !== null) ? ($round ? round((float)$memoryRaw, 2) : (float)$memoryRaw) : null;
+            $castValue = fn (mixed $raw): float => $round ? round((float) $raw, 2) : (float) $raw;
+            $timeValue = ($timeRaw !== null) ? $castValue($timeRaw) : null;
+            $memoryValue = ($memoryRaw !== null) ? $castValue($memoryRaw) : null;
 
             $series[$group]['time'][$xValue]   = $timeValue;
             $series[$group]['memory'][$xValue] = $memoryValue;
