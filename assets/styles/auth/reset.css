@@ -144,7 +144,7 @@
 }
 
 /* Media Extra-Large 4k*/
-@media (120.025 <= width <= 160em) {
+@media (120.025em <= width <= 160em) {
   .video-dessin-anime {
     height: auto;
     width: 95%;
