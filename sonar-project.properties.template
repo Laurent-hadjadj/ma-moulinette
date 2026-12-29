@@ -5,15 +5,18 @@ sonar.organization=Ma-Moulinette
 #TODO: Mettre à jour  le nom du projet (une fois)
 sonar.projectName=Ma-Moulinette
 #TODO: Mettre à jour pour chaque version du projet la variable
-sonar.projectVersion=3.0.0
+sonar.projectVersion=2.0.0
 
-sonar.language=php
 sonar.sources=.
 sonar.sourceEncoding=UTF-8
 
-# Chemin du rapport clover/pcov de couverture de tests
+# Seulement si le dossier tests et les rapports existent
+sonar.tests=tests
+# sonar.exclusions ne s'applique pas aux fichiers déclarés comme sonar.tests : exclusion dédiée, sinon
+# les règles de qualité du code (BUG/CODE_SMELL) s'appliquent quand même aux fichiers de test.
+sonar.test.exclusions=tests/**
 sonar.php.coverage.reportPaths=var/coverage/coverage.xml
+sonar.coverage.exclusions=assets/**, semgrep/**, config/**
+sonar.php.tests.reportPath=var/coverage/junit.xml
 
-# Fichiers/dossiers à inclure ou à exclure de l'analyse.
-sonar.inclusions=**/*.php,**/php.ini
-sonar.exclusions=vendor/**, assets/vendor/**, /bin/*, var/**, importmap.php, .env, .env.*, **/*.md, **/*.xml, **/*.yml, **/*.yaml, **/*.json, **/*.lock, public/**, **/node_modules/**, **/Test/**, **/Tests/**, **/test/**, **/tests/**, src/DataFixtures/**, **/Fixture/**, **/Fixtures/**, **/fixture/**, **/fixtures/**
+sonar.exclusions=semgrep/**, config/reference.php, vendor/**, assets/vendor/**, bin/**, var/**, public/**, **/node_modules/**, **/*.min.js, **/*.min.css, importmap.php, **/.env*, **/*.md, **/*.xml, **/*.yml, **/*.yaml, **/*.json, **/*.lock, **/Test/**, **/Tests/**, **/test/**, **/tests/**, src/DataFixtures/**, **/Fixture/**, **/Fixtures/**, **/fixture/**, **/fixtures/**, **/*.png, **/*.jpg, **/*.jpeg, **/*.gif, **/*.ico, **/*.ttf, **/*.otf, **/*.eot, **/*.woff, **/*.woff2, **/*.mp4,
