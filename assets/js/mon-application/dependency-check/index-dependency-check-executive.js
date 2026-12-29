@@ -32,7 +32,7 @@ import 'foundation-sites';
 import 'motion-ui';
 
 import '../../common/foundation.js';
-import '../../common/messageHelper.js';
+import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper.js';
 import { modalSafe } from '../../common/safeModal.js';
 
 /** Chart.js + plugin datalabels (alignement avec les autres pages chart) */

@@ -1546,6 +1546,9 @@ const projetAccessibility = async function (maven_key) {
     },
   };
 
+  const $boutonCollecteIndicateur = $('.js-analyse');
+  const aria_label = 'La collecte est interrompue.';
+
   try {
     const t = await $.ajax(options);
 

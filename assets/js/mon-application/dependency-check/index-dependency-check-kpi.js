@@ -32,7 +32,7 @@ import 'motion-ui';
 import '../../common/foundation.js';
 
 import { Chart, registerables } from 'chart.js';
-import { showMessage } from '../../common/messageHelper.js';
+import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper.js';
 Chart.register(...registerables);
 
 const SEVERITY_COLORS = {

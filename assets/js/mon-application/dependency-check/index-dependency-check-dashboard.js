@@ -36,7 +36,7 @@ import 'foundation-sites';
 import 'motion-ui';
 
 import '../../common/foundation.js';
-import '../../common/messageHelper.js';
+import { showMessage, prepareTechnicalDetails } from '../../common/messageHelper.js';
 import { modalSafe } from '../../common/safeModal.js';
 
 /** MODIF 2026-05-16 : DataTables pour la cartographie projets. */
