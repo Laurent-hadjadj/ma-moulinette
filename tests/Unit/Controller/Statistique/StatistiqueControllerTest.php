@@ -165,9 +165,20 @@ class StatistiqueControllerTest extends TestCase
             [['total' => 50]],
         );
 
-        // pg_stat_activity absent → exception → null transmis au template
-        $this->connection->method('executeQuery')
-            ->willThrowException(new \RuntimeException('function get_pg_stat_activity() does not exist'));
+        // pg_stat_activity absent → exception → null transmis au template. Les 3 premiers appels
+        // (postgres_version, ma_moulinette_count, table_count) ne sont pas protégés par un try/catch
+        // dans le contrôleur : eux seuls doivent réussir, pg_stat_activity (4ᵉ appel) et
+        // pg_stat_statements (5ᵉ) peuvent échouer sans faire planter le test.
+        $this->connection->method('executeQuery')->willReturnCallback(
+            function () {
+                static $appel = 0;
+                $appel++;
+                if ($appel <= 3) {
+                    return $this->result;
+                }
+                throw new \RuntimeException('function get_pg_stat_activity() does not exist');
+            }
+        );
 
         $this->twig->expects($this->once())
             ->method('render')
@@ -200,8 +211,10 @@ class StatistiqueControllerTest extends TestCase
         $resultStatements = $this->createMock(Result::class);
         $resultStatements->method('fetchAllAssociative')->willReturn($pgStmtRow);
 
+        // 3 premiers appels (postgres_version, ma_moulinette_count, table_count) non protégés par
+        // try/catch dans le contrôleur : doivent réussir avant pg_stat_activity/pg_stat_statements.
         $this->connection->method('executeQuery')
-            ->willReturnOnConsecutiveCalls($resultActivity, $resultStatements);
+            ->willReturnOnConsecutiveCalls($this->result, $this->result, $this->result, $resultActivity, $resultStatements);
 
         $this->twig->expects($this->once())
             ->method('render')
@@ -375,17 +388,23 @@ class StatistiqueControllerTest extends TestCase
         ];
         $rows = array_merge($defaults, $overrides);
 
-        // 11 prepare+executeQuery appels séquentiels
+        // 11 executeQuery() appels séquentiels, chacun lit la valeur suivante via le même mock Result
+        // (fetchAllAssociative lui-même consomme ses 11 valeurs consécutives).
         $this->result->method('fetchAllAssociative')->willReturnOnConsecutiveCalls(...array_values($rows));
 
-        // executeQuery direct pour la requête mesures lignes/tests
+        // 12ᵉ appel executeQuery() : requête mesures lignes/tests, un Result distinct.
         $mesuresResult = $this->createMock(Result::class);
         $mesuresResult->method('fetchAllAssociative')->willReturn([
             ['lines' => 2000, 'tests' => 300, 'date_enregistrement' => '2026-06-01'],
             ['lines' => 1500, 'tests' => 200, 'date_enregistrement' => '2026-05-15'],
             ['lines' => 500,  'tests' => 50,  'date_enregistrement' => '2026-04-01'],
         ]);
-        $this->connection->method('executeQuery')->willReturn($mesuresResult);
+        $this->connection->method('executeQuery')->willReturnOnConsecutiveCalls(
+            $this->result, $this->result, $this->result, $this->result, $this->result,
+            $this->result, $this->result, $this->result, $this->result, $this->result,
+            $this->result,
+            $mesuresResult,
+        );
     }
 
     public function testAdminStatsRendersWithAllMetrics(): void
