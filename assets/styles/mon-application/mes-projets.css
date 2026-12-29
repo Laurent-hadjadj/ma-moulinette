@@ -143,7 +143,7 @@
  * ligne groupée avec colspan). On rajoute l'ID de la table pour dépasser
  * cette spécificité, sur les deux lignes d'en-tête.
  */
-#table-mes-projets.dataTable thead th.text-center,
-#table-mes-projets thead th.text-center {
+#table-mes-projets thead th.text-center,
+#table-mes-projets.dataTable thead th.text-center {
   text-align: center;
 }

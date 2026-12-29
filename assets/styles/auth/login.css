@@ -154,7 +154,7 @@
   padding: 0 0.25rem;
   position: absolute;
   top: 2rem;
-  transition: all 0.15s ease-in;
+  transition: opacity 0.15s ease-in, top 0.15s ease-in, z-index 0.15s ease-in;
   z-index: -1;
 }
 
@@ -169,7 +169,7 @@
   opacity: 1;
   top: -0.85rem;
   z-index: 1;
-  transition: all 0.15s ease-in;
+  transition: opacity 0.15s ease-in, top 0.15s ease-in, z-index 0.15s ease-in;
 }
 
 /* On désactive l’icône qui affiche le mot de passe et celui qui supprime les données */

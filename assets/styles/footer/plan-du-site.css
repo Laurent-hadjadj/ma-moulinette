@@ -135,7 +135,7 @@
 }
 
 .timeline a:hover {
-  transition: all 0.25s ease-in;
+  transition: background-color 0.25s ease-in, border-color 0.25s ease-in, color 0.25s ease-in, border-radius 0.25s ease-in, padding 0.25s ease-in;
   /* MODIF 30/10/2026 : BUG CORRIGÉ (Sonar) — !important retiré, `.timeline a`
    * (règle de base juste au-dessus) ne définit aucun `background-color` à
    * surcharger, rien ne l'imposait ici. */

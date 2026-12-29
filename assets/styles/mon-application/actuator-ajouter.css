@@ -26,11 +26,6 @@
   background-color: #00445b;
 }
 
-.bouton-ajouter:hover,
-#bouton-ouvrir-actuator:hover,
-#valider-formulaire-enregistrement:hover { background-color: #006182; }
-
-
 .bouton-ajouter, .bouton-supprimer {
   min-width: 9rem;
   font-size: 0.95rem;
@@ -40,6 +35,10 @@
   color: #fff;
   text-align: center;
 }
+
+.bouton-ajouter:hover,
+#bouton-ouvrir-actuator:hover,
+#valider-formulaire-enregistrement:hover { background-color: #006182; }
 
 .bouton-ajouter:hover, .bouton-supprimer:hover { background-color: #006182; }
 

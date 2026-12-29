@@ -235,16 +235,16 @@
     text-decoration:none;
   }
 
-  .app-authorized:hover, .app-unauthorized:hover {
-    color: #006182;
-    text-decoration: none;
-  }
-
   .app-unauthorized {
     display: inline-block;
     font-size: 0.7rem;
     color: #888;
     cursor: not-allowed;
+  }
+
+  .app-authorized:hover, .app-unauthorized:hover {
+    color: #006182;
+    text-decoration: none;
   }
 
 /* ==== MODIF 2026-05-10 : layout d'une cellule de lz grille "Répartition par severity".

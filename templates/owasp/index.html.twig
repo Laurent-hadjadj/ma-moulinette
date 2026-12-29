@@ -758,7 +758,7 @@ https://github.com/Laurent-hadjadj/ma-moulinette
           {% if owasp_2021 is defined and owasp_2021['liste']|length > 0 %}
             {% for item in owasp_2021['liste'] %}
               <li id="o{{ loop.index }}" class="referential-owasp-menu">
-                <a class="claire-hand referential-owasp-titre" href="#">{{ item.category }}</a>
+                <a class="claire-hand referential-owasp-titre">{{ item.category }}</a>
                 <ul class="menu vertical padding-left-2-right">
                   <li>
                     <p class="open-sans text-justify">{{ item.description }}</p>
@@ -790,7 +790,7 @@ https://github.com/Laurent-hadjadj/ma-moulinette
           {% if owasp_2025 is defined and owasp_2025['liste']|length > 0 %}
             {% for item in owasp_2025['liste'] %}
               <li id="o{{ loop.index }}" class="referential-owasp-menu">
-                <a class="claire-hand referential-owasp-titre" href="#">{{ item.category }}</a>
+                <a class="claire-hand referential-owasp-titre">{{ item.category }}</a>
                 <ul class="menu vertical padding-left-2-right">
                   <li>
                     <p class="open-sans text-justify">{{ item.description }}</p>
